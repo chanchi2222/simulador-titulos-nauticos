@@ -1,3 +1,4 @@
+import { loadHistory } from './history/history.service.js';
 import { renderHistoryCharts } from './ui/charts.ui.js';
 import {
     showPremiumModal, closePremiumModal, openSettings, closeSettings,
@@ -8,7 +9,9 @@ import {
 } from './ui/modals.ui.js';
 import { showToast } from './ui/toast.ui.js';
 import { state } from './state.js';
-import { supabaseClient } from './services/supabaseClient.js';
+import { getSupabase } from './services/supabaseClient.js';
+
+const supabase = getSupabase();
 
 import {
   initHomeScreen,
@@ -48,7 +51,6 @@ window.openWelcomeModal = openWelcomeModal;
 window.closeWelcomeModal = closeWelcomeModal;
 
 window.ALL_EXAMS = window.ALL_EXAMS || {};
-window.supabaseClient = supabaseClient;
 
 // CONSTANTES
 const PER_TOPICS = [
@@ -222,7 +224,7 @@ async function syncUserWithState(sessionUser) {
     }
 
     try {
-        const { data: profile, error } = await supabaseClient
+        const { data: profile, error } = await supabase
             .from('profiles')
             .select('nick, is_premium') 
             .eq('id', sessionUser.id)
@@ -245,12 +247,13 @@ async function syncUserWithState(sessionUser) {
 
 // Historial
 window.fetchUserHistory = async function(userId) {
-    if (!supabaseClient || !userId) return;
+    if (!supabase || !userId) return;
     try {
-        const { data, error } = await supabaseClient
+        const { data, error } = await supabase
             .from('exam_results')
             .select('*')
             .eq('user_id', userId)
+        
             .order('created_at', { ascending: false })
             .limit(20);
 
@@ -268,9 +271,9 @@ window.fetchUserHistory = async function(userId) {
 };
 
 async function fetchExamsFromSupabase() {
-    if (!supabaseClient) return;
+    if (!supabase) return;
     try {
-        const { data } = await supabaseClient.from('exams').select(`id, title, region, year, month, pdf_url`).eq('is_active', true);
+        const { data } = await supabase.from('exams').select(`id, title, region, year, month, pdf_url`).eq('is_active', true);
         if (data) {
             window.ALL_EXAMS = {};
             data.forEach(ex => {
@@ -343,8 +346,8 @@ async function initApp() {
 
     if (typeof checkSavedSession === 'function') checkSavedSession();
 
-    if (supabaseClient) {
-        supabaseClient.auth.onAuthStateChange(async (event, session) => {
+    if (supabase) {
+        supabase.auth.onAuthStateChange(async (event, session) => {
             await syncUserWithState(session?.user);
             if (session?.user) await window.fetchUserHistory(session.user.id);
             window.updateAuthUI(); 

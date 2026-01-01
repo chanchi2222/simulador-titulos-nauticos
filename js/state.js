@@ -34,7 +34,8 @@ export const state = {
   },
 
   history: {
-    savedQuestions: [],
-    examHistoryCache: []
-  }
+  examHistoryCache: [],
+  allHistoricalFailures: [],
+  savedQuestions: []
+},
 };

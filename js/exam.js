@@ -7,6 +7,7 @@
 import { state } from './state.js';
 import { showToast } from './ui/toast.ui.js';
 import { openResultsModal, closeResults } from './ui/modals.ui.js';
+import { getSupabase } from './services/supabaseClient.js';
 
 /*************************************************
  * EXPOSICIÓN GLOBAL
@@ -36,9 +37,6 @@ window.startFailurePracticeExam = startFailurePracticeExam;
 window.filterModules = filterModules; 
 window.checkSavedSession = checkSavedSession;
 
-function getSupabase() {
-    return window.supabaseClient || null;
-}
 
 /*************************************************
  * LÓGICA PRINCIPAL
@@ -72,6 +70,7 @@ async function launchExamEngine(examData) {
         if (overlay) overlay.classList.remove('hidden');
         
         // Si tiene db_id cargamos de BD. Si no (es custom), usamos lógica propia.
+        
         if (examData.db_id) {
             const success = await fetchQuestionsFromDB(examData.db_id);
             if (!success) {
@@ -243,7 +242,6 @@ async function fetchQuestionsByTopicSafely(topic, limit = 20) {
     return [];
   }
 
-  const supabase = getSupabase();
   if (!supabase) return [];
 
   const { data, error } = await supabase
@@ -278,7 +276,7 @@ export function selectOption(qIdx, option) {
 
 async function startRandomTest() {
     showToast("Generando test aleatorio...", "info");
-    const supabase = getSupabase();
+    
     if (supabase) {
         try {
             const { data } = await supabase.from('questions').select('*').limit(30); 
@@ -392,19 +390,28 @@ state.exam.isSurvivalMode = true;
     showToast("¡Sobrevive! Tienes 3 vidas.", "warning");
 }
 
-async function fetchQuestionsFromDB(examId) {
+async function fetchQuestionsFromDB(dbId) {
     const supabase = getSupabase();
-    if (!supabase) return false;
-    try {
-        const { data, error } = await supabase.from('questions').select('*').eq('exam_id', examId);
-        if (error || !data || data.length === 0) return false;
-        state.exam.data.questions = data;
-        const key = `${state.exam.data.year}-${state.exam.data.region}-${state.exam.data.db_id}`;
-        if (window.ALL_EXAMS && window.ALL_EXAMS[key]) {
-            window.ALL_EXAMS[key].questions = data;
-        }
-        return true;
-    } catch (err) { return false; }
+
+    const { data, error } = await supabase
+        .from('questions')
+        .select('*')
+        .eq('exam_id', dbId);
+
+    if (error) {
+        console.error('Error cargando preguntas:', error);
+        return false;
+    }
+
+    if (!data || data.length === 0) {
+        console.warn('No hay preguntas para el examen con ID:', dbId);
+        return false;
+    }
+
+    // ✅ AQUÍ ESTÁ LA CLAVE
+    state.exam.data.questions = data;
+
+    return true;
 }
 
 export function jumpToQuestion(idx) {
@@ -468,7 +475,7 @@ function updateExamProgress() {
 }
 
 async function saveResultToDB(score, total, examId) {
-    const supabase = getSupabase();
+    
     if (!supabase || !state.user.data) return;
     try {
         await supabase.from('exam_results').insert({

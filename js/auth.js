@@ -2,10 +2,12 @@
  * js/auth.js
  * Módulo encargado de las acciones de Login, Registro y Logout.
  */
-import { supabaseClient } from './services/supabaseClient.js';
+import { getSupabase } from './services/supabaseClient.js';
 import { state } from './state.js';
 import { showToast } from './ui/toast.ui.js';
 import { closeAuthModal } from './ui/modals.ui.js';
+
+const supabase = getSupabase();
 
 /**
  * Función que actualiza los textos del modal (Login vs Registro)
@@ -31,7 +33,7 @@ export function updateAuthModalUI() {
 async function handleAuth(event) {
     if (event) event.preventDefault();
     
-    if (!supabaseClient) {
+    if (!supabase) {
         showToast("Error: No hay conexión con la base de datos", "error");
         return;
     }
@@ -55,9 +57,9 @@ async function handleAuth(event) {
     try {
         let result;
         if (state.ui.authMode === 'login') {
-            result = await supabaseClient.auth.signInWithPassword({ email, password });
+            result = await supabase.auth.signInWithPassword({ email, password });
         } else {
-            result = await supabaseClient.auth.signUp({ email, password });
+            result = await supabase.auth.signUp({ email, password });
         }
 
         if (result.error) throw result.error;
@@ -84,9 +86,9 @@ async function handleAuth(event) {
  * Cierra la sesión
  */
 async function handleLogout() {
-    if (!supabaseClient) return;
+    if (!supabase) return;
     try {
-        await supabaseClient.auth.signOut();
+        await supabase.auth.signOut();
         showToast("Sesión cerrada", "info");
         // main.js detectará el evento y limpiará la pantalla
     } catch (e) {
