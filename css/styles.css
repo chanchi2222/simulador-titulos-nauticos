@@ -83,4 +83,24 @@
         .gplay-sheet-backdrop.active .gplay-sheet { transform: translateY(0); }
         .settings-btn { background: #f1f5f9; color: #64748b; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; border: 1px solid #e2e8f0; }
         .settings-btn:hover { background: #e2e8f0; color: #475569; }
+
+        /* ESTILOS PARA EL NUEVO MODAL DE BIENVENIDA */
+.plan-card { 
+    transition: all 0.2s ease-in-out; 
+}
+
+/* Barra de desplazamiento fina y elegante */
+::-webkit-scrollbar { 
+    width: 6px; 
+}
+::-webkit-scrollbar-track { 
+    background: transparent; 
+}
+::-webkit-scrollbar-thumb { 
+    background: #cbd5e1; 
+    border-radius: 3px; 
+}
+::-webkit-scrollbar-thumb:hover { 
+    background: #94a3b8; 
+}
   

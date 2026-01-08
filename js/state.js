@@ -1,41 +1,85 @@
 /**
  * js/state.js
- * Fuente única de verdad para el estado de la aplicación.
+ * Estado global único de la aplicación
+ * Refactor serio: separación clara entre EXAMEN y SUPERVIVENCIA
  */
+
 export const state = {
+
+  /* =========================
+   * USUARIO
+   * ========================= */
   user: {
-    data: null,
+    data: null,          // { id, email, nick }
     isPremium: false,
-    isTrialActive: false
+    isTrialActive: false,
+    streak: { count: 0 }
   },
 
+  /* =========================
+   * LÍMITES DE USO (FREE)
+   * ========================= */
+  usage: {
+    examsCount: 0,
+    topicsCount: 0,
+    lastDate: null
+  },
+
+  /* =========================
+   * EXAMEN NORMAL
+   * ========================= */
   exam: {
-  data: null,
-  answers: {},
-  isStudyMode: false,
-  isSurvivalMode: false,
+    mode: null,          // 'exam' | 'survival'
+    data: null,          // Datos del examen (SOLO modo examen)
+    answers: {},         // { [index]: 'a' | 'b' | 'c' | 'd' }
+    isFinished: false,
+    isStudyMode: false,
 
-  timer: {
-    interval: null,
-    timeLeft: 5400
+    timer: {
+      interval: null,
+      timeLeft: 5400
+    }
   },
 
+  /* =========================
+   * SUPERVIVENCIA
+   * ========================= */
   survival: {
+    isActive: false,
     lives: 3,
-    score: 0
-  }
-},
+    score: 0,
+    currentQuestion: null
+  },
 
+  /* =========================
+   * UI
+   * ========================= */
   ui: {
     filteredKeys: [],
     currentExamLimit: 6,
     homeInitialized: false,
-    filtersInitialized: false
+    filtersInitialized: false,
+    authMode: 'login',
+    selectedPlan: null
   },
 
+  /* =========================
+   * HISTORIAL
+   * ========================= */
   history: {
-  examHistoryCache: [],
-  allHistoricalFailures: [],
-  savedQuestions: []
-},
+    examHistoryCache: [],
+    allHistoricalFailures: [],
+    savedQuestions: [],
+    uniqueCorrectCount: 0,
+    weaknessAnalysis: {}
+  },
+
+  /* =========================
+   * EXÁMENES DISPONIBLES
+   * ========================= */
+  exams: {
+    allExams: {},
+    filteredKeys: []
+  }
+
 };

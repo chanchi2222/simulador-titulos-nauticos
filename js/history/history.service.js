@@ -1,36 +1,71 @@
+/**
+ * js/history/history.service.js
+ * Servicio de historial de usuario (exámenes + supervivencia)
+ */
+
 import { getSupabase } from '../services/supabaseClient.js';
-import { state } from '../state.js';
 
-export async function loadHistory() {
-  const supabase = getSupabase();
-  if (!supabase || !state.user?.data) {
-    state.history.examHistoryCache = [];
-    state.history.allHistoricalFailures = [];
-    return;
-  }
-
-  const { data, error } = await supabase
-    .from('exam_history')
-    .select('*')
-    .eq('user_id', state.user.data.id)
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    console.error('Error cargando historial:', error);
-    state.history.examHistoryCache = [];
-    state.history.allHistoricalFailures = [];
-    return;
-  }
-
-  state.history.examHistoryCache = data || [];
-
-  // Extraer fallos históricos
-  const failures = [];
-  state.history.examHistoryCache.forEach(exam => {
-    if (Array.isArray(exam.failed_questions)) {
-      failures.push(...exam.failed_questions);
+export const HistoryService = {
+  /**
+   * Carga el historial del usuario de forma segura.
+   * Nunca debe romper la app.
+   */
+  async loadUserHistory(userId) {
+    if (!userId) {
+      return {
+        examHistory: [],
+        failureAnalysis: [],
+      };
     }
-  });
 
-  state.history.allHistoricalFailures = failures;
-}
+    const supabase = getSupabase();
+    if (!supabase) {
+      console.warn('⚠️ Supabase no disponible (historial)');
+      return {
+        examHistory: [],
+        failureAnalysis: [],
+      };
+    }
+
+    try {
+      // ⚡ Cargas en paralelo
+      const [examResultsRes, survivalRes] = await Promise.all([
+        // Exámenes normales
+        supabase
+          .from('exam_results')
+          .select('*')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false }),
+
+        // Supervivencia (ranking / scores)
+        supabase
+          .from('survival_scores')
+          .select('*')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false }),
+      ]);
+
+      if (examResultsRes.error) {
+        console.warn('⚠️ Error cargando exam_results', examResultsRes.error);
+      }
+
+      if (survivalRes.error) {
+        console.warn('⚠️ Error cargando survival_scores', survivalRes.error);
+      }
+
+      return {
+        examHistory: examResultsRes.data || [],
+        // De momento usamos survival_scores como "historial alternativo"
+        failureAnalysis: survivalRes.data || [],
+      };
+    } catch (e) {
+      console.warn('⚠️ Excepción cargando historial', e);
+      return {
+        examHistory: [],
+        failureAnalysis: [],
+      };
+    }
+  },
+};
+
+

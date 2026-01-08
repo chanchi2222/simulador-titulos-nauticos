@@ -2,22 +2,21 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <!-- Meta Viewport Optimizado para App Móvil -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     
-    <!-- Meta Tags para PWA y App Nativa -->
     <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="format-detection" content="telephone=no">
     
     <title>Simulador Exámenes PER - Nacional Pro</title>
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚓</text></svg>">
     
-    <!-- Librerías Externas -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <!-- RESTAURADO: Se usa la librería Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
@@ -30,21 +29,25 @@
     <div id="loading-overlay">
         <div class="spinner mb-4"></div>
         <p id="loading-text" class="text-slate-600 font-bold animate-pulse text-center">Conectando con la nube...</p>
-        <button onclick="document.getElementById('loading-overlay').classList.add('hidden')" class="mt-4 text-xs text-blue-500 underline opacity-70 hover:opacity-100">Saltar carga (Modo Offline)</button>
+        <button data-action="hide-loading" class="mt-4 text-xs text-blue-500 underline opacity-70 hover:opacity-100">Saltar carga (Modo Offline)</button>
     </div>
 
     <!-- BANNER TRIAL -->
     <div id="trial-banner" class="trial-banner hidden">
         <span>⏳ Prueba Gratis: <span id="trial-countdown" class="font-bold text-yellow-200">...</span> restantes</span>
-        <button onclick="showPremiumModal()" class="trial-btn ml-2">Hacerse PRO</button>
+        <button data-action="showPremiumModal" class="trial-btn ml-2">Hacerse PRO</button>
     </div>
 
     <!-- BANNER RESTAURAR SESIÓN -->
     <div id="restore-banner" class="hidden fixed top-10 left-0 w-full bg-blue-600 text-white p-3 text-center z-40 shadow-lg flex justify-center items-center gap-4">
         <span>💾 Tienes un examen sin terminar. ¿Quieres continuarlo?</span>
         <div class="flex gap-2">
-            <button onclick="restoreExamSession()" class="bg-white text-blue-600 px-3 py-1 rounded font-bold text-sm hover:bg-blue-50 transition">Sí, continuar</button>
-            <button onclick="discardExamSession()" class="bg-blue-700 text-white px-3 py-1 rounded font-bold text-sm hover:bg-blue-800 transition">No, descartar</button>
+            <button id="btn-restore-exam" data-action="restoreExamSession" class="bg-white text-blue-600 px-3 py-1 rounded font-bold text-sm hover:bg-blue-50 transition">
+              Sí, continuar
+            </button>
+            <button id="btn-discard-exam" data-action="discardExamSession" class="bg-red-500 text-white px-3 py-1 rounded">
+              No, descartar
+            </button>
         </div>
     </div>
 
@@ -60,25 +63,22 @@
             </div>
             
             <div id="auth-section" class="flex items-center gap-3">
-                <!-- Botón Login Inicial (Visible si no hay usuario) -->
-                <button id="auth-modal-btn" onclick="openAuthModal('login')" class="bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg hover:bg-slate-800 transition-all">
+                <button id="auth-modal-btn" data-action="openAuthModal" data-mode="login" class="bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg hover:bg-slate-800 transition-all">
                     Iniciar Sesión
                 </button>
 
-                <!-- Menú Usuario (Visible si hay usuario) -->
                 <div id="logged-ui" class="hidden user-menu bg-white border border-slate-200 px-2 py-1.5 rounded-lg shadow-sm items-center">
-                    <button onclick="rateApp()" class="p-2 text-slate-400 hover:text-yellow-500 transition" title="Valorar App">⭐</button>
-                    <button onclick="shareApp()" class="p-2 text-slate-400 hover:text-blue-500 transition mr-2" title="Compartir">📢</button>
+                    <button data-action="rateApp" class="p-2 text-slate-400 hover:text-yellow-500 transition" title="Valorar App">⭐</button>
+                    <button data-action="shareApp" class="p-2 text-slate-400 hover:text-blue-500 transition mr-2" title="Compartir">📢</button>
                     
-                    <div class="h-4 w-px bg-slate-200 mx-1"></div> <!-- Separador -->
+                    <div class="h-4 w-px bg-slate-200 mx-1"></div>
 
                     <div class="flex flex-col items-end mx-2">
                         <span id="user-display-email" class="user-email">usuario@email.com</span>
-                        <!-- CORREGIDO: handleLogout() -->
-                        <span onclick="handleLogout()" class="logout-link text-red-500 cursor-pointer hover:underline text-xs font-bold">Cerrar Sesión</span>
+                        <span data-action="handleLogout" class="logout-link text-red-500 cursor-pointer hover:underline text-xs font-bold">Cerrar Sesión</span>
                     </div>
                     <div class="flex gap-2 items-center">
-                        <button onclick="openSettings()" class="settings-btn" title="Configuración">⚙️</button>
+                        <button data-action="openSettings" class="settings-btn" title="Configuración">⚙️</button>
                         <div class="h-8 w-8 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center font-bold text-xs border border-blue-200">👤</div>
                     </div>
                 </div>
@@ -97,10 +97,10 @@
             </div>
             
             <div class="flex flex-wrap justify-center gap-3 mt-2">
-                <button id="go-premium-btn" onclick="showPremiumModal()" class="premium-badge-btn" title="Desbloquear todo"><span>👑</span> Hacerse PRO</button>
-                <button onclick="openHistory()" class="stats-badge" title="Ver mi progreso"><span class="text-lg">📊</span><span class="text-sm hidden sm:inline">Mi Progreso</span></button>
+                <button id="go-premium-btn" data-action="showPremiumModal" class="premium-badge-btn" title="Desbloquear todo"><span>👑</span> Hacerse PRO</button>
+                <button data-action="openHistory" class="stats-badge" title="Ver mi progreso"><span class="text-lg">📊</span><span class="text-sm hidden sm:inline">Mi Progreso</span></button>
                 
-                <button onclick="openGraduateModal()" id="graduates-btn" class="graduate-badge group relative" title="Haz clic si has aprobado">
+                <button data-action="openGraduateModal" id="graduates-btn" class="graduate-badge group relative" title="Haz clic si has aprobado">
                     <span class="text-2xl">🏆</span>
                     <div class="flex flex-col items-start leading-tight">
                         <span class="text-[10px] text-yellow-100 uppercase tracking-wider font-extrabold">Patrones Titulados</span>
@@ -109,129 +109,126 @@
                 </button>
             </div>
         </div>
-
-        <div id="header-mandatory-status" class="hidden mt-2 flex flex-wrap justify-center sm:justify-start gap-2 animate-fade-in"></div>
-        <div id="survival-status" class="hidden mt-2 flex items-center justify-center sm:justify-start gap-3 bg-slate-800 text-white p-2 rounded-lg shadow-md max-w-fit animate-fade-in">
-            <div class="survival-lives">❤️❤️❤️</div>
-            <div class="text-sm font-bold border-l border-slate-600 pl-3">Puntuación: <span id="survival-score" class="text-yellow-400">0</span></div>
-        </div>
     </header>
 
     <div class="max-w-6xl mx-auto bg-white shadow-lg rounded-xl p-4 sm:p-6 border border-slate-100"> 
         
-        <!-- PANTALLA DE INICIO -->
         <div id="exam-selection">
-            <!-- 🧠 Diagnóstico inteligente (Home) -->
             <div class="mb-6 p-5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg">
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                   <h3 class="text-xl font-bold">🧠 Diagnóstico inteligente</h3>
-                  <p id="home-diagnostic-text" class="text-sm opacity-90">
-                  Analizando tus fallos…
-                </p>
+                  <p id="home-diagnostic-text" class="text-sm opacity-90">Analizando tus fallos…</p>
                 </div>
-
-                <button
-                  id="home-diagnostic-btn"
-                  onclick="handleHomeDiagnosticClick()"
-                  class="bg-white text-indigo-700 hover:bg-indigo-50 px-5 py-3 rounded-xl font-bold shadow transition"
-                >
-                  Practicar mis fallos
-                </button>
+                <button data-action="startFailurePracticeExam">
+    Practicar mis fallos
+</button>
               </div>
             </div>
             
-            <!-- 📊 Resumen de fallos -->
-            <div id="home-failures-summary"
-                 class="mb-6 p-4 rounded-xl bg-slate-100 border border-slate-200 hidden">
-
-              <h4 class="font-bold text-slate-700 mb-2">📊 Resumen de fallos</h4>
-
-              <ul class="text-sm text-slate-600 space-y-1">
-                <li>❌ Total de fallos: <strong id="failures-total">0</strong></li>
-                <li>📚 Módulo más fallado: <strong id="failures-top-module">–</strong></li>
-                <li>🧪 Preguntas del diagnóstico: <strong id="failures-exam-count">0</strong></li>
-              </ul>
-            </div>
-
-
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-                <!-- Tarjeta Temas -->
                 <div id="mode-card-topics" class="relative bg-gradient-to-br from-blue-50 to-white p-4 rounded-lg border border-blue-100 shadow-sm">
                     <div class="flex items-center gap-2 mb-3 border-b border-blue-100 pb-2">
                         <span class="bg-blue-100 text-blue-600 p-1.5 rounded-md text-lg">📚</span>
                         <h2 class="lg font-bold text-slate-800">Práctica Temas</h2>
                     </div>
                     <div class="space-y-3">
-                        <select id="topic-practice-select" onchange="document.getElementById('topic-btn').disabled = this.value === ''" class="w-full p-2 border border-slate-300 rounded-md bg-white outline-none text-sm"><option value="">Elige un tema...</option></select>
-                        <div class="grid grid-cols-2 gap-2">
-                            <select id="topic-region-select" class="w-full p-2 border border-slate-300 rounded-md bg-white outline-none text-xs">
-                                <option value="all">Todas CC.AA.</option>
-                                <option value="Andalucía">Andalucía</option><option value="Asturias">Asturias</option><option value="Cantabria">Cantabria</option><option value="Cataluña">Cataluña</option><option value="Comunidad Valenciana">Valenciana</option><option value="Galicia">Galicia</option><option value="Islas Baleares">Baleares</option><option value="Islas Canarias">Canarias</option><option value="Madrid">Madrid</option><option value="Murcia">Murcia</option><option value="País Vasco">País Vasco</option>
-                            </select>
-                            <select id="topic-count-select" class="w-full p-2 border border-slate-300 rounded-md bg-white outline-none text-xs">
-                                <option value="10">10 pregs.</option>
-                                <option value="20">20 pregs.</option>
-                                <option value="all">Todas</option>
-                            </select>
-                        </div>
-                    </div>
-                    <button id="topic-btn" onclick="startTopicPracticeExam()" disabled class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-md transition-all text-sm disabled:opacity-50">Iniciar Práctica</button>
-                </div>
-
-                <!-- Tarjeta Simulacros -->
-                <div class="bg-gradient-to-br from-purple-50 to-white p-4 rounded-lg border border-purple-100 shadow-sm flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center gap-2 mb-3 border-b border-purple-100 pb-2">
-                            <span class="bg-purple-100 text-purple-600 p-1.5 rounded-md text-lg">⚡</span>
-                            <h2 class="lg font-bold text-slate-800">Simulacros</h2>
-                        </div>
-                        <select id="random-test-select" class="w-full mb-4 p-2 border border-slate-300 rounded-md bg-white outline-none text-sm">
-                            <option value="3">3 preguntas (Micro)</option>
-                            <option value="5">5 preguntas (Mini)</option>
-                            <option value="10">10 preguntas (Express)</option>
-                            <option value="20">20 preguntas (Estándar)</option>
-                            <option value="45">45 preguntas (Examen Completo)</option>
+                        <select id="topic-practice-select" class="w-full p-2 border border-slate-300 rounded-md bg-white outline-none text-sm"><option value="">Elige un tema...</option></select>
+                        <select id="topic-mode-select" class="w-full mb-2 p-2 border border-slate-300 rounded-md bg-white outline-none text-sm font-bold text-blue-900">
+                            <option value="all">🎲 Todas (Aleatorio)</option>
+                            <option value="failures">🛑 Mis Fallos (Prioridad)</option>
+                            <option value="mix">⚖️ Mix (50% Fallos / 50% Nuevas)</option>
                         </select>
-                        <div class="flex gap-2 mb-2">
-                            <button onclick="startRandomTest()" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 rounded-md transition-all text-sm shadow-sm">Aleatorio</button>
-                            <button onclick="startNationalMixExam()" class="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 rounded-md transition-all text-sm shadow-sm flex items-center justify-center gap-1">Mix Nacional</button>
-                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+    <select id="topic-region-select" class="w-full p-2 border border-slate-300 rounded-md bg-white outline-none text-xs">
+        <option value="all">🌍 Toda España</option>
+        <option value="Andalucía">Andalucía</option>
+        <option value="Asturias">Asturias</option>
+        <option value="Cantabria">Cantabria</option>
+        <option value="Cataluña">Cataluña</option>
+        <option value="Comunidad Valenciana">Valenciana</option>
+        <option value="Galicia">Galicia</option>
+        <option value="Islas Baleares">Baleares</option>
+        <option value="Islas Canarias">Canarias</option>
+        <option value="Madrid">Madrid</option>
+        <option value="Murcia">Murcia</option>
+        <option value="País Vasco">País Vasco</option>
+    </select>
+    
+    <select id="topic-count-select" class="w-full p-2 border border-slate-300 rounded-md bg-white outline-none text-xs">
+        <option value="10">10 preguntas</option>
+        <option value="20" selected>20 preguntas</option>
+        <option value="30">30 preguntas</option>
+        <option value="50">50 preguntas</option>
+    </select>
+</div>
                     </div>
-                    <div id="mode-card-vip" class="relative mt-2">
-                        <button onclick="startSavedQuestionsExam()" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 rounded-md transition-all text-sm shadow-sm border-t-2 border-yellow-400 flex items-center justify-center gap-2"><span>⭐</span> Repaso VIP (<span id="saved-count-btn">0</span>)</button>
-                    </div>
+                    <button id="topic-btn" data-action="startTopicPracticeExam" disabled class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-md transition-all text-sm disabled:opacity-50">Iniciar Práctica</button>
                 </div>
 
-                <!-- Tarjeta Supervivencia -->
+                <div class="bg-gradient-to-br from-purple-50 to-white p-4 rounded-lg border border-purple-100 shadow-sm flex flex-col justify-between">
+    <div>
+        <div class="flex items-center gap-2 mb-3 border-b border-purple-100 pb-2">
+            <span class="bg-purple-100 text-purple-600 p-1.5 rounded-md text-lg">⚡</span>
+            <h2 class="lg font-bold text-slate-800">Simulacros</h2>
+        </div>
+        
+        <select id="random-test-select" class="w-full mb-2 p-2 border border-slate-300 rounded-md bg-white outline-none text-sm">
+            <option value="3">3 preguntas (Micro)</option>
+            <option value="5">5 preguntas (Mini)</option>
+            <option value="10">10 preguntas (Express)</option>
+            <option value="20">20 preguntas (Estándar)</option>
+            <option value="45">45 preguntas (Examen Completo)</option>
+        </select>
+
+        <select id="random-region-select" class="w-full mb-4 p-2 border border-slate-300 rounded-md bg-white outline-none text-sm font-bold text-purple-900">
+            <option value="all">🌍 Toda España (Mix)</option>
+            <option value="Andalucía">Andalucía</option>
+            <option value="Asturias">Asturias</option>
+            <option value="Cantabria">Cantabria</option>
+            <option value="Cataluña">Cataluña</option>
+            <option value="Comunidad Valenciana">Valenciana</option>
+            <option value="Galicia">Galicia</option>
+            <option value="Islas Baleares">Baleares</option>
+            <option value="Islas Canarias">Canarias</option>
+            <option value="Madrid">Madrid</option>
+            <option value="Murcia">Murcia</option>
+            <option value="País Vasco">País Vasco</option>
+        </select>
+
+        <div class="flex gap-2 mb-2">
+            <button data-action="startRandomTest" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 rounded-md transition-all text-sm shadow-sm">
+                Aleatorio
+            </button>
+            <button data-action="startNationalMixExam" class="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 rounded-md transition-all text-sm shadow-sm flex items-center justify-center gap-1">
+                Mix Nacional
+            </button>
+        </div>
+    </div>
+    <div id="mode-card-vip" class="relative mt-2">
+        <button data-action="startSavedQuestionsExam" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 rounded-md transition-all text-sm shadow-sm border-t-2 border-yellow-400 flex items-center justify-center gap-2"><span>⭐</span> Repaso VIP (<span id="saved-count-btn">0</span>)</button>
+    </div>
+</div>
+
                 <div id="mode-card-survival" class="relative bg-gradient-to-br from-red-50 to-white p-4 rounded-lg border border-red-100 shadow-sm md:col-span-2 lg:col-span-1">
                     <div class="flex items-center justify-between mb-3 border-b border-red-100 pb-2">
                         <div class="flex items-center gap-2">
                             <span class="bg-red-100 text-red-600 p-1.5 rounded-md text-lg">💀</span>
                             <h2 class="lg font-bold text-slate-800">Supervivencia</h2>
                         </div>
-                        <button onclick="openRanking()" class="text-xs font-bold text-yellow-600 bg-yellow-100 px-2 py-1 rounded-md hover:bg-yellow-200 flex items-center gap-1">
+                        <button data-action="openRanking" class="text-xs font-bold text-yellow-600 bg-yellow-100 px-2 py-1 rounded-md hover:bg-yellow-200 flex items-center gap-1">
                             🏆 Ranking
                         </button>
                     </div>
                     <p class="text-sm text-slate-600 mb-4">Tienes <strong>3 vidas</strong>. Preguntas infinitas. Cada fallo te quita un corazón.</p>
-                    <button onclick="startSurvivalMode()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-md transition-all text-sm shadow-md flex items-center justify-center gap-2">
+                    <button data-action="startSurvivalMode" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-md transition-all text-sm shadow-md flex items-center justify-center gap-2">
                         <span id="survival-lock-icon" class="hidden">🔒</span>
                         <span>🚀</span> Iniciar Desafío
                     </button>
-                    
-                    <div class="mt-3 bg-slate-900 rounded-xl p-3 text-white shadow-md border border-slate-700 flex items-center gap-3 animate-fade-in relative overflow-hidden">
-                        <div class="absolute top-0 right-0 -mt-1 -mr-1 w-8 h-8 bg-yellow-500 blur-xl opacity-20 rounded-full"></div>
-                        <div class="bg-yellow-500 text-slate-900 p-2 rounded-lg font-bold text-xl shadow-lg">👑</div>
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-bold text-yellow-400 truncate" id="survival-record-nick">Cargando...</p>
-                        </div>
-                        <div class="2xl font-black text-white tracking-tighter" id="survival-record-score">-</div>
-                    </div>
                 </div>
             </div>
 
-            <!-- Filtros y Grid de Exámenes -->
             <div class="mb-4 border-b border-slate-200 pb-2">
                 <div class="flex flex-col sm:flex-row justify-between items-end gap-2 mb-2">
                     <div>
@@ -240,26 +237,24 @@
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
-                    <select id="region-filter" onchange="initHomeScreen()" class="p-2 border border-slate-300 rounded-md text-sm bg-white outline-none cursor-pointer shadow-sm">
+                    <select id="region-filter" class="p-2 border border-slate-300 rounded-md text-sm bg-white outline-none cursor-pointer shadow-sm">
                         <option value="all">📍 Todas las Comunidades</option><option value="Andalucía">Andalucía</option><option value="Asturias">Asturias</option><option value="Cantabria">Cantabria</option><option value="Cataluña">Cataluña</option><option value="Comunidad Valenciana">C. Valenciana</option><option value="Galicia">Galicia</option><option value="Islas Baleares">Baleares</option><option value="Islas Canarias">Canarias</option><option value="Madrid">Madrid</option><option value="Murcia">Murcia</option><option value="País Vasco">País Vasco</option>
                     </select>
-                    <select id="year-filter" onchange="initHomeScreen()" class="p-2 border border-slate-300 rounded-md text-sm bg-white outline-none cursor-pointer shadow-sm"><option value="all">📅 Todos los Años</option></select>
+                    <select id="year-filter" class="p-2 border border-slate-300 rounded-md text-sm bg-white outline-none cursor-pointer shadow-sm"><option value="all">📅 Todos los Años</option></select>
                 </div>
             </div>
             <div id="exam-selection-grid" class="exam-grid pb-4"></div>
-            <!-- LOAD MORE BUTTON -->
             <div id="load-more-container" class="text-center mt-4 hidden">
-                <button onclick="loadMoreExams()" class="bg-white border border-slate-300 text-slate-600 px-4 py-2 rounded-full text-sm font-bold shadow-sm hover:bg-slate-50 transition">
+                <button data-action="loadMoreExams" class="bg-white border border-slate-300 text-slate-600 px-4 py-2 rounded-full text-sm font-bold shadow-sm hover:bg-slate-50 transition">
                     🔄 Ver más exámenes
                 </button>
             </div>
         </div>
 
-        <!-- PANTALLA DE EXAMEN (QUIZ) - ID: exam-container -->
         <div id="exam-container" class="hidden">
             <div class="border-b border-slate-200 pb-4 mb-6">
                 <div class="flex items-center gap-3 mb-3">
-                     <button onclick="showHomeScreen()" class="group flex items-center gap-2 bg-white border-2 border-slate-200 text-slate-700 hover:border-blue-500 hover:text-blue-600 py-2.5 px-5 rounded-xl font-bold text-sm shadow-sm transition-all active:scale-95">
+                     <button data-action="showHomeScreen" class="group flex items-center gap-2 bg-white border-2 border-slate-200 text-slate-700 hover:border-blue-500 hover:text-blue-600 py-2.5 px-5 rounded-xl font-bold text-sm shadow-sm transition-all active:scale-95">
                         <span class="group-hover:-translate-x-1 transition-transform text-lg">⬅</span> Volver al Menú
                     </button>
                     <div><h1 id="main-exam-title" class="lg text-xl font-bold text-slate-900 leading-tight"></h1><p id="main-exam-subtitle" class="text-slate-500 text-xs"></p></div>
@@ -268,63 +263,34 @@
                     <div class="flex flex-wrap items-center gap-2 w-full xl:w-auto">
                            <div class="status-badge bg-white text-slate-700 border border-slate-300 shadow-sm text-xs py-1" id="standard-progress-badge">📊 <span id="progress-count" class="ml-1">0/0</span></div>
                         <div id="timer-display-container" class="status-badge bg-red-50 text-red-700 border border-red-100 hidden text-xs py-1">⏳ <span id="timer-display" class="ml-1">00:00:00</span></div>
-                        <select id="topic-select" onchange="filterModules(this.value)" class="p-1 border border-slate-300 rounded-md text-xs bg-white w-40 focus:ring-2 focus:ring-blue-200 outline-none"></select>
+                        <select id="topic-select" class="p-1 border border-slate-300 rounded-md text-xs bg-white w-40 focus:ring-2 focus:ring-blue-200 outline-none"></select>
                     </div>
                     <div class="flex flex-wrap gap-2 w-full xl:w-auto justify-start xl:justify-end">
-                        <button onclick="showCheatsheet()" class="top-btn bg-amber-100 text-amber-800 hover:bg-amber-200 py-1.5 text-xs">💡 Repaso</button>
-                        <button onclick="toggleNav()" id="nav-btn" class="top-btn bg-blue-100 text-blue-800 hover:bg-blue-200 py-1.5 text-xs border-blue-200">🗺️ Mapa</button>
-                        <button onclick="toggleStudyMode()" id="study-mode-button" class="top-btn bg-indigo-100 text-indigo-800 hover:bg-indigo-200 py-1.5 text-xs">Estudio: OFF</button>
+                        <button data-action="showCheatsheet" class="top-btn bg-amber-100 text-amber-800 hover:bg-amber-200 py-1.5 text-xs">💡 Repaso</button>
+                        <button data-action="toggleNav" id="nav-btn" class="top-btn bg-blue-100 text-blue-800 hover:bg-blue-200 py-1.5 text-xs border-blue-200">🗺️ Mapa</button>
+                        <button data-action="toggleStudyMode" id="study-mode-button" class="top-btn bg-indigo-100 text-indigo-800 hover:bg-indigo-200 py-1.5 text-xs">Estudio: OFF</button>
                         <a id="pdf-button-top" href="#" class="top-btn bg-orange-100 text-orange-800 hover:bg-orange-200 hidden py-1.5 text-xs">📄 PDF</a>
-                        <button id="timer-button" onclick="toggleTimer()" class="top-btn bg-red-100 text-red-800 hover:bg-red-200 border-red-200 py-1.5 text-xs">⏱️ Iniciar</button>
-                        <button onclick="correctExam()" id="correct-top-btn" class="top-btn bg-emerald-600 text-white hover:bg-emerald-700 shadow-md py-1.5 text-xs">Corregir</button>
+                        <button id="timer-button" data-action="toggleTimer" class="top-btn bg-red-100 text-red-800 hover:bg-red-200 border-red-200 py-1.5 text-xs">⏱️ Iniciar</button>
+                        <button data-action="correctExam" id="correct-top-btn" class="top-btn bg-emerald-600 text-white hover:bg-emerald-700 shadow-md py-1.5 text-xs">Corregir</button>
                     </div>
                 </div>
             </div>
 
             <div id="quiz-layout">
-                <div id="quiz-main-col" class="space-y-8 w-full">
-                    <!-- Pregunta -->
-                    <h2 id="question-text" class="text-xl sm:text-2xl font-bold text-slate-900 mb-8 leading-relaxed">
-                        Cargando pregunta...
-                    </h2>
+    <div id="quiz-main-col" class="space-y-8 w-full">
+        
+        <div id="options-container" class="space-y-4 mb-10"></div>
 
-                    <!-- Opciones -->
-                    <div id="options-container" class="space-y-4 mb-10">
-                        <!-- Se rellena automáticamente con JS -->
-                    </div>
-
-                    <!-- Navegación -->
-                    <div class="flex justify-between items-center pt-6 border-t border-slate-100">
-                        <button id="prev-btn" onclick="prevQuestion()" class="flex items-center gap-2 px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-100 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed">
-                            <span>←</span> Anterior
-                        </button>
-                        <span id="answered-count" class="text-xs font-bold text-slate-400 bg-slate-100 px-3 py-1 rounded-full">0 / 30</span>
-                        <button id="next-btn" onclick="nextQuestion()" class="flex items-center gap-2 px-6 py-2.5 bg-slate-900 text-white font-bold rounded-xl shadow-lg hover:bg-slate-800 hover:shadow-xl transition transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
-                            Siguiente <span>→</span>
-                        </button>
-                    </div>
-                    
-                    <!-- Barra de Progreso -->
-                    <div class="h-1.5 bg-slate-100 w-full mt-6 rounded-full overflow-hidden">
-                        <div id="exam-progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all duration-300" style="width: 0%"></div>
-                    </div>
-
-                    <div class="mt-12 pt-6 border-t border-slate-200 flex justify-center pb-6">
-                        <button id="correct-button-bottom" onclick="correctExam()" class="bg-slate-900 hover:bg-slate-800 text-white text-base px-8 py-3 rounded-lg font-bold shadow-xl transition transform hover:-translate-y-1 active:translate-y-0">Finalizar y Corregir Examen</button>
-                    </div>
-                </div>
-            </div>
+        <div class="mt-12 pt-6 border-t border-slate-200 flex justify-center pb-6">
+            <button id="correct-button-bottom" data-action="correctExam" class="bg-slate-900 hover:bg-slate-800 text-white text-base px-8 py-3 rounded-lg font-bold shadow-xl transition transform hover:-translate-y-1 active:translate-y-0">Finalizar y Corregir Examen</button>
+        </div>
+    </div>
+</div>
             
-            <div class="nav-backdrop" id="nav-backdrop" onclick="toggleNav()"></div>
+            <div class="nav-backdrop" id="nav-backdrop" data-action="toggleNav"></div>
             <div class="nav-drawer" id="nav-drawer">
-                <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100"><h3 class="font-bold text-slate-800 text-lg">Navegación</h3><button onclick="toggleNav()" class="text-slate-400 hover:text-slate-600">&times;</button></div>
+                <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100"><h3 class="font-bold text-slate-800 text-lg">Navegación</h3><button data-action="toggleNav" class="text-slate-400 hover:text-slate-600">&times;</button></div>
                 <div id="question-navigator" class="nav-grid"></div>
-                <div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500 space-y-2">
-                    <div class="flex items-center gap-2"><div class="w-4 h-4 bg-white border border-slate-200 rounded"></div> Pendiente</div>
-                    <div class="flex items-center gap-2"><div class="w-4 h-4 bg-blue-50 border border-blue-200 rounded text-blue-600 flex items-center justify-center font-bold">1</div> Contestada</div>
-                    <div class="flex items-center gap-2"><div class="w-4 h-4 bg-green-50 border border-green-200 rounded text-green-600 flex items-center justify-center font-bold">1</div> Correcta</div>
-                    <div class="flex items-center gap-2"><div class="w-4 h-4 bg-red-50 border border-red-200 rounded text-red-600 flex items-center justify-center font-bold">1</div> Incorrecta</div>
-                </div>
             </div>
         </div>
     </div>
@@ -332,83 +298,115 @@
     <footer class="mt-12 border-t border-slate-200 pt-6 text-center text-xs text-slate-400 pb-20 bg-white">
         <div id="connection-status" class="inline-flex items-center gap-2 mb-4"><span class="w-2 h-2 rounded-full bg-gray-400"></span> Conectando...</div>
         <div class="flex justify-center gap-4 mb-4">
-            <button onclick="openLegalModal('privacidad')" class="hover:text-blue-600">Privacidad</button>
+            <button data-action="openLegalModal" data-tab="privacidad" class="hover:text-blue-600">Privacidad</button>
             <span class="text-slate-300">|</span>
-            <button onclick="openLegalModal('terminos')" class="hover:text-blue-600">Términos</button>
+            <button data-action="openLegalModal" data-tab="terminos" class="hover:text-blue-600">Términos</button>
             <span class="text-slate-300">|</span>
-            <button onclick="openLegalModal('soporte')" class="hover:text-blue-600">Soporte</button>
+            <button data-action="openLegalModal" data-tab="soporte" class="hover:text-blue-600">Soporte</button>
         </div>
         <p>Simulador PER Nacional Pro &copy; 2024</p>
     </footer>
 
-    <div id="back-to-top" onclick="window.scrollTo({ top: 0, behavior: 'smooth' });">↑</div>
-
-    <!-- NEW: Next Question Button -->
-    <button id="next-question-btn" onclick="scrollToNextQuestion()">
-        Siguiente Pregunta ➡️
-    </button>
+    <div id="back-to-top" data-action="scrollToTop" class="hidden">↑</div>
+    <button id="next-question-btn" data-action="scrollToNextQuestion">Siguiente Pregunta ➡️</button>
     
-    <!-- MODAL DE ZOOM DE IMAGEN -->
-    <div id="image-modal" class="fixed inset-0" onclick="closeImageModal()">
-        <img id="modal-image-content" src="" alt="Zoom de imagen" onclick="event.stopPropagation()">
+    <div id="image-modal" class="fixed inset-0" data-action="closeImageModal">
+        <img id="modal-image-content" src="" alt="Zoom de imagen">
     </div>
 
-    <!-- MODAL AUTH -->
     <div id="auth-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/90 backdrop-blur-md" aria-labelledby="modal-title" role="dialog" aria-modal="true">
         <div class="flex min-h-full items-center justify-center p-4 sm:p-0">
             <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-xl transition-all sm:my-8 w-full max-w-md p-8">
-                <!-- Close Button Removed -->
                 <div class="flex items-center justify-center relative mb-6">
-                     <button id="auth-back-btn" onclick="toggleAuthMode()" class="absolute left-0 text-blue-600 font-bold text-sm hover:underline hidden">⬅ Volver</button>
-                    <h2 id="auth-modal-title" class="2xl font-bold text-slate-900">Bienvenido a bordo</h2>
+                     <button id="auth-back-btn" data-action="toggleAuthMode" class="absolute left-0 text-blue-600 font-bold text-sm hover:underline hidden">⬅ Volver</button>
+                    <h2 id="auth-modal-title" class="text-2xl font-bold text-slate-900">Bienvenido a bordo</h2>
                 </div>
                 
-                <form onsubmit="handleAuth(event)" class="space-y-4">
+                <form data-action="handleAuth" class="space-y-4">
                     <div id="nick-field-container" class="hidden">
-                        <label class="block sm font-medium text-slate-700 mb-1">Apodo / Nick</label>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Apodo / Nick</label>
                         <input type="text" id="auth-nick" class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-500" placeholder="Ej: Capitán Sparrow">
                     </div>
                     <div>
-                        <label class="block sm font-medium text-slate-700 mb-1">Correo Electrónico</label>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Correo Electrónico</label>
                         <input type="email" id="auth-email" class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-500" placeholder="tu@email.com">
                     </div>
                     <div id="password-field-container">
-                        <label class="block sm font-medium text-slate-700 mb-1">Contraseña</label>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
                         <input type="password" id="auth-password" class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:border-blue-500" placeholder="******">
                     </div>
                     
                     <button type="submit" id="auth-submit-btn" class="w-full bg-slate-900 text-white py-2.5 rounded-lg font-bold hover:bg-slate-800 transition">Entrar</button>
+
+                    <p class="text-center text-xs mt-3">
+  <span
+    data-action="openResetPassword"
+    class="text-blue-600 font-bold cursor-pointer hover:underline">
+    ¿Has olvidado tu contraseña?
+  </span>
+</p>
                 </form>
 
-                <p class="text-center sm text-slate-500 mt-4" id="auth-toggle-text">
-                    ¿No tienes cuenta? <span id="auth-toggle-btn" onclick="toggleAuthMode()" class="text-blue-600 font-bold cursor-pointer hover:underline">Regístrate gratis</span>
+                <p class="text-center text-sm text-slate-500 mt-4" id="auth-toggle-text">
+                    ¿No tienes cuenta? <span id="auth-toggle-btn" data-action="toggleAuthMode" class="text-blue-600 font-bold cursor-pointer hover:underline">Regístrate gratis</span>
                 </p>
                 <div class="text-center mt-4">
-                    <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-600 font-bold text-sm">Cancelar</button>
+                    <button data-action="closeAuthModal" class="text-slate-400 hover:text-slate-600 font-bold text-sm">Cancelar</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- MODAL SETTINGS (PERFIL) -->
+    <div
+  id="reset-password-modal"
+  class="fixed inset-0 z-50 hidden bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-4"
+>
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+    <h3 class="text-lg font-bold text-slate-800 mb-4 text-center">
+      Recuperar contraseña
+    </h3>
+
+    <input
+      type="email"
+      id="reset-email"
+      placeholder="Tu correo electrónico"
+      class="w-full p-2 border border-slate-300 rounded mb-4"
+    />
+
+    <button
+      data-action="sendPasswordReset"
+      class="w-full bg-slate-900 text-white py-2 rounded font-bold hover:bg-slate-800"
+    >
+      Enviar enlace
+    </button>
+
+    <button
+      data-action="closeResetPassword"
+      class="w-full mt-3 text-sm text-slate-500 hover:underline"
+    >
+      Cancelar
+    </button>
+  </div>
+</div>
+
+
     <div id="settings-modal" class="fixed inset-0 bg-slate-900/80 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
             <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
                 <h3 class="font-bold text-slate-800">Mi Perfil</h3>
-                <button onclick="closeSettings()" class="text-slate-400 hover:text-slate-600 xl">&times;</button>
+                <button data-action="closeSettings" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
             </div>
             <div class="p-6 space-y-4">
                 <div>
-                    <label class="block xs font-bold text-slate-500 uppercase mb-1">Cambiar Apodo</label>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Cambiar Apodo</label>
                     <div class="flex gap-2">
-                        <input type="text" id="settings-nick" class="w-full p-2 border border-slate-300 rounded sm" placeholder="Nuevo nick">
-                        <!-- CORREGIDO: updateProfile() -->
-                        <button onclick="updateProfile()" class="bg-blue-600 text-white px-3 py-2 rounded sm font-bold">Guardar</button>
+                        <input type="text" id="settings-nick" class="w-full p-2 border border-slate-300 rounded text-sm" placeholder="Nuevo nick">
+                        <button data-action="updateProfile" class="bg-blue-600 text-white px-3 py-2 rounded text-sm font-bold">Guardar</button>
                     </div>
                 </div>
                 <div class="border-t border-slate-100 pt-4">
-                    <label class="block xs font-bold text-slate-500 uppercase mb-2">Estado de Cuenta</label>
-                    <div id="profile-status-badge" class="bg-gray-100 text-gray-600 px-3 py-2 rounded sm font-bold text-center border border-gray-200">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Estado de Cuenta</label>
+                    <div id="profile-status-badge" class="bg-gray-100 text-gray-600 px-3 py-2 rounded text-sm font-bold text-center border border-gray-200">
                         Usuario FREE
                     </div>
                 </div>
@@ -416,76 +414,222 @@
         </div>
     </div>
     
-    <!-- MODAL REPORTE -->
     <div id="report-modal" class="fixed inset-0 bg-slate-900/80 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
             <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
                 <h3 class="font-bold text-slate-800 flex items-center gap-2"><span class="text-red-500">🚩</span> Reportar Error</h3>
-                <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-600 xl">&times;</button>
+                <button data-action="closeReportModal" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
             </div>
             <div class="p-6 space-y-4">
-                <p class="sm text-slate-600 italic border-l-4 border-blue-200 pl-3 py-1" id="report-question-preview">Pregunta...</p>
+                <p class="text-sm text-slate-600 italic border-l-4 border-blue-200 pl-3 py-1" id="report-question-preview">Pregunta...</p>
                 <div>
-                    <label class="block xs font-bold text-slate-500 uppercase mb-1">Tipo de error</label>
-                    <select id="report-type" class="w-full p-2 border border-slate-300 rounded sm bg-white">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tipo de error</label>
+                    <select id="report-type" class="w-full p-2 border border-slate-300 rounded text-sm bg-white">
                         <option value="wrong_answer">Respuesta incorrecta</option>
                         <option value="typo">Errata / Falta de ortografía</option>
                         <option value="image">Imagen rota o incorrecta</option>
                         <option value="explanation">Explicación confusa</option>
                         <option value="other">Otro</option>
                     </select>
-            </div>
-                <div>
-                    <label class="block xs font-bold text-slate-500 uppercase mb-1">Comentario</label>
-                    <textarea id="report-comment" rows="3" class="w-full p-2 border border-slate-300 rounded sm" placeholder="Explica brevemente el error..."></textarea>
                 </div>
-                <button onclick="sendReport()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-lg shadow-md transition">Enviar Reporte</button>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Comentario</label>
+                    <textarea id="report-comment" rows="3" class="w-full p-2 border border-slate-300 rounded text-sm" placeholder="Explica brevemente el error..."></textarea>
+                </div>
+                <button data-action="sendReport" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-lg shadow-md transition">Enviar Reporte</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL PREMIUM -->
     <div id="premium-modal" class="fixed inset-0 bg-slate-900/90 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl relative overflow-hidden flex flex-col md:flex-row">
             <div class="w-full md:w-1/2 p-8 bg-slate-50 border-r border-slate-100">
-                    <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-lg mb-4 3xl border-2 border-yellow-400">👑</div>
-                    <h2 class="2xl font-extrabold text-slate-800 mb-2">Club PER PRO</h2>
-                    <p class="sm text-slate-500 mb-6">Desbloquea todo el potencial y aprueba a la primera.</p>
-                    <ul class="xs space-y-2 text-slate-700 font-medium">
-                    <li class="flex items-center gap-3 sm font-semibold text-slate-700"><span class="text-green-600">✔</span> **ACCESO ILIMITADO**</li>
-                    <li class="flex items-center gap-3 sm font-semibold text-slate-700"><span class="text-green-600">✔</span> **DIAGNÓSTICO INTELIGENTE**</li>
-                    <li class="flex items-center gap-3 sm font-semibold text-slate-700"><span class="text-green-600">✔</span> Corrección al instante</li>
-                    <li class="flex items-center gap-3 sm font-semibold text-slate-700"><span class="text-green-600">✔</span> Modo Supervivencia</li>
-                    <li class="flex items-center gap-3 sm font-semibold text-slate-700"><span class="text-green-600">✔</span> **Estudio sin Publicidad**</li>
+                    <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-lg mb-4 text-3xl border-2 border-yellow-400">👑</div>
+                    <h2 class="text-2xl font-extrabold text-slate-800 mb-2">Club PER PRO</h2>
+                    <p class="text-sm text-slate-500 mb-6">Desbloquea todo el potencial y aprueba a la primera.</p>
+                    <ul class="text-xs space-y-2 text-slate-700 font-medium">
+                    <li class="flex items-center gap-3 text-sm font-semibold text-slate-700"><span class="text-green-600">✔</span> **ACCESO ILIMITADO**</li>
+                    <li class="flex items-center gap-3 text-sm font-semibold text-slate-700"><span class="text-green-600">✔</span> **DIAGNÓSTICO INTELIGENTE**</li>
+                    <li class="flex items-center gap-3 text-sm font-semibold text-slate-700"><span class="text-green-600">✔</span> Corrección al instante</li>
+                    <li class="flex items-center gap-3 text-sm font-semibold text-slate-700"><span class="text-green-600">✔</span> Modo Supervivencia</li>
+                    <li class="flex items-center gap-3 text-sm font-semibold text-slate-700"><span class="text-green-600">✔</span> **Estudio sin Publicidad**</li>
                 </ul>
             </div>
             <div class="w-full md:w-1/2 p-8 relative">
-                <button id="close-premium-btn" onclick="closePremiumModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 2xl font-bold z-10 close-btn">&times;</button>
-                <h3 class="lg font-bold text-slate-800 mb-4 mt-2">Elige tu plan:</h3>
+                <button data-action="closePremiumModal" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-2xl font-bold z-10">&times;</button>
+                <h3 class="text-lg font-bold text-slate-800 mb-4 mt-2">Elige tu plan:</h3>
                 <div class="space-y-4">
-                    <div onclick="selectPlan('year')" id="plan-year" class="plan-card cursor-pointer border-2 border-slate-200 rounded-xl p-4 hover:border-blue-500 transition relative group">
-                        <div class="flex justify-between items-center"><div><div class="font-bold text-slate-800">1 Año</div><div class="xs text-slate-500">Acceso completo 12 meses</div></div><div class="xl font-bold text-blue-600">7,99€</div></div>
+                    <div data-action="selectPlan" data-plan="year" id="plan-year" class="plan-card cursor-pointer border-2 border-slate-200 rounded-xl p-4 hover:border-blue-500 transition relative group">
+                        <div class="flex justify-between items-center pointer-events-none"><div><div class="font-bold text-slate-800">1 Año</div><div class="text-xs text-slate-500">Acceso completo 12 meses</div></div><div class="text-xl font-bold text-blue-600">7,99€</div></div>
                     </div>
-                    <div onclick="selectPlan('life')" id="plan-life" class="plan-card cursor-pointer border-2 border-yellow-400 bg-yellow-50 rounded-xl p-4 relative group shadow-sm">
-                        <div class="absolute -top-3 right-4 bg-yellow-400 text-white text-[10px] font-bold px-2 py-0.5">MEJOR OPCIÓN</div>
-                        <div class="flex justify-between items-center"><div><div class="font-bold text-slate-800">Vitalicio</div><div class="xs text-slate-500">Un solo pago, para siempre</div></div><div class="xl font-bold text-yellow-600">15,00€</div></div>
+                    <div data-action="selectPlan" data-plan="life" id="plan-life" class="plan-card cursor-pointer border-2 border-yellow-400 bg-yellow-50 rounded-xl p-4 relative group shadow-sm">
+                        <div class="absolute -top-3 right-4 bg-yellow-400 text-white text-[10px] font-bold px-2 py-0.5 rounded">MEJOR OPCIÓN</div>
+                        <div class="flex justify-between items-center pointer-events-none"><div><div class="font-bold text-slate-800">Vitalicio</div><div class="text-xs text-slate-500">Un solo pago, para siempre</div></div><div class="text-xl font-bold text-yellow-600">15,00€</div></div>
                     </div>
                 </div>
-                <button onclick="processPayment()" id="pay-btn" class="w-full mt-6 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl shadow-lg transition transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">Selecciona un plan</button>
+                <button data-action="processPayment" id="pay-btn" class="w-full mt-6 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl shadow-lg transition transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">Selecciona un plan</button>
             </div>
         </div>
     </div>
 
-    <!-- Contenedor de Notificaciones (Toasts) -->
-    <div id="toast-container" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 w-full max-w-sm pointer-events-none z-[1000] px-4 flex flex-col gap-2"></div>
+    <div id="history-modal" class="fixed inset-0 bg-slate-900/95 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl h-[90vh] flex flex-col overflow-hidden animate-fade-in">
+            
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
+                <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2">
+                    <span class="text-2xl">📊</span> Centro de Mando
+                </h3>
+                <button data-action="closeHistory" class="text-slate-400 hover:text-slate-600 text-2xl font-bold transition">&times;</button>
+            </div>
 
-    <!-- 2. SCRIPTS DE LA APLICACIÓN (Módulos) - ORDEN CORREGIDO -->
-    <!-- 1. Motor de Usuarios -->
-    <script type="module" src="js/auth.js"></script>
-    <!-- 2. Motor de Exámenes -->
-    <script type="module" src="js/exam.js"></script>
+            <div class="flex border-b border-slate-200 bg-white shrink-0 overflow-x-auto">
+                <button data-action="switchTab" data-tab="summary" id="tab-summary" class="history-tab active flex-1 py-3 text-center border-b-2 border-blue-600 text-blue-600 font-bold hover:bg-slate-50 transition">
+                    🧠 Resumen
+                </button>
+                <button data-action="switchTab" data-tab="history" id="tab-history" class="history-tab flex-1 py-3 text-center border-b-2 border-transparent text-slate-500 font-bold hover:text-slate-700 hover:bg-slate-50 transition">
+                    📜 Historial
+                </button>
+                <button data-action="switchTab" data-tab="progress" id="tab-progress" class="history-tab flex-1 py-3 text-center border-b-2 border-transparent text-slate-500 font-bold hover:text-slate-700 hover:bg-slate-50 transition">
+                    📈 Evolución
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-6 bg-slate-50">
+                
+                <div id="summary-content" class="space-y-6 animate-fade-in">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                        <h4 class="font-bold text-slate-700 mb-4 uppercase text-xs tracking-wider">Tu Nivel de Capitán</h4>
+                        <div id="mastery-status">
+                            <div class="w-full bg-slate-100 rounded-full h-4 animate-pulse"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex flex-col items-center">
+                            <h4 class="font-bold text-slate-700 mb-2 text-sm">Dominio por Temas</h4>
+                            <div class="relative w-full h-64">
+                                <canvas id="radar-chart-canvas"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                            <h4 class="font-bold text-red-500 mb-2 text-sm">Tus Puntos Débiles</h4>
+                            <div class="relative w-full h-64">
+                                <canvas id="failure-chart-canvas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="history-content" class="hidden animate-fade-in space-y-4">
+                    <div id="exam-history-list" class="space-y-3">
+                        </div>
+                    <div id="no-history-msg" class="hidden text-center py-12 text-slate-400">
+                        <p class="text-4xl mb-2">📭</p>
+                        <p>Aún no has hecho ningún examen.</p>
+                    </div>
+                </div>
+
+                <div id="progress-content" class="hidden animate-fade-in h-full">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 h-80">
+                        <h4 class="font-bold text-blue-600 mb-4 text-sm">Tu evolución temporal</h4>
+                        <div class="relative w-full h-full pb-6">
+                            <canvas id="progress-chart-canvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div id="welcome-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-fade-in">
+            <div class="bg-blue-600 p-3 text-center shrink-0 flex items-center justify-center gap-2 shadow-sm relative z-20">
+                <span class="text-2xl drop-shadow-md">⚓</span>
+                <h2 class="text-lg font-bold text-white tracking-tight">¡Bienvenido a Bordo!</h2>
+            </div>
+            
+            <div class="p-5 overflow-y-auto">
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-3 mb-5 rounded-r shadow-sm">
+                    <p class="text-sm text-blue-900 font-extrabold text-center flex items-center justify-center gap-2">
+                        <span class="text-lg">⭐</span> ¡GARANTÍA OFICIAL! <span class="text-lg">⭐</span>
+                    </p>
+                    <p class="text-xs text-blue-800 font-medium mt-1 leading-relaxed text-center">
+                        Entrena con seguridad: Todas las preguntas son <strong class="font-black underline decoration-blue-400 decoration-2">100% REALES</strong>.
+                    </p>
+                </div>
+
+                <h3 class="text-sm font-bold text-slate-800 mb-3 text-center uppercase tracking-wider text-slate-500">Tu Plan de Navegación</h3>
+                
+                <div class="grid grid-cols-2 gap-3 mb-5">
+                    <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 flex flex-col">
+                        <div class="text-center font-bold text-slate-600 mb-2 border-b border-slate-200 pb-2 text-xs uppercase tracking-wide">Grumete (Free)</div>
+                        <ul class="text-[11px] space-y-2 text-slate-700 font-medium flex-1">
+                            <li class="flex items-center gap-1.5"><span class="text-green-500 text-xs">✔</span> 2 Exámenes al día</li>
+                            <li class="flex items-center gap-1.5"><span class="text-green-500 text-xs">✔</span> 5 Tests por temas</li>
+                            <li class="flex items-center gap-1.5 opacity-50"><span class="text-red-500 text-xs">✖</span> Modo Estudio</li>
+                            <li class="flex items-center gap-1.5 opacity-50"><span class="text-red-500 text-xs">✖</span> Explicaciones</li>
+                        </ul>
+                    </div>
+
+                    <div class="border-2 border-yellow-400 rounded-xl p-3 bg-yellow-50 relative overflow-hidden flex flex-col shadow-md">
+                        <div class="absolute top-0 right-0 bg-yellow-400 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-bl">PRO</div>
+                        <div class="text-center font-bold text-slate-800 mb-2 border-b border-yellow-200 pb-2 text-xs uppercase tracking-wide">Capitán (Premium)</div>
+                        <ul class="text-[11px] space-y-2 text-slate-700 font-medium flex-1">
+                            <li class="flex items-center gap-1.5"><span class="text-green-600 font-bold text-xs">✔</span> <strong>ACCESO ILIMITADO</strong></li>
+                            <li class="flex items-center gap-1.5"><span class="text-green-600 font-bold text-xs">✔</span> <strong>DIAGNÓSTICO IA</strong></li>
+                            <li class="flex items-center gap-1.5"><span class="text-green-600 font-bold text-xs">✔</span> <strong>Modo Estudio</strong></li>
+                            <li class="flex items-center gap-1.5"><span class="text-green-600 font-bold text-xs">✔</span> Mix Nacional</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <button data-action="closeWelcomeModal" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition shadow-lg text-sm flex items-center justify-center gap-2 transform active:scale-95 duration-100">
+                    <span>Entendido, ¡Zarpamos!</span> <span class="text-lg">🚀</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="results-modal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-slate-900/95 backdrop-blur-md animate-fade-in">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden relative transform transition-all scale-100">
+            
+            <div class="p-8 text-center">
+                <div id="result-icon-container" class="mb-4 text-6xl animate-bounce">
+                    🏆
+                </div>
+                
+                <h2 id="result-title" class="text-3xl font-black text-slate-800 mb-1">¡APTO!</h2>
+                <p id="result-subtitle" class="text-slate-500 font-medium mb-6">Has superado la prueba</p>
+
+                <div class="bg-slate-50 rounded-2xl p-6 mb-6 border border-slate-100">
+                    <div class="text-xs uppercase tracking-widest text-slate-400 font-bold mb-1">Puntuación Final</div>
+                    <div class="text-5xl font-black text-slate-900 flex justify-center items-baseline gap-1">
+                        <span id="result-score-val">--</span>
+                        <span class="text-xl text-slate-400 font-medium">/ <span id="result-total-val">--</span></span>
+                    </div>
+                </div>
+
+                <div id="result-feedback-box" class="hidden bg-red-50 border border-red-100 rounded-xl p-4 mb-6 text-left">
+                    <h4 class="text-xs font-bold text-red-800 uppercase mb-2 flex items-center gap-1">🚫 Motivos del suspenso:</h4>
+                    <ul id="result-reasons-list" class="text-sm text-red-700 space-y-1 list-disc list-inside">
+                        </ul>
+                </div>
+
+                <div class="space-y-3">
+                    <button data-action="closeResults" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl shadow-lg transition transform active:scale-95 flex items-center justify-center gap-2">
+                        <span>🔍</span> Revisar mis fallos
+                    </button>
+                    <button data-action="exitExam" class="w-full bg-white border-2 border-slate-200 text-slate-600 font-bold py-3 rounded-xl hover:bg-slate-50 transition">
+                        🏠 Salir al Menú
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 3. Controlador Principal (Arranca la App) -->
     <script type="module" src="js/main.js"></script>
 
 </body>
-</html>

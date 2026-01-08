@@ -1,210 +1,268 @@
 /**
  * js/ui/charts.ui.js
- * Módulo encargado de renderizar gráficas y listas de historial.
- * Usa Chart.js para la visualización de datos.
+ * Encargado de renderizar gráficas y barras de progreso en el Historial.
  */
 import { state } from '../state.js';
 
-// Variables para guardar las instancias de los gráficos y poder destruirlas antes de redibujar
+let resultsChartInstance = null;
 let failureChartInstance = null;
 let progressChartInstance = null;
+let radarChartInstance = null;
 
-/**
- * Función principal llamada al abrir el modal de historial.
- * Orquesta el renderizado de todas las secciones.
- */
+// TUS ICONOS CLÁSICOS RECUPERADOS
+const ICONS = { 
+    "Nomenclatura náutica": "🧭", 
+    "Elementos de amarre y fondeo": "⚓", 
+    "Seguridad": "⛑️", 
+    "Legislación": "⚖️", 
+    "Balizamiento": "🔴🟢", 
+    "Reglamento (RIPA)": "🚢", 
+    "Maniobra": "⚙️", 
+    "Emergencias en el mar": "🆘", 
+    "Meteorología": "☁️", 
+    "Teoría de la navegación": "🗺️", 
+    "Navegación: Carta Náutica": "📐" 
+};
+
+const allModuleNames = Object.keys(ICONS);
+
+// --- FUNCIÓN PRINCIPAL ---
 export function renderHistoryCharts() {
-    console.log("📊 Renderizando estadísticas...");
-    
-    renderMastery();
-    renderHistoryList();
+    renderExamList();
     renderFailureChart();
     renderProgressChart();
-}
-
-/**
- * Renderiza la barra de "Dominio" (Mastery) en la pestaña de Resumen.
- */
-function renderMastery() {
-    const container = document.getElementById('mastery-status');
-    if (!container) return; // Protección contra errores si el elemento no existe
-
-    // Datos simulados o reales del estado
-    const totalQuestionsDB = 1000; // Total estimado
-    const uniqueCorrect = state.history?.uniqueCorrectCount || 0; 
-    const percentage = Math.round((uniqueCorrect / totalQuestionsDB) * 100) || 0;
-
-    container.innerHTML = `
-        <div class="flex justify-between text-xs text-slate-500 mb-1">
-            <span>Nivel de Capitán</span>
-            <span>${percentage}% Dominado</span>
-        </div>
-        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-            <div class="bg-blue-600 h-2.5 rounded-full transition-all duration-1000" style="width: ${percentage}%"></div>
-        </div>
-        <p class="text-[10px] text-slate-400 mt-1 text-right">Has dominado ${uniqueCorrect} preguntas únicas.</p>
-    `;
-}
-
-/**
- * Renderiza la lista de exámenes realizados en la pestaña Historial.
- */
-function renderHistoryList() {
-    const listContainer = document.getElementById('exam-history-list');
-    const emptyMsg = document.getElementById('no-history-msg');
+    renderRadarChart();
     
-    if (!listContainer) return;
+    // LA JOYA DE LA CORONA: Las barras de dominio antiguas
+    renderMasteryBars(); 
+}
 
-    const history = state.history?.examHistoryCache || [];
+// --- 1. LISTADO DE EXÁMENES ---
+function renderExamList() {
+    const listEl = document.getElementById('exam-history-list');
+    const noMsg = document.getElementById('no-history-msg');
+    
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    const history = state.history.examHistory || [];
 
     if (history.length === 0) {
-        listContainer.innerHTML = '';
-        if (emptyMsg) emptyMsg.classList.remove('hidden');
+        if(noMsg) noMsg.classList.remove('hidden');
         return;
     }
+    
+    if(noMsg) noMsg.classList.add('hidden');
 
-    if (emptyMsg) emptyMsg.classList.add('hidden');
+    history.forEach(e => {
+        const isApto = e.is_apto;
+        const status = isApto ? 'Apto' : 'No Apto';
+        const statusClass = isApto ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+        const percent = e.general_total > 0 ? Math.round((e.general_correct / e.general_total) * 100) : 0;
+        const date = new Date(e.created_at).toLocaleDateString();
 
-    listContainer.innerHTML = history.slice().reverse().map(exam => {
-        const isPass = exam.score >= 32; // Criterio aproximado
-        return `
-            <div class="flex justify-between items-center p-3 bg-white border border-slate-100 rounded-lg shadow-sm hover:shadow-md transition-shadow">
-                <div>
-                    <h4 class="font-bold text-slate-700 text-sm">${exam.title || 'Examen Oficial'}</h4>
-                    <p class="text-xs text-slate-400">${new Date(exam.date).toLocaleDateString()} - ${exam.region || 'General'}</p>
+        listEl.innerHTML += `
+            <div class="flex justify-between items-center p-3 bg-white border border-slate-200 rounded-lg shadow-sm hover:shadow-md transition">
+                <div class="flex flex-col items-start">
+                    <span class="text-sm font-bold text-slate-800">${e.exam_title}</span>
+                    <span class="text-xs text-slate-500">${date}</span>
                 </div>
-                <div class="text-right">
-                    <div class="text-lg font-bold ${isPass ? 'text-emerald-500' : 'text-red-500'}">
-                        ${exam.score}/45
-                    </div>
-                    <div class="text-[10px] uppercase font-bold text-slate-400">
-                        ${isPass ? 'APTO' : 'NO APTO'}
-                    </div>
+                <div class="flex items-center gap-3">
+                    <div class="px-2 py-1 rounded text-xs font-bold ${statusClass}">${status} (${percent}%)</div>
                 </div>
             </div>
         `;
-    }).join('');
+    });
 }
 
-/**
- * Dibuja el gráfico de fallos por tema usando Chart.js
- */
+// --- 2. BARRAS DE DOMINIO (RECUPERADAS DEL 4.3) ---
+function renderMasteryBars() {
+    const container = document.getElementById('mastery-status');
+    if (!container) return;
+
+    const failures = state.history.failureAnalysis || [];
+    
+    // Lógica original de cálculo
+    const uniqueFailuresByModule = {};
+    const totalQuestionsByModule = {};
+    const DUMMY_TOTAL_QUESTIONS = 40; // Estimación base para calcular %
+
+    allModuleNames.forEach(m => {
+        uniqueFailuresByModule[m] = new Set();
+        totalQuestionsByModule[m] = DUMMY_TOTAL_QUESTIONS;
+    });
+
+    // Procesar fallos reales
+    failures.forEach(f => {
+        if (f.module && uniqueFailuresByModule[f.module]) {
+            uniqueFailuresByModule[f.module].add(f.q); // Usamos el texto de la pregunta como ID único
+        }
+    });
+
+    let html = '';
+    
+    // Renderizar cada barra
+    allModuleNames.forEach(module => {
+        const totalFailed = uniqueFailuresByModule[module].size;
+        const totalQ = totalQuestionsByModule[module];
+        
+        // Calculamos "Dominio" como lo inverso a los fallos
+        const totalCorrectUnique = Math.max(0, totalQ - totalFailed);
+        const masteryPercent = Math.round((totalCorrectUnique / totalQ) * 100);
+        
+        let barColor = 'bg-slate-300';
+        let statusText = 'Pendiente';
+        
+        if (masteryPercent > 90) {
+            barColor = 'bg-green-500'; // Verde brillante
+            statusText = 'Maestría (100%) ✅';
+        } else if (masteryPercent >= 70) {
+            barColor = 'bg-blue-500'; // Azul standard
+            statusText = 'Aceptable';
+        } else if (masteryPercent > 40) {
+            barColor = 'bg-yellow-500'; // Amarillo aviso
+            statusText = 'Mejorable';
+        } else {
+            barColor = 'bg-red-500'; // Rojo peligro
+            statusText = 'Débil 🚩';
+        }
+
+        const icon = ICONS[module] || '⚓'; 
+
+        html += `
+            <div class="space-y-1 mb-3">
+                <div class="flex justify-between items-center text-xs font-bold text-slate-600">
+                    <span>${icon} ${module}</span>
+                    <span class="${masteryPercent > 80 ? 'text-green-600' : 'text-slate-500'}">${masteryPercent}%</span>
+                </div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                    <div class="h-full ${barColor} transition-all duration-1000 ease-out" style="width: ${masteryPercent}%;"></div>
+                </div>
+                <p class="text-[10px] text-slate-400 text-right">Fallos únicos: ${totalFailed}</p>
+            </div>
+        `;
+    });
+
+    container.innerHTML = html;
+}
+
+// --- 3. GRÁFICAS (Chart.js) ---
+
 function renderFailureChart() {
-    const ctx = document.getElementById('failure-chart-canvas');
+    const ctx = document.getElementById('failure-chart-canvas')?.getContext('2d');
     if (!ctx) return;
+    if (failureChartInstance) failureChartInstance.destroy();
 
-    // Destruir instancia anterior si existe
-    if (failureChartInstance) {
-        failureChartInstance.destroy();
-    }
+    // Agrupar fallos por módulo
+    const counts = {};
+    (state.history.failureAnalysis || []).forEach(f => {
+        counts[f.module] = (counts[f.module] || 0) + 1;
+    });
 
-    // Datos de ejemplo si no hay datos reales
-    const weaknessData = state.history?.weaknessAnalysis || {
-        "RIPA": 5, "Balizamiento": 3, "Maniobra": 8, "Carta": 2
-    };
-
-    const labels = Object.keys(weaknessData);
-    const data = Object.values(weaknessData);
-
-    if (labels.length === 0) {
-        // Mostrar gráfico vacío o mensaje
-        return;
-    }
+    // Ordenar para mostrar los peores primero
+    const sortedLabels = Object.keys(counts).sort((a,b) => counts[b] - counts[a]).slice(0, 5);
+    const sortedData = sortedLabels.map(l => counts[l]);
 
     failureChartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
-            labels: labels,
+            labels: sortedLabels,
             datasets: [{
-                label: 'Fallos acumulados',
-                data: data,
-                backgroundColor: 'rgba(239, 68, 68, 0.6)', // Tailwind Red-500
-                borderColor: 'rgba(239, 68, 68, 1)',
-                borderWidth: 1,
+                label: 'Errores',
+                data: sortedData,
+                backgroundColor: 'rgba(239, 68, 68, 0.7)',
                 borderRadius: 4
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            scales: {
-                y: { beginAtZero: true, grid: { display: false } },
-                x: { grid: { display: false } }
-            },
-            plugins: {
-                legend: { display: false }
-            }
+            plugins: { legend: { display: false } }
         }
     });
 }
 
-/**
- * Dibuja el gráfico de evolución temporal usando Chart.js
- */
-function renderProgressChart() {
-    const ctx = document.getElementById('progress-chart-canvas');
+function renderRadarChart() {
+    const ctx = document.getElementById('radar-chart-canvas')?.getContext('2d');
     if (!ctx) return;
+    if (radarChartInstance) radarChartInstance.destroy();
 
-    if (progressChartInstance) {
-        progressChartInstance.destroy();
-    }
+    // Datos simulados para el radar (idealmente vendrían de estadísticas más complejas)
+    // Aquí usamos una inversa de los fallos para simular "fuerza"
+    const labels = ["RIPA", "Balizamiento", "Maniobra", "Seguridad", "Carta"];
+    const data = [80, 65, 90, 70, 50]; // Placeholder, se puede conectar a lógica real luego
 
-    const history = state.history?.examHistoryCache || [];
-    // Tomamos los últimos 10 exámenes
-    const recentHistory = history.slice(-10);
-
-    const labels = recentHistory.map((_, i) => `Test ${i + 1}`);
-    const scores = recentHistory.map(h => h.score);
-
-    progressChartInstance = new Chart(ctx, {
-        type: 'line',
+    radarChartInstance = new Chart(ctx, {
+        type: 'radar',
         data: {
             labels: labels,
             datasets: [{
-                label: 'Aciertos',
-                data: scores,
-                borderColor: 'rgba(59, 130, 246, 1)', // Tailwind Blue-500
-                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                label: 'Nivel',
+                data: data,
                 fill: true,
-                tension: 0.4,
-                pointBackgroundColor: '#fff',
-                pointBorderWidth: 2,
-                pointRadius: 4
+                backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                borderColor: 'rgb(59, 130, 246)',
+                pointBackgroundColor: 'rgb(59, 130, 246)',
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            scales: {
-                y: { 
-                    beginAtZero: true, 
-                    max: 45,
-                    title: { display: true, text: 'Puntuación' }
-                }
-            },
-            plugins: {
-                legend: { display: false }
-            }
+            scales: { r: { suggestedMin: 0, suggestedMax: 100 } }
         }
     });
 }
 
-// Funciones para cambiar de pestaña en el modal
-window.switchTab = function(tabName) {
-    // Ocultar todos los contenidos
-    ['summary', 'history', 'progress'].forEach(t => {
-        document.getElementById(`${t}-content`)?.classList.add('hidden');
-        document.getElementById(`tab-${t}`)?.classList.remove('active', 'border-blue-600', 'text-blue-600');
-        document.getElementById(`tab-${t}`)?.classList.add('text-slate-500', 'border-transparent');
+function renderProgressChart() {
+    const ctx = document.getElementById('progress-chart-canvas')?.getContext('2d');
+    if (!ctx) return;
+    if (progressChartInstance) progressChartInstance.destroy();
+
+    const history = (state.history.examHistory || []).slice(0, 10).reverse();
+    
+    progressChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: history.map((_, i) => `Examen ${i + 1}`),
+            datasets: [{
+                label: 'Nota',
+                data: history.map(h => (h.general_correct / h.general_total) * 10),
+                borderColor: 'rgb(99, 102, 241)',
+                tension: 0.4,
+                fill: true,
+                backgroundColor: 'rgba(99, 102, 241, 0.1)'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, max: 10 } }
+        }
+    });
+}
+
+// --- UTILIDAD PESTAÑAS ---
+export function switchTab(tabId) {
+    // 1. Quitar clase active de todos los botones
+    document.querySelectorAll('.history-tab').forEach(btn => {
+        btn.classList.remove('active', 'border-blue-600', 'text-blue-600');
+        btn.classList.add('border-transparent', 'text-slate-500');
     });
 
-    // Mostrar el seleccionado
-    document.getElementById(`${tabName}-content`)?.classList.remove('hidden');
-    
-    // Activar botón
-    const activeBtn = document.getElementById(`tab-${tabName}`);
+    // 2. Ocultar todos los contenidos
+    ['summary', 'history', 'progress'].forEach(section => {
+        const el = document.getElementById(`${section}-content`);
+        if (el) el.classList.add('hidden');
+    });
+
+    // 3. Activar el botón pulsado
+    const activeBtn = document.querySelector(`[data-tab="${tabId}"]`);
     if (activeBtn) {
-        activeBtn.classList.remove('text-slate-500', 'border-transparent');
-        activeBtn.classList.add('active', 'border-blue-600', 'text-blue-600', 'border-b-2');
+        activeBtn.classList.add('active', 'border-blue-600', 'text-blue-600');
+        activeBtn.classList.remove('border-transparent', 'text-slate-500');
     }
-};
+
+    // 4. Mostrar el contenido deseado
+    const activeContent = document.getElementById(`${tabId}-content`);
+    if (activeContent) activeContent.classList.remove('hidden');
+}

@@ -1,79 +1,87 @@
 /**
  * js/exam.js
  * Motor lógico para la gestión de exámenes.
- * MODO LISTA: Todas las preguntas en una sola página.
- * ACTUALIZADO: Estrategia de búsqueda de temas segura (evita error 400).
  */
 import { state } from './state.js';
+import { mutations } from './state/mutations.js';
 import { showToast } from './ui/toast.ui.js';
-import { openResultsModal, closeResults } from './ui/modals.ui.js';
+import { openResultsModal } from './ui/modals.ui.js';
+import { QuestionService } from './services/questions.service.js';
+import { AudioService } from './services/audio.service.js';
+import { ExamEngine } from './core/exam.engine.js';
+import { SurvivalEngine } from './core/survival.engine.js';
+import { renderSurvivalQuestion } from './ui/survival.ui.js';
+import { updateRestoreBanner } from './ui/home.ui.js';
 import { getSupabase } from './services/supabaseClient.js';
+import { saveUserState, clearUserState } from './services/userState.service.js';
+import { executeProtectedAction } from './services/executeAction.service.js';
 
-/*************************************************
- * EXPOSICIÓN GLOBAL
- *************************************************/
-window.startExam = startExam;
-window.renderQuestion = renderAllQuestions; 
-window.selectOption = selectOption;
-window.nextQuestion = () => {}; 
-window.prevQuestion = () => {};
-window.correctExam = correctExam;
-window.toggleStudyMode = toggleStudyMode;
-window.toggleNav = toggleNav; 
-window.jumpToQuestion = jumpToQuestion;
-window.scrollToNextQuestion = () => {}; 
-window.startRandomTest = startRandomTest;
-window.startSurvivalMode = startSurvivalMode;
-
-// --- NUEVAS FUNCIONES EXPUESTAS ---
-window.startTopicPracticeExam = startTopicPracticeExam;
-window.startSavedQuestionsExam = startSavedQuestionsExam;
-window.startNationalMixExam = startNationalMixExam;
-window.handleHomeDiagnosticClick = handleHomeDiagnosticClick;
-window.loadMoreExams = loadMoreExams;
-window.restoreExamSession = restoreExamSession;
-window.discardExamSession = discardExamSession;
-window.startFailurePracticeExam = startFailurePracticeExam;
-window.filterModules = filterModules; 
-window.checkSavedSession = checkSavedSession;
-
-
-/*************************************************
- * LÓGICA PRINCIPAL
- *************************************************/
+// --- LÓGICA PRINCIPAL ---
 
 export async function startExam(examKey) {
-    const examData = window.ALL_EXAMS ? window.ALL_EXAMS[examKey] : null;
-    if (!examData) {
-        showToast("Error: Examen no encontrado.", 'error');
-        return;
+
+  const examData = state.exams.allExams?.[examKey];
+  if (!examData) {
+    showToast("Examen no encontrado", "error");
+    return;
+  }
+
+  // 1️⃣ Modo examen
+  mutations.setExamMode('exam');
+
+  // 2️⃣ Reset limpio
+  mutations.resetSurvival();
+  mutations.resetExamState();
+
+  // 3️⃣ Cargar preguntas si hace falta
+  let questions = examData.questions;
+  if (!questions || questions.length === 0) {
+    questions = await QuestionService.getByExamId(examData.db_id);
+    if (!questions?.length) {
+      showToast("No se pudieron cargar preguntas", "error");
+      return;
     }
-    await launchExamEngine(examData);
+  }
+
+  // 4️⃣ Guardar examen completo
+  mutations.setExamData({ ...examData, questions });
+
+  // 5️⃣ Render
+  renderExam();
 }
+
+function renderExam() {
+  document.getElementById('exam-selection')?.classList.add('hidden');
+  document.getElementById('exam-container')?.classList.remove('hidden');
+
+  renderAllQuestions();
+}
+
 
 async function launchExamEngine(examData) {
     const homeScreen = document.getElementById('exam-selection');
     const examScreen = document.getElementById('exam-container');
-
     if (!homeScreen || !examScreen) return;
-
-    state.exam.data = examData;
-    state.exam.answers = {};
-    state.exam.isFinished = false;
-    state.exam.isStudyMode = false;
-    state.exam.timer.timeLeft = 5400; 
-    state.exam.activeFilter = 'all'; 
     
-    // Cargar Preguntas
+    mutations.setExamData(examData);
+    mutations.setAnswers({});
+    mutations.setExamFinished(false);
+    mutations.setStudyMode(false);    
+    stopTimer(); 
+    mutations.setTimer({ interval: null, timeLeft: 5400 });
+
+    state.exam.activeFilter = 'all'; 
+
     if (!examData.questions || examData.questions.length === 0) {
         const overlay = document.getElementById('loading-overlay');
         if (overlay) overlay.classList.remove('hidden');
         
-        // Si tiene db_id cargamos de BD. Si no (es custom), usamos lógica propia.
-        
         if (examData.db_id) {
-            const success = await fetchQuestionsFromDB(examData.db_id);
-            if (!success) {
+            const questions = await QuestionService.getByExamId(examData.db_id);
+            if (questions && questions.length > 0) {
+                const examDataWithQuestions = { ...examData, questions: questions };
+                mutations.setExamData(examDataWithQuestions);
+            } else {
                 if (overlay) overlay.classList.add('hidden');
                 showToast("Error al cargar preguntas.", 'error');
                 return;
@@ -86,349 +94,728 @@ async function launchExamEngine(examData) {
     examScreen.classList.remove('hidden');
     
     const titleEl = document.getElementById('main-exam-title');
+    const subtitleEl = document.getElementById('main-exam-subtitle');
     if (titleEl) titleEl.textContent = examData.title;
-    const subTitleEl = document.getElementById('main-exam-subtitle');
-    if (subTitleEl) subTitleEl.textContent = examData.region || 'Modo Práctica';
-
-    const filterSelect = document.getElementById('topic-select');
-    if (filterSelect) filterSelect.value = 'all';
-
+    if (subtitleEl) subtitleEl.textContent = examData.region || 'Modo Práctica';
+    
+    const topicSelect = document.getElementById('topic-select');
+    if (topicSelect) topicSelect.value = 'all';
+    
     const studyBtn = document.getElementById('study-mode-button');
     if (studyBtn) {
         studyBtn.textContent = "Estudio: OFF";
         studyBtn.className = "top-btn bg-indigo-100 text-indigo-800 hover:bg-indigo-200 py-1.5 text-xs";
     }
 
-    if (typeof window.startTimer === 'function') window.startTimer();
+    updateTimerDisplay(); 
+    startTimer();
     renderAllQuestions();
-    updateExamProgress();
     saveSessionLocal();
 }
 
-function filterModules(topic) {
-    state.exam.activeFilter = topic;
+export function filterModules(topic) {
+    state.exam.activeFilter = topic; 
     renderAllQuestions();
     showToast(topic === 'all' ? "Mostrando todo" : `Filtrado por: ${topic}`, "info");
 }
 
-function renderAllQuestions() {
-    const container = document.getElementById('options-container'); 
-    if (!container) return;
-    
-    container.innerHTML = ''; 
-    const questions = state.exam.data?.questions || [];
-    const filter = state.exam.activeFilter || 'all';
+export function renderAllQuestions() {
 
-    questions.forEach((q, index) => {
-        // LÓGICA DE FILTRADO (Case insensitive y búsqueda parcial)
-        // Probamos varias propiedades comunes donde puede estar el tema
-        const qTopic = q.module_name || q.topic || q.modulo || q.category || "";
-        
-        if (filter !== 'all' && !qTopic.toLowerCase().includes(filter.toLowerCase())) {
-            return; // No pintar esta pregunta
-        }
+  if (
+    state.exam.mode !== 'exam' ||
+    !state.exam.data ||
+    !Array.isArray(state.exam.data.questions)
+  ) {
+    return;
+  }
 
-        const card = document.createElement('div');
-        card.id = `question-card-${index}`;
-        card.className = "mb-8 p-4 bg-slate-50 rounded-xl border border-slate-200 shadow-sm animate-fade-in";
-        
-        const header = document.createElement('div');
-        header.className = "flex justify-between items-start mb-3";
-        header.innerHTML = `
-            <span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">${qTopic || 'General'}</span>
-            <span class="text-slate-400 text-xs">#${index + 1}</span>
-        `;
-        card.appendChild(header);
+  const container = document.getElementById('options-container');
+  if (!container) return;
 
-        const title = document.createElement('h3');
-        title.className = "text-lg font-bold text-slate-800 mb-4";
-        title.textContent = `${index + 1}. ${q.question_text || q.question || "Pregunta sin texto"}`;
-        card.appendChild(title);
+  container.innerHTML = '';
 
-        const optionsGrid = document.createElement('div');
-        optionsGrid.className = "space-y-2";
+  state.exam.data.questions.forEach((q, idx) => {
+    container.appendChild(createQuestionCard(q, idx));
+  });
+}
 
-        const showFeedback = state.exam.isFinished || (state.exam.isStudyMode && state.exam.answers[index]);
-        let correctOpt = q.correct_option || q.correct_answer || q.answer || q.correct;
-        if (typeof q.correct_index === 'number') correctOpt = ['a', 'b', 'c', 'd'][q.correct_index];
+export function selectOption(index, option) {
 
-        const renderBtn = (letter, text) => {
-            const btn = document.createElement('button');
-            const isSelected = state.exam.answers[index] === letter;
-            const isCorrect = letter === correctOpt;
-            
-            let styles = `w-full text-left p-3 rounded-lg border transition-all flex items-center gap-3 `;
-            
-            if (showFeedback) {
-                if (isCorrect) styles += 'border-emerald-500 bg-emerald-100 text-emerald-900 font-medium';
-                else if (isSelected && !isCorrect) styles += 'border-red-500 bg-red-100 text-red-900';
-                else styles += 'border-gray-200 bg-white opacity-50';
-            } else {
-                if (isSelected) styles += 'border-blue-500 bg-blue-50 ring-1 ring-blue-500 font-medium';
-                else styles += 'border-gray-200 bg-white hover:bg-slate-100';
-            }
+  if (state.exam.mode === 'survival') {
+    handleSurvivalAnswer(option);
+    return;
+  }
 
-            btn.className = styles;
-            btn.innerHTML = `<span class="font-bold uppercase">${letter})</span> <span>${text}</span>`;
-            
-            btn.onclick = () => {
-                if (!state.exam.isFinished) {
-                    selectOption(index, letter);
-                }
-            };
-            optionsGrid.appendChild(btn);
-        };
+  if (state.exam.mode !== 'exam') return;
 
-        if (Array.isArray(q.options) && q.options.length > 0) {
-            const letters = ['a', 'b', 'c', 'd'];
-            q.options.forEach((optText, i) => { if (optText) renderBtn(letters[i], optText); });
+  handleExamAnswer(index, option);
+}
+
+function handleExamAnswer(index, option) {
+
+  // Seguridad básica
+  if (
+    !state.exam.data ||
+    !Array.isArray(state.exam.data.questions)
+  ) {
+    return;
+  }
+
+  const question = state.exam.data.questions[index];
+  if (!question) return;
+
+  // Guardar respuesta
+  mutations.setAnswer(index, option);
+
+  // Sonido solo en modo estudio
+  if (state.exam.isStudyMode) {
+    const result = ExamEngine.submitAnswer(question, option);
+    AudioService.play(result.isCorrect ? 'correct' : 'incorrect');
+  }
+
+  // Repintar
+  renderAllQuestions();
+}
+
+async function handleSurvivalAnswer(option) {
+
+  if (state.survival.isResolving) return;
+  state.survival.isResolving = true;
+
+  if (!state.survival.isActive) return;
+
+  const question = state.survival.currentQuestion;
+  if (!question) return;
+
+  const correct =
+    question.correct_option ||
+    question.correct_answer ||
+    question.correct ||
+    (typeof question.correct_index === 'number'
+      ? ['a','b','c','d'][question.correct_index]
+      : null);
+
+  const isCorrect = option === correct;
+
+  // 👉 FEEDBACK VISUAL
+  state.exam.answers = { 0: option };
+  renderSurvivalQuestion();
+
+  // 👉 APLICAMOS RESULTADO UNA SOLA VEZ
+  if (isCorrect) {
+    mutations.incrementSurvivalScore();
+    AudioService.play('correct');
+  } else {
+    mutations.decrementSurvivalLives();
+    AudioService.play('incorrect');
+  }
+
+  // ⏱️ Pausa para feedback
+  await new Promise(r => setTimeout(r, 500));
+
+  // 👉 LIMPIAMOS FEEDBACK VISUAL
+  state.exam.answers = {};
+
+  // 👉 SI SE QUEDÓ SIN VIDAS, TERMINAMOS AQUÍ
+  if (state.survival.lives <= 0) {
+    state.survival.isResolving = false;
+    endSurvival();
+    return;
+  }
+
+  // 👉 NUEVA PREGUNTA
+  const next = await SurvivalEngine.nextQuestion();
+  if (!next) {
+    state.survival.isResolving = false;
+    endSurvival();
+    return;
+  }
+
+  mutations.setSurvivalQuestion(next);
+  state.survival.isResolving = false;
+  renderSurvivalQuestion();
+}
+
+
+async function saveSurvivalScore(score) {
+    console.log('🏆 Intentando guardar score:', score, state.user?.data);
+  const supabase = getSupabase();
+
+  // Seguridad básica
+  if (!supabase || !state.user?.data || score <= 0) return;
+
+  try {
+    // Obtenemos el mejor score previo del usuario
+    const { data: best, error } = await supabase
+      .from('survival_scores')
+      .select('score')
+      .eq('user_id', state.user.data.id)
+      .order('score', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Error leyendo récord previo', error);
+      return;
+    }
+
+    // Si no mejora el récord, no guardamos
+    if (best && best.score >= score) return;
+
+    // Guardamos nuevo récord
+    await supabase.from('survival_scores').insert({
+      user_id: state.user.data.id,
+      score: score
+    });
+
+  } catch (e) {
+    console.error('Error guardando score de supervivencia', e);
+  }
+}
+
+function endSurvival() {
+
+  // 1️⃣ Evitar dobles ejecuciones
+  if (!state.survival.isActive) return;
+
+  // 2️⃣ Desactivar supervivencia
+  mutations.setSurvivalActive(false);
+  // 🔄 Volver a modo normal
+mutations.setExamMode(null);
+
+  // 3️⃣ Feedback al usuario
+  AudioService.play('fail');
+
+  showToast(
+    `💀 Fin del modo Supervivencia · Puntuación: ${state.survival.score}`,
+    'info',
+    5000
+  );
+
+  // 🏆 GUARDAR SCORE EN RANKING
+  saveSurvivalScore(state.survival.score);
+
+  // 4️⃣ Limpiar estado supervivencia
+  mutations.resetSurvival();
+
+  // 5️⃣ Volver al inicio
+  document.getElementById('exam-container')?.classList.add('hidden');
+  document.getElementById('exam-selection')?.classList.remove('hidden');
+}
+
+
+
+function createQuestionCard(q, index) {
+    const card = document.createElement('div');
+    card.id = `question-card-${index}`;
+    card.className = "mb-8 p-4 bg-slate-50 rounded-xl border border-slate-200 shadow-sm animate-fade-in";
+
+    let topic = q.module || q.module_name || q.topic || q.modulo;
+
+    if (!topic || topic === 'General' || topic === 'Examen Oficial') {
+        if (state.exam.data?.questions?.length === 45) {
+            const questionNum = index + 1;
+            const foundTopic = PER_STRUCTURE.find(t => questionNum >= t.start && questionNum <= t.end);
+            if (foundTopic) topic = foundTopic.name;
+        } else if (state.exam.data?.title) {
+            topic = state.exam.data.title.replace(/^(Práctica|Repaso|Test):\s*/i, '');
         } else {
-            ['a', 'b', 'c', 'd'].forEach(opt => {
-                const val = q[`option_${opt}`] || q[`answer_${opt}`] || q[opt];
-                if (val) renderBtn(opt, val);
-            });
+            topic = 'General';
         }
+    }
 
-        card.appendChild(optionsGrid);
+    let region = q.region || (q.exams && q.exams.region) || '';
+    let labelText = topic;
+    if (region && region !== 'Nacional') {
+        labelText += ` (${region})`;
+    }
 
+    card.innerHTML = `
+        <div class="flex justify-between items-start mb-3">
+            <span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">${labelText}</span>
+            <span class="text-slate-400 text-xs">#${index + 1}</span>
+        </div>
+        <h3 class="text-lg font-bold text-slate-800 mb-4">${index + 1}. ${q.question_text || q.question}</h3>
+    `;
+
+    card.appendChild(createOptionsGrid(q, index));
+
+    const isAnswered = !!state.exam.answers[index];
+    // Feedback activo si: Examen acabado O (Modo Estudio/Supervivencia Y Respondida)
+    const showFeedback = state.exam.isFinished || 
+  ((state.exam.isStudyMode || state.exam.mode === 'survival') && isAnswered);
+
+    if (showFeedback && (q.explanation || q.rationale)) {
+        const feedbackDiv = document.createElement('div');
+        feedbackDiv.className = "mt-4 p-4 bg-blue-50 border-l-4 border-blue-500 text-slate-700 text-sm rounded-r-lg shadow-sm";
+        feedbackDiv.innerHTML = `<div class="flex items-start gap-3"><span class="text-xl">💡</span><div><span class="font-bold text-blue-900 block mb-1">Explicación:</span><div class="leading-relaxed">${q.explanation || q.rationale}</div></div></div>`;
+        card.appendChild(feedbackDiv);
+    }
+
+    return card;
+}
+
+export function createOptionsGrid(q, index) {
+    const grid = document.createElement('div');
+    grid.className = "space-y-2";
+
+    grid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-opt]');
+        // En supervivencia, una vez respondido, bloqueamos clicks extra
+        if (
+  !btn ||
+  state.exam.isFinished ||
+  (state.exam.mode === 'survival' && state.exam.answers[index])
+) return;
+
+        selectOption(index, btn.dataset.opt);
+    });
+
+    const isAnswered = !!state.exam.answers[index];
+    const showFeedback = state.exam.isFinished || 
+  ((state.exam.isStudyMode || state.exam.mode === 'survival') && isAnswered);
+    
+    let correctOpt = q.correct_option || q.correct_answer || q.correct;
+    if (typeof q.correct_index === 'number') correctOpt = ['a', 'b', 'c', 'd'][q.correct_index];
+
+    const letters = ['a', 'b', 'c', 'd'];
+    const options = Array.isArray(q.options) && q.options.length > 0 ? q.options : letters.map(l => q[`option_${l}`] || q[l]);
+
+    options.forEach((optText, i) => {
+        if (!optText) return;
+        const letter = letters[i];
+        const btn = document.createElement('button');
+        btn.dataset.opt = letter;
+
+        const isSelected = state.exam.answers[index] === letter;
+        const isCorrect = letter === correctOpt;
+        
+        let styles = `w-full text-left p-3 rounded-lg border transition-all flex items-center gap-3 `;
         if (showFeedback) {
-            const explanationText = q.explanation || q.rationale || q.description || q.feedback;
-            if (explanationText) {
-                const feedbackDiv = document.createElement('div');
-                feedbackDiv.className = "mt-4 p-4 bg-blue-50 border-l-4 border-blue-500 text-slate-700 text-sm rounded-r-lg shadow-sm";
-                feedbackDiv.innerHTML = `<div class="flex items-start gap-3"><span class="text-xl">💡</span><div><span class="font-bold text-blue-900 block mb-1">Explicación:</span><div class="leading-relaxed">${explanationText}</div></div></div>`;
-                card.appendChild(feedbackDiv);
-            }
+            if (isCorrect) styles += 'border-emerald-500 bg-emerald-100 text-emerald-900 font-medium';
+            else if (isSelected) styles += 'border-red-500 bg-red-100 text-red-900';
+            else styles += 'border-gray-200 bg-white opacity-50';
+        } else {
+            if (isSelected) styles += 'border-blue-500 bg-blue-50 ring-1 ring-blue-500 font-medium';
+            else styles += 'border-gray-200 bg-white hover:bg-slate-100';
         }
+        btn.className = styles;
+        btn.innerHTML = `<span class="font-bold uppercase">${letter})</span> <span>${optText}</span>`;
+        grid.appendChild(btn);
+    });
+    return grid;
+}
 
-        container.appendChild(card);
+// --- MODOS ---
+
+export async function startRandomTest() {
+    executeProtectedAction('exam', async () => {
+        const countSelect = document.getElementById('random-test-select');
+        const regionSelect = document.getElementById('random-region-select');
+        
+        const count = countSelect ? parseInt(countSelect.value) : 20;
+        const region = regionSelect ? regionSelect.value : 'all';
+        const regionName = region === 'all' ? 'Toda España' : region;
+        
+        showToast(`Generando test: ${count} pregs. (${regionName})...`, "info");
+        const questions = await QuestionService.getRandom(count, region);
+        
+        if (questions && questions.length > 0) {
+            const randomExam = { 
+                title: `Aleatorio: ${regionName}`, 
+                region: regionName, 
+                year: new Date().getFullYear(), 
+                questions: questions, 
+                db_id: 'random-custom' 
+            };
+            await launchExamEngine(randomExam);
+        } else {
+            showToast("No se encontraron preguntas con esos criterios.", "warning");
+        }
     });
 }
 
-// --- LOGICA PARA INICIAR EXAMEN POR TEMA ---
+export async function startTopicPracticeExam() {
+    executeProtectedAction('topic', async () => {
+        const topicSelect = document.getElementById('topic-practice-select');
+        const regionSelect = document.getElementById('topic-region-select');
+        const countSelect = document.getElementById('topic-count-select');
+        const modeSelect = document.getElementById('topic-mode-select');
 
-async function startTopicPracticeExam() {
-    const topicSelect = document.getElementById('topic-practice-select');
-    const topic = topicSelect ? topicSelect.value : '';
-    if (!topic) return showToast("Selecciona un tema primero", "warning");
-    
-    showToast(`Buscando preguntas de: ${topic}...`, "info");
-    
-    // CORRECCIÓN: Usamos la función segura que prueba columnas de una en una
-    const questions = await fetchQuestionsByTopicSafely(topic, 20); 
-    
-    if (!questions || questions.length === 0) {
-        return showToast("No se encontraron preguntas de este tema.", "error");
-    }
+        const topic = topicSelect ? topicSelect.value : '';
+        const region = regionSelect ? regionSelect.value : 'all';
+        const limit = countSelect ? parseInt(countSelect.value) : 20;
+        const mode = modeSelect ? modeSelect.value : 'all';
 
-    const topicExam = {
-        title: `Práctica: ${topic}`,
-        region: "Por Temas",
-        year: new Date().getFullYear(),
-        questions: questions 
-    };
+        if (!topic) { showToast("Selecciona un tema para empezar", "warning"); return; }
 
-    await launchExamEngine(topicExam);
-}
+        let questions = [];
 
-/**
- * Obtiene preguntas por tema usando la columna real `module`.
- */
-async function fetchQuestionsByTopicSafely(topic, limit = 20) {
+        if (mode === 'failures' || mode === 'mix') {
+            const allFailures = state.history.allHistoricalFailures || [];
+            const topicFailures = allFailures.filter(f => f.topic && f.topic.toLowerCase().includes(topic.toLowerCase()));
+            const failureIds = [...new Set(topicFailures.map(f => f.question_id))];
 
-  // ✅ Validación obligatoria
-  if (!topic || typeof topic !== 'string') {
-    console.warn('Tema inválido:', topic);
-    return [];
-  }
-
-  if (!supabase) return [];
-
-  const { data, error } = await supabase
-    .from('questions')
-    .select('*')
-    .ilike('module', `%${topic}%`)
-    .limit(limit);
-
-  if (error) {
-    console.error('Error cargando preguntas por tema:', error);
-    return [];
-  }
-
-  if (!data || data.length === 0) {
-    console.warn('No hay preguntas para el tema:', topic);
-    return [];
-  }
-
-  return data;
-}
-
-
-// ... (Resto de funciones auxiliares iguales)
-
-export function selectOption(qIdx, option) {
-    state.exam.answers[qIdx] = option;
-    const card = document.getElementById(`question-card-${qIdx}`);
-    if (card) renderAllQuestions(); 
-    updateExamProgress();
-    saveSessionLocal();
-}
-
-async function startRandomTest() {
-    showToast("Generando test aleatorio...", "info");
-    
-    if (supabase) {
-        try {
-            const { data } = await supabase.from('questions').select('*').limit(30); 
-            if (data && data.length > 0) {
-                const shuffled = data.sort(() => 0.5 - Math.random());
-                const randomExam = { title: "Test Aleatorio", region: "Mix", year: 2024, questions: shuffled };
-                await launchExamEngine(randomExam);
-                return;
+            if (mode === 'failures') {
+                if (failureIds.length === 0) {
+                    showToast(`No tienes fallos registrados en ${topic}. ¡Bien hecho!`, "success");
+                    questions = await QuestionService.getByTopic(topic, limit, region);
+                } else {
+                    const idsToFetch = failureIds.slice(0, limit);
+                    questions = await QuestionService.getByIds(idsToFetch);
+                }
+            } else if (mode === 'mix') {
+                const failLimit = Math.floor(limit / 2);
+                const dbLimit = limit - failLimit;
+                let failuresList = [];
+                if (failureIds.length > 0) {
+                    const idsToFetch = failureIds.slice(0, failLimit);
+                    failuresList = await QuestionService.getByIds(idsToFetch);
+                }
+                const dbQuestions = await QuestionService.getByTopic(topic, dbLimit, region);
+                questions = [...failuresList, ...dbQuestions].sort(() => 0.5 - Math.random());
             }
-        } catch(e) {}
-    }
+        } else {
+            questions = await QuestionService.getByTopic(topic, limit, region);
+        }
 
-    const allKeys = Object.keys(window.ALL_EXAMS || {});
-    if (allKeys.length === 0) return showToast("No hay datos cargados", "error");
-    const randomKey = allKeys[Math.floor(Math.random() * allKeys.length)];
-    const baseExam = window.ALL_EXAMS[randomKey];
-    const randomExam = { ...baseExam, title: "Test Aleatorio (Copia)", region: "Práctica", db_id: baseExam.db_id };
-    await launchExamEngine(randomExam);
+        if (!questions || questions.length === 0) {
+             showToast("No se encontraron preguntas con estos filtros", "warning");
+             return;
+        }
+
+        const modeTitle = mode === 'failures' ? 'Repaso de Fallos' : (mode === 'mix' ? 'Entrenamiento Híbrido' : 'Práctica');
+        const examData = { title: `${modeTitle}: ${topic}`, region: region === 'all' ? "Nacional" : region, year: new Date().getFullYear(), questions: questions };
+        await launchExamEngine(examData);
+    });
 }
 
-async function startSavedQuestionsExam() {
+export async function startSavedQuestionsExam() {
     const saved = state.history.savedQuestions || [];
     if (saved.length === 0) return showToast("No tienes preguntas guardadas.", "info");
     const examData = { title: "Repaso VIP", region: "Preguntas Guardadas", year: 2024, questions: saved };
     await launchExamEngine(examData);
 }
 
-async function startNationalMixExam() {
-    showToast("Generando Mix Nacional...", "info");
-    startRandomTest();
+export async function startNationalMixExam() {
+    executeProtectedAction('exam', async () => {
+        const countSelect = document.getElementById('random-test-select');
+        const count = countSelect ? parseInt(countSelect.value) : 45;
+        showToast(`Generando Mix Nacional (${count} pregs.)...`, "info");
+        const questions = await QuestionService.getRandom(count, 'all');
+
+        if (questions && questions.length > 0) {
+            const randomExam = { title: "Mix Nacional", region: "Todas las CC.AA.", year: new Date().getFullYear(), questions: questions, db_id: 'mix-national' };
+            await launchExamEngine(randomExam);
+        } else {
+            showToast("Error conectando con la base de datos", "error");
+        }
+    });
 }
 
-async function handleHomeDiagnosticClick() {
+export async function handleHomeDiagnosticClick() {
+     if (!canPerformAction('diagnostic')) return;
     showToast("Iniciando diagnóstico...", "info");
     startRandomTest();
 }
 
-async function startFailurePracticeExam() {
-    showToast("Cargando tus fallos...", "info");
-    startRandomTest(); 
+export async function startFailurePracticeExam() {
+    const failures = state.history.allHistoricalFailures;
+    if (!failures || failures.length === 0) { showToast("Aún no tienes fallos registrados 👍", "info"); return; }
+    showToast("Analizando tus puntos débiles...", "info");
+    const ids = await getSmartFailureMix(failures);
+    if (ids.length === 0) { showToast("No hay preguntas válidas para practicar", "warning"); return; }
+    const questions = await QuestionService.getByIds(ids);
+    if (!questions || questions.length === 0) { showToast("No se pudieron cargar las preguntas", "error"); return; }
+    const examData = { title: "Repaso Inteligente", region: "Tus Puntos Débiles", year: new Date().getFullYear(), questions };
+    await launchExamEngine(examData);
 }
 
-function loadMoreExams() {
-    state.ui.currentExamLimit += 6;
-    if (window.initHomeScreen) window.initHomeScreen();
+export function loadMoreExams() {
+    mutations.setCurrentExamLimit(state.ui.currentExamLimit + 6);
+    document.dispatchEvent(new CustomEvent('render-exam-grid'));
 }
 
 function saveSessionLocal() {
-    if (!state.exam.data) return;
-    const session = {
-        examData: state.exam.data,
-        answers: state.exam.answers,
-        timeLeft: state.exam.timer.timeLeft,
-        currentIdx: state.exam.currentQuestionIdx,
-        timestamp: Date.now()
-    };
-    localStorage.setItem('per_exam_session', JSON.stringify(session));
+  if (state.exam.mode !== 'exam' || !state.exam.data) return;
+
+  const session = {
+    examData: state.exam.data,
+    answers: state.exam.answers,
+    timeLeft: state.exam.timer.timeLeft,
+    timestamp: Date.now()
+  };
+
+  localStorage.setItem('per_exam_session', JSON.stringify(session));
 }
 
-function restoreExamSession() {
-    const saved = localStorage.getItem('per_exam_session');
-    if (!saved) return;
-    try {
-        const session = JSON.parse(saved);
-        if (Date.now() - session.timestamp > 86400000) { discardExamSession(); return; }
-        state.exam.data = session.examData;
-        state.exam.answers = session.answers || {};
-        state.exam.timer.timeLeft = session.timeLeft || 5400;
-        
-        const homeScreen = document.getElementById('exam-selection');
-        const examScreen = document.getElementById('exam-container');
-        const restoreBanner = document.getElementById('restore-banner');
-        if (homeScreen) homeScreen.classList.add('hidden');
-        if (examScreen) examScreen.classList.remove('hidden');
-        if (restoreBanner) restoreBanner.classList.add('hidden');
-        
-        const titleEl = document.getElementById('main-exam-title');
-        if (titleEl) titleEl.textContent = session.examData.title;
-        
-        if (typeof window.startTimer === 'function') window.startTimer();
-        renderAllQuestions(); 
-        updateExamProgress();
-        showToast("Sesión restaurada", "success");
-    } catch (e) { discardExamSession(); }
+function persistExamState() {
+  if (
+    state.exam.mode !== 'exam' ||
+    !state.user?.data ||
+    !state.exam.data
+  ) return;
+
+  saveUserState(state.user.data.id, {
+    mode: 'exam',
+    examData: state.exam.data,
+    answers: state.exam.answers,
+    timeLeft: state.exam.timer.timeLeft
+  });
 }
 
-function discardExamSession() {
-    localStorage.removeItem('per_exam_session');
-    const restoreBanner = document.getElementById('restore-banner');
-    if (restoreBanner) restoreBanner.classList.add('hidden');
+
+
+export function restoreExamSession() {
+  const saved = localStorage.getItem('per_exam_session');
+  if (!saved) return;
+
+  try {
+    const session = JSON.parse(saved);
+
+    // 🔒 VALIDACIONES CRÍTICAS (EVITAN BLOQUEO TRAS F5)
+    if (
+      !session.examData ||
+      !Array.isArray(session.examData.questions) ||
+      session.examData.questions.length === 0 ||
+      session.mode === 'survival'
+    ) {
+      discardExamSession();
+      return;
+    }
+
+    // ⏱️ Sesión expirada (24h)
+    if (Date.now() - session.timestamp > 86400000) {
+      discardExamSession();
+      return;
+    }
+
+    // ✅ RESTAURACIÓN SEGURA
+    mutations.setExamMode('exam');
+    mutations.setExamData(session.examData);
+    mutations.setAnswers(session.answers || {});
+
+    stopTimer();
+    mutations.setTimer({
+      interval: null,
+      timeLeft: session.timeLeft || 5400
+    });
+
+    const home = document.getElementById('exam-selection');
+    const exam = document.getElementById('exam-container');
+    const banner = document.getElementById('restore-banner');
+
+    if (home) home.classList.add('hidden');
+    if (exam) exam.classList.remove('hidden');
+    if (banner) banner.classList.add('hidden');
+
+    const titleEl = document.getElementById('main-exam-title');
+    if (titleEl) titleEl.textContent = session.examData.title;
+
+    updateTimerDisplay();
+    startTimer();
+    renderAllQuestions();
+
+    showToast("Sesión restaurada", "success");
+
+  } catch (e) {
+    discardExamSession();
+  }
 }
+
 
 export function checkSavedSession() {
-    const saved = localStorage.getItem('per_exam_session');
-    const banner = document.getElementById('restore-banner');
-    if (saved && banner) banner.classList.remove('hidden');
-    // Asegurar que se vea (flex)
-    if(banner) banner.style.display = 'flex';
+    updateRestoreBanner();
 }
 
-async function startSurvivalMode() {
-    if (!state.exam.survival) {
-  state.exam.survival = { lives: 3, score: 0 };
+// --- MODO SUPERVIVENCIA ---
+
+export async function startSurvivalMode() {
+  // NO comprobamos permisos aquí
+
+  mutations.setExamMode('survival');
+  mutations.resetExamState();
+  mutations.resetSurvival();
+  mutations.setSurvivalActive(true);
+
+  // 🧼 LIMPIEZA VISUAL ENTRE PARTIDAS
+state.exam.answers = {};
+state.survival.isResolving = false;
+
+
+  const question = await SurvivalEngine.nextQuestion();
+  if (!question) {
+    showToast("No se pudo iniciar supervivencia", "error");
+    mutations.resetSurvival();
+    return;
+  }
+
+  mutations.setSurvivalQuestion(question);
+
+  document.getElementById('exam-selection')?.classList.add('hidden');
+  document.getElementById('exam-container')?.classList.remove('hidden');
+
+  renderSurvivalQuestion();
+  showToast("💀 Modo Supervivencia iniciado", "warning");
 }
 
-   state.exam.survival.lives = 3;
-state.exam.survival.score = 0;
-state.exam.isSurvivalMode = true;
-    const survivalExam = { title: "Modo Supervivencia", region: "Desafío", year: 2024, questions: [] };
-    await launchExamEngine(survivalExam);
-    showToast("¡Sobrevive! Tienes 3 vidas.", "warning");
-}
 
-async function fetchQuestionsFromDB(dbId) {
+
+async function fetchRandomQuestionsPool(limit = 50) {
     const supabase = getSupabase();
+    if (!supabase) {
+        console.warn("Supabase no disponible. Usando preguntas mock.");
+        return generateMockQuestions(limit); 
+    }
 
     const { data, error } = await supabase
         .from('questions')
-        .select('*')
-        .eq('exam_id', dbId);
+        .select('module, question_text, options, correct_index, explanation, image_url')
+        .limit(limit * 2);
 
-    if (error) {
-        console.error('Error cargando preguntas:', error);
-        return false;
-    }
+    if (error) { console.error("Error Supabase:", error); return []; }
+    if (!data || data.length === 0) return [];
 
-    if (!data || data.length === 0) {
-        console.warn('No hay preguntas para el examen con ID:', dbId);
-        return false;
-    }
+    const questions = data.map(q => ({
+        question_text: q.question_text,
+        options: q.options,
+        correct_index: q.correct_index,
+        module: q.module,
+        explanation: q.explanation,
+        image_url: q.image_url
+    }));
 
-    // ✅ AQUÍ ESTÁ LA CLAVE
-    state.exam.data.questions = data;
-
-    return true;
+    questions.sort(() => Math.random() - 0.5);
+    return questions.slice(0, limit);
 }
 
-export function jumpToQuestion(idx) {
-    const card = document.getElementById(`question-card-${idx}`);
-    if (card) {
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        card.classList.add('ring-2', 'ring-blue-500');
-        setTimeout(() => card.classList.remove('ring-2', 'ring-blue-500'), 2000);
+function generateMockQuestions(count) {
+    const mocks = [];
+    for(let i=0; i<count; i++) {
+        mocks.push({
+            question_text: `Pregunta de Supervivencia #${i+1}. ¿Luz roja sobre verde?`,
+            options: ["Pesca", "Práctico", "Vela", "Sin Gobierno"],
+            correct_index: 2,
+            module: "Reglamento (RIPA)",
+            explanation: "Velero: Roja sobre Verde."
+        });
     }
-    const drawer = document.getElementById('nav-drawer');
-    const backdrop = document.getElementById('nav-backdrop');
-    if (drawer) drawer.classList.add('translate-x-full');
-    if (backdrop) backdrop.classList.add('hidden');
+    return mocks;
+}
+
+// --- RESULTADOS Y FINALIZACIÓN ---
+
+async function saveResultToDB(score, total, examId) {
+  const supabase = getSupabase();
+  if (!supabase || !state.user.data) return;
+
+  try {
+    await supabase.from('exam_results').insert({
+      user_id: state.user.data.id,
+      exam_id: examId,
+      score,
+      total_questions: total,
+      created_at: new Date().toISOString()
+    });
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+
+export async function correctExam() {
+    console.log('🧹 clearUserState llamado');
+
+    // 1️⃣ Solo exámenes normales
+    if (state.exam.mode !== 'exam' || !state.exam.data?.questions) {
+        showToast("No hay ningún examen activo", "warning");
+        return;
+    }
+
+    // 2️⃣ Detener tiempo y marcar finalizado
+    stopTimer();
+    mutations.setExamFinished(true);
+
+    // 3️⃣ Calcular resultado
+    const { score, total, isPass, reasons } = ExamEngine.calculateResults(
+        state.exam.data.questions,
+        state.exam.answers
+    );
+
+    // 4️⃣ Guardar resultado en BD (si aplica)
+    if (state.exam.data.db_id) {
+        await saveResultToDB(score, total, state.exam.data.db_id);
+    }
+
+    // 5️⃣ UI de resultados (tu modal)
+    const titleEl = document.getElementById('result-title');
+    const subEl = document.getElementById('result-subtitle');
+    const scoreEl = document.getElementById('result-score-val');
+    const totalEl = document.getElementById('result-total-val');
+    const iconEl = document.getElementById('result-icon-container');
+    const feedbackBox = document.getElementById('result-feedback-box');
+    const reasonsList = document.getElementById('result-reasons-list');
+
+    if (scoreEl) scoreEl.textContent = score;
+    if (totalEl) totalEl.textContent = total;
+
+    if (isPass) {
+        if (titleEl) titleEl.textContent = "¡ENHORABUENA!";
+        if (subEl) subEl.textContent = "Has superado la prueba.";
+        if (iconEl) iconEl.textContent = "🏆";
+        if (feedbackBox) feedbackBox.classList.add('hidden');
+        AudioService.play('pass');
+    } else {
+        if (titleEl) titleEl.textContent = "NO APTO";
+        if (subEl) subEl.textContent = "Revisa los fallos y sigue practicando.";
+        if (iconEl) iconEl.textContent = "⚓";
+        AudioService.play('fail');
+
+        if (reasons?.length && reasonsList) {
+            feedbackBox?.classList.remove('hidden');
+            reasonsList.innerHTML = reasons.map(r => `<li>${r}</li>`).join('');
+        } else {
+            feedbackBox?.classList.add('hidden');
+        }
+    }
+
+    // 🧹 LIMPIAR ESTADO PERSISTIDO
+if (state.user?.data) {
+  clearUserState(state.user.data.id);
+}
+
+    renderAllQuestions();
+    openResultsModal();
+}
+
+
+function closeResultsModal() {
+    const modal = document.getElementById('results-modal');
+    if (modal) modal.classList.add('hidden');
+}
+
+export function clearCurrentExamSession() {
+    mutations.setExamData(null);
+    mutations.setAnswers({});
+    mutations.setExamFinished(false);
+    mutations.setStudyMode(false);
+    localStorage.removeItem('per_exam_session');
+}
+
+export function discardExamSession() {
+
+     // 🧹 LIMPIAR ESTADO PERSISTIDO EN SUPABASE
+if (state.user?.data) {
+  clearUserState(state.user.data.id);
+}
+
+    clearCurrentExamSession();
+    updateRestoreBanner();
+    showToast("Sesión anterior descartada.", "info");
 }
 
 export function toggleStudyMode() {
-    state.exam.isStudyMode = !state.exam.isStudyMode;
+    mutations.setStudyMode(!state.exam.isStudyMode);
     const btn = document.getElementById('study-mode-button');
     if (btn) {
         btn.textContent = state.exam.isStudyMode ? "Estudio: ON" : "Estudio: OFF";
@@ -440,77 +827,81 @@ export function toggleStudyMode() {
 }
 
 export function toggleNav() {
-    const drawer = document.getElementById('nav-drawer');
-    const backdrop = document.getElementById('nav-backdrop');
-    if (drawer) {
-        drawer.classList.toggle('translate-x-full');
-        drawer.classList.add('fixed', 'right-0', 'top-0', 'h-full', 'bg-white', 'shadow-2xl', 'z-50', 'w-64', 'p-4', 'transition-transform', 'duration-300');
-        if(backdrop) backdrop.classList.toggle('hidden');
-        renderNavigationGrid();
+    document.getElementById('nav-drawer')?.classList.toggle('open');
+    document.getElementById('nav-backdrop')?.classList.toggle('open');
+    renderNavigationGrid();
+}
+
+export function jumpToQuestion(idx) {
+    const card = document.getElementById(`question-card-${idx}`);
+    if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('ring-2', 'ring-blue-500');
+        setTimeout(() => card.classList.remove('ring-2', 'ring-blue-500'), 2000);
     }
+    toggleNav(); 
 }
 
 function renderNavigationGrid() {
     const grid = document.getElementById('question-navigator');
     if (!grid) return;
+    grid.innerHTML = '';
     const questions = state.exam.data?.questions || [];
-    grid.innerHTML = questions.map((q, idx) => {
-        let statusClass = 'bg-white border-slate-200 text-slate-600'; 
-        const answer = state.exam.answers[idx];
-        if (answer) statusClass = 'bg-blue-50 border-blue-200 text-blue-600 font-bold';
-        return `<button onclick="jumpToQuestion(${idx})" class="w-8 h-8 rounded border flex items-center justify-center text-xs transition-all ${statusClass}">${idx + 1}</button>`;
-    }).join('');
-    grid.classList.add('grid', 'grid-cols-5', 'gap-2');
-}
-
-function updateExamProgress() {
-    const total = state.exam.data?.questions.length || 0;
-    if (total === 0) return;
-    const answered = Object.keys(state.exam.answers).length;
-    const progress = (answered / total) * 100;
-    const bar = document.getElementById('exam-progress-bar');
-    if (bar) bar.style.width = `${progress}%`;
-    const count = document.getElementById('answered-count');
-    if (count) count.textContent = `${answered} / ${total}`;
-}
-
-async function saveResultToDB(score, total, examId) {
-    
-    if (!supabase || !state.user.data) return;
-    try {
-        await supabase.from('exam_results').insert({
-            user_id: state.user.data.id,
-            exam_id: examId,
-            score: score,
-            total_questions: total,
-            created_at: new Date().toISOString()
-        });
-        if (window.fetchUserHistory) window.fetchUserHistory(state.user.data.id);
-    } catch (e) { console.error(e); }
-}
-
-export async function correctExam() {
-    if (typeof window.stopTimer === 'function') window.stopTimer();
-    state.exam.isFinished = true; 
-    const questions = state.exam.data?.questions || [];
-    let score = 0;
     questions.forEach((q, idx) => {
-        let correctOpt = q.correct_option || q.correct_answer || q.answer || q.correct;
-        if (typeof q.correct_index === 'number') correctOpt = ['a', 'b', 'c', 'd'][q.correct_index];
-        if (state.exam.answers[idx] === correctOpt) score++;
+        const button = document.createElement('button');
+        button.textContent = idx + 1;
+        button.dataset.action = 'jumpToQuestion';
+        button.dataset.index = idx;
+        let statusClass = 'w-8 h-8 rounded border flex items-center justify-center text-xs transition-all nav-bubble '; 
+        if (state.exam.answers[idx]) statusClass += 'bg-blue-50 border-blue-200 text-blue-600 font-bold';
+        else statusClass += 'bg-white border-slate-200 text-slate-600';
+        button.className = statusClass;
+        grid.appendChild(button);
     });
-    showToast(`Nota: ${score} / ${questions.length}`, score >= 32 ? 'success' : 'info');
-    await saveResultToDB(score, questions.length, state.exam.data.db_id);
-    
-    renderAllQuestions(); 
-    localStorage.removeItem('per_exam_session'); 
-    if (document.getElementById('restore-banner')) document.getElementById('restore-banner').classList.add('hidden');
-    if (window.openResultsModal) window.openResultsModal();
 }
 
-window.showHomeScreen = () => {
-    if (typeof window.stopTimer === 'function') window.stopTimer();
-    document.getElementById('exam-container').classList.add('hidden');
-    document.getElementById('exam-selection').classList.remove('hidden');
-    if (state.user.data && window.fetchUserHistory) window.fetchUserHistory(state.user.data.id);
-};
+export function updateTimerDisplay() { 
+    if (!state.exam?.timer) return;
+    const timeLeft = state.exam.timer.timeLeft;
+    const h = Math.floor(timeLeft / 3600).toString().padStart(2,'0'); 
+    const m = Math.floor((timeLeft % 3600) / 60).toString().padStart(2,'0'); 
+    const s = (timeLeft % 60).toString().padStart(2,'0'); 
+    const el = document.getElementById('timer-display'); 
+    const container = document.getElementById('timer-display-container');
+    if (container) container.classList.remove('hidden');
+    if (el) el.textContent = `${h}:${m}:${s}`; 
+}
+
+export function startTimer() {
+    if (!state.exam?.timer) return;
+    if (state.exam.timer.interval) return; 
+    
+    const btn = document.getElementById('timer-button');
+    if(btn) btn.innerHTML = "⏸️ Pausar";
+
+    const interval = setInterval(() => {
+        if (state.exam.timer.timeLeft > 0) {
+            mutations.setTimerTimeLeft(state.exam.timer.timeLeft - 1);
+            updateTimerDisplay();
+        } else {
+            stopTimer();
+            showToast("¡Tiempo finalizado!", 'warning');
+            correctExam();
+        }
+    }, 1000);
+    mutations.setTimerInterval(interval);
+}
+
+export function stopTimer() {
+    if (state.exam?.timer?.interval) {
+        clearInterval(state.exam.timer.interval);
+        mutations.setTimerInterval(null);
+        const btn = document.getElementById('timer-button');
+        if(btn) btn.innerHTML = "▶️ Reanudar";
+    }
+}
+
+export function toggleTimer() {
+    if (state.exam?.timer?.interval) { stopTimer(); showToast("Examen pausado", "info"); } 
+    else { startTimer(); showToast("Examen reanudado", "success"); }
+}

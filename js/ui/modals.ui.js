@@ -3,15 +3,16 @@
  * Gestión centralizada de todas las ventanas modales de la aplicación.
  */
 import { state } from '../state.js';
+import { mutations } from '../state/mutations.js';
 import { updateAuthModalUI } from '../auth.js';
+import { renderHistoryCharts } from './charts.ui.js';
 
 // --- AUTH ---
 export function openAuthModal(mode = 'login') {
-    state.ui.authMode = mode;
+    mutations.setAuthMode(mode);
     const modal = document.getElementById('auth-modal');
     if (modal) {
         modal.classList.remove('hidden');
-        // Usamos flex para centrar, asegurándonos de quitar hidden
         modal.style.display = 'flex'; 
         updateAuthModalUI();
     }
@@ -26,106 +27,79 @@ export function closeAuthModal() {
 }
 
 export function toggleAuthMode() {
-    state.ui.authMode = state.ui.authMode === 'login' ? 'signup' : 'login';
+    const newMode = state.ui.authMode === 'login' ? 'signup' : 'login';
+    mutations.setAuthMode(newMode);
     updateAuthModalUI();
 }
 
+// --- GENERIC MODAL HANDLERS ---
+function openModal(id) {
+    const modal = document.getElementById(id);
+    if(modal) {
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+    }
+}
+
+function closeModal(id) {
+    const modal = document.getElementById(id);
+    if(modal) {
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+    }
+}
+
+
 // --- SETTINGS ---
-export function openSettings() { document.getElementById('settings-modal')?.classList.remove('hidden'); }
-export function closeSettings() { document.getElementById('settings-modal')?.classList.add('hidden'); }
+export function openSettings() { openModal('settings-modal'); }
+export function closeSettings() { closeModal('settings-modal'); }
 
 // --- PREMIUM ---
-export function showPremiumModal() { 
-    const modal = document.getElementById('premium-modal');
-    if(modal) {
-        modal.classList.remove('hidden');
-        modal.style.display = 'flex';
-    }
-}
-export function closePremiumModal() { 
-    const modal = document.getElementById('premium-modal');
-    if(modal) modal.classList.add('hidden');
-}
+export function showPremiumModal() { openModal('premium-modal'); }
+export function closePremiumModal() { closeModal('premium-modal'); }
 
 // --- REPORTES ---
-export function openReportModal() { 
-    const modal = document.getElementById('report-modal');
-    if(modal) {
-        modal.classList.remove('hidden');
-        modal.style.display = 'flex';
-    }
-}
-export function closeReportModal() { document.getElementById('report-modal')?.classList.add('hidden'); }
+export function openReportModal() { openModal('report-modal'); }
+export function closeReportModal() { closeModal('report-modal'); }
 
 // --- HISTORIAL ---
 export function openHistory() {
-    const modal = document.getElementById('history-modal');
-    if(modal) {
-        modal.classList.remove('hidden');
-        modal.style.display = 'flex';
-        if (window.renderHistoryCharts) window.renderHistoryCharts();
-    }
+    openModal('history-modal');
+    renderHistoryCharts();
 }
-export function closeHistory() { document.getElementById('history-modal')?.classList.add('hidden'); }
+export function closeHistory() { closeModal('history-modal'); }
 
 // --- RANKING ---
-export function openRanking() { 
-    const modal = document.getElementById('ranking-modal');
-    if(modal) {
-        modal.classList.remove('hidden');
-        modal.style.display = 'flex';
-    }
-}
-export function closeRanking() { document.getElementById('ranking-modal')?.classList.add('hidden'); }
+export function openRanking() { openModal('ranking-modal'); }
+export function closeRanking() { closeModal('ranking-modal'); }
 
 // --- GRADUADO ---
-export function openGraduateModal() { 
-    const modal = document.getElementById('graduate-modal');
-    if(modal) {
-        modal.classList.remove('hidden');
-        modal.style.display = 'flex';
-    }
-}
-export function closeGraduateModal() { document.getElementById('graduate-modal')?.classList.add('hidden'); }
+export function openGraduateModal() { openModal('graduate-modal'); }
+export function closeGraduateModal() { closeModal('graduate-modal'); }
 
 // --- RESULTADOS ---
-export function openResultsModal() { 
-    const modal = document.getElementById('results-modal');
-    if(modal) {
-        modal.classList.remove('hidden');
-        modal.style.display = 'flex';
-    }
-}
-export function closeResults() { document.getElementById('results-modal')?.classList.add('hidden'); }
+export function openResultsModal() { openModal('results-modal'); }
+export function closeResults() { closeModal('results-modal'); }
 
 // --- CHULETA / REPASO ---
-export function showCheatsheet() {
-    const modal = document.getElementById('cheatsheet-modal');
-    if(modal) {
-        modal.classList.remove('hidden');
-        modal.style.display = 'flex';
-    }
-}
+export function showCheatsheet() { openModal('cheatsheet-modal'); }
+export function closeCheatsheet() { closeModal('cheatsheet-modal'); }
 
 // --- LEGAL ---
 export function openLegalModal(tab) {
-    const modal = document.getElementById('legal-modal');
-    if (modal) {
-        modal.classList.remove('hidden');
-        modal.style.display = 'flex';
-        const title = document.getElementById('legal-title');
-        const content = document.getElementById('legal-content');
-        if(title) title.textContent = tab.charAt(0).toUpperCase() + tab.slice(1);
-        if(content) content.innerHTML = `<p class="p-4">Información legal sobre: <strong>${tab}</strong>.</p>`;
-    }
+    openModal('legal-modal');
+    const title = document.getElementById('legal-title');
+    const content = document.getElementById('legal-content');
+    if(title) title.textContent = tab.charAt(0).toUpperCase() + tab.slice(1);
+    if(content) content.innerHTML = `<p class="p-4">Información legal sobre: <strong>${tab}</strong>.</p>`;
 }
+export function closeLegalModal() { closeModal('legal-modal'); }
 
-// --- GOOGLE PAY (NUEVO) ---
+// --- GOOGLE PAY ---
 export function openGooglePay() {
     const sheet = document.getElementById('gplay-sheet-backdrop');
     if(sheet) {
         sheet.classList.remove('hidden');
-        // Forzar reflow para animación si es necesaria
         setTimeout(() => sheet.classList.add('visible'), 10);
     }
 }
@@ -133,22 +107,13 @@ export function closeGooglePay() {
     const sheet = document.getElementById('gplay-sheet-backdrop');
     if(sheet) {
         sheet.classList.remove('visible');
-        setTimeout(() => sheet.classList.add('hidden'), 300); // Esperar animación
+        setTimeout(() => sheet.classList.add('hidden'), 300);
     }
 }
 
-// --- WELCOME MODAL (NUEVO) ---
-export function openWelcomeModal() {
-    const modal = document.getElementById('welcome-modal');
-    if(modal) {
-        modal.classList.remove('hidden');
-        modal.style.display = 'flex';
-    }
-}
-export function closeWelcomeModal() {
-    document.getElementById('welcome-modal')?.classList.add('hidden');
-}
+// --- WELCOME MODAL ---
+export function openWelcomeModal() { openModal('welcome-modal'); }
+export function closeWelcomeModal() { closeModal('welcome-modal'); }
 
 // --- UTILIDADES ---
-export function closeImageModal() { document.getElementById('image-modal')?.classList.add('hidden'); }
-
+export function closeImageModal() { closeModal('image-modal'); }

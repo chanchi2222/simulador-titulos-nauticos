@@ -4,6 +4,7 @@
  */
 import { getSupabase } from './services/supabaseClient.js';
 import { state } from './state.js';
+import { mutations } from './state/mutations.js';
 import { showToast } from './ui/toast.ui.js';
 import { closeAuthModal } from './ui/modals.ui.js';
 
@@ -17,9 +18,18 @@ export function updateAuthModalUI() {
     const title = document.getElementById('auth-modal-title');
     const submitBtn = document.getElementById('auth-submit-btn');
     const toggleBtn = document.getElementById('auth-toggle-btn');
+    // NUEVO: Controlar el campo Nick
+    const nickContainer = document.getElementById('nick-field-container');
 
     if (title) title.textContent = mode === 'login' ? 'Bienvenido a bordo' : 'Crea tu cuenta';
     if (submitBtn) submitBtn.textContent = mode === 'login' ? 'Entrar' : 'Registrarse';
+    
+    // Mostramos el nick solo en registro
+    if (nickContainer) {
+        if (mode === 'signup') nickContainer.classList.remove('hidden');
+        else nickContainer.classList.add('hidden');
+    }
+
     if (toggleBtn) {
         toggleBtn.textContent = mode === 'login' 
             ? '¿No tienes cuenta? Regístrate' 
@@ -30,7 +40,7 @@ export function updateAuthModalUI() {
 /**
  * Gestiona el Login y Registro
  */
-async function handleAuth(event) {
+export async function handleAuth(event) {
     if (event) event.preventDefault();
     
     if (!supabase) {
@@ -46,7 +56,6 @@ async function handleAuth(event) {
         return;
     }
 
-    // Feedback visual en el botón
     const submitBtn = document.getElementById('auth-submit-btn');
     const originalText = submitBtn ? submitBtn.textContent : 'Entrar';
     if (submitBtn) {
@@ -66,10 +75,10 @@ async function handleAuth(event) {
 
         if (state.ui.authMode === 'signup') {
             showToast("Registro correcto. ¡Bienvenido!", "success");
+            mutations.setAuthMode('login');
         } else {
             showToast("Sesión iniciada correctamente", "success");
             closeAuthModal();
-            // La actualización del Home la hace main.js automáticamente al detectar el evento
         }
     } catch (e) {
         console.error("Error Auth:", e.message);
@@ -85,21 +94,12 @@ async function handleAuth(event) {
 /**
  * Cierra la sesión
  */
-async function handleLogout() {
+export async function handleLogout() {
     if (!supabase) return;
     try {
         await supabase.auth.signOut();
         showToast("Sesión cerrada", "info");
-        // main.js detectará el evento y limpiará la pantalla
     } catch (e) {
         showToast("Error al cerrar sesión", "error");
     }
 }
-
-// ==========================================
-// EXPOSICIÓN GLOBAL (ESTO ARREGLA EL ERROR)
-// ==========================================
-// Hacemos que las funciones sean visibles para el HTML (onclick)
-window.handleAuth = handleAuth;
-window.handleLogout = handleLogout;
-window.updateAuthModalUI = updateAuthModalUI;

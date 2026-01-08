@@ -65,6 +65,3 @@ export function showToast(message, type = 'info', duration = 3000) {
         }, 300);
     }, duration);
 }
-
-// Exponer globalmente para compatibilidad con código legacy o HTML inline
-window.showToast = showToast;
