@@ -266,7 +266,7 @@
                         <select id="topic-select" class="p-1 border border-slate-300 rounded-md text-xs bg-white w-40 focus:ring-2 focus:ring-blue-200 outline-none"></select>
                     </div>
                     <div class="flex flex-wrap gap-2 w-full xl:w-auto justify-start xl:justify-end">
-                        <button data-action="showCheatsheet" class="top-btn bg-amber-100 text-amber-800 hover:bg-amber-200 py-1.5 text-xs">💡 Repaso</button>
+                        <button disabled class="opacity-50 cursor-not-allowed">💡 Repaso</button>
                         <button data-action="toggleNav" id="nav-btn" class="top-btn bg-blue-100 text-blue-800 hover:bg-blue-200 py-1.5 text-xs border-blue-200">🗺️ Mapa</button>
                         <button data-action="toggleStudyMode" id="study-mode-button" class="top-btn bg-indigo-100 text-indigo-800 hover:bg-indigo-200 py-1.5 text-xs">Estudio: OFF</button>
                         <a id="pdf-button-top" href="#" class="top-btn bg-orange-100 text-orange-800 hover:bg-orange-200 hidden py-1.5 text-xs">📄 PDF</a>
@@ -403,6 +403,21 @@
                         <input type="text" id="settings-nick" class="w-full p-2 border border-slate-300 rounded text-sm" placeholder="Nuevo nick">
                         <button data-action="updateProfile" class="bg-blue-600 text-white px-3 py-2 rounded text-sm font-bold">Guardar</button>
                     </div>
+                
+                <div class="border-t border-slate-100 pt-4">
+  <label class="block text-xs font-bold text-slate-500 uppercase mb-2">
+    Seguridad
+  </label>
+
+  <button
+    data-action="resetPassword"
+    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-md text-sm transition"
+  >
+    🔑 Cambiar contraseña
+  </button>
+</div>
+
+                
                 </div>
                 <div class="border-t border-slate-100 pt-4">
                     <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Estado de Cuenta</label>

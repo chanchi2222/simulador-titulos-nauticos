@@ -12,6 +12,20 @@ import {
   sendPasswordReset,
 } from '../auth/passwordReset.js';
 
+import {
+  openSettings,
+  closeSettings,
+  updateProfile
+} from './settings.ui.js';
+
+import { switchTab } from './charts.ui.js';
+import { openGraduateModal } from './modals.ui.js';
+import { startFailurePracticeExam } from '../exam.js';
+//import { showCheatsheet } from './cheatsheet.ui.js';
+import { showHomeScreen } from '../main.js';
+
+import { resetPassword } from '../auth.js';
+
 // UI / modales
 import {
   openAuthModal,
@@ -93,6 +107,8 @@ export function bindGlobalActions() {
       closeResults,
       showPremiumModal,
       closePremiumModal,
+      switchTab,
+  openGraduateModal,
 
       // EXÁMENES
       startRandomTest,
@@ -101,12 +117,18 @@ export function bindGlobalActions() {
       startSavedQuestionsExam,
       startSurvivalMode,
       correctExam,
-      exitExam, // ✅ AÑADIDO
+      exitExam,
+       startFailurePracticeExam,
 
       // UTILIDADES
       toggleStudyMode,
       toggleNav,
       toggleTimer,
+      openSettings,
+       closeSettings,
+        updateProfile,
+        resetPassword,
+        handleLogout,
 
       // SESIÓN
       restoreExamSession,
@@ -114,6 +136,11 @@ export function bindGlobalActions() {
 
       // HOME
       initHomeScreen,
+
+// HOME / UI
+  showHomeScreen,
+  //showCheatsheet,
+
     };
 
     if (!actions[action]) {

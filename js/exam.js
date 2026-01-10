@@ -15,6 +15,10 @@ import { updateRestoreBanner } from './ui/home.ui.js';
 import { getSupabase } from './services/supabaseClient.js';
 import { saveUserState, clearUserState } from './services/userState.service.js';
 import { executeProtectedAction } from './services/executeAction.service.js';
+import {
+  canPerformAction,
+  incrementUsage as incrementActionUsage
+} from './services/protectedActions.service.js';
 
 // --- LÓGICA PRINCIPAL ---
 
@@ -59,6 +63,8 @@ function renderExam() {
 
 
 async function launchExamEngine(examData) {
+
+  mutations.setExamMode('exam');
     const homeScreen = document.getElementById('exam-selection');
     const examScreen = document.getElementById('exam-container');
     if (!homeScreen || !examScreen) return;
@@ -436,64 +442,129 @@ export async function startRandomTest() {
 }
 
 export async function startTopicPracticeExam() {
-    executeProtectedAction('topic', async () => {
-        const topicSelect = document.getElementById('topic-practice-select');
-        const regionSelect = document.getElementById('topic-region-select');
-        const countSelect = document.getElementById('topic-count-select');
-        const modeSelect = document.getElementById('topic-mode-select');
+  try {
+    // 🔐 Límite / permisos
+    if (!canPerformAction('topic')) return;
 
-        const topic = topicSelect ? topicSelect.value : '';
-        const region = regionSelect ? regionSelect.value : 'all';
-        const limit = countSelect ? parseInt(countSelect.value) : 20;
-        const mode = modeSelect ? modeSelect.value : 'all';
+    // 🎛️ Selectores
+    const topicSelect = document.getElementById('topic-practice-select');
+    const regionSelect = document.getElementById('topic-region-select');
+    const countSelect = document.getElementById('topic-count-select');
+    const modeSelect = document.getElementById('topic-mode-select');
 
-        if (!topic) { showToast("Selecciona un tema para empezar", "warning"); return; }
+    const topic = topicSelect?.value;
+    const region = regionSelect?.value || 'all';
+    const limit = parseInt(countSelect?.value || '20', 10);
+    const mode = modeSelect?.value || 'all';
 
-        let questions = [];
+    console.log('📚 Práctica por tema:', { topic, region, limit, mode });
 
-        if (mode === 'failures' || mode === 'mix') {
-            const allFailures = state.history.allHistoricalFailures || [];
-            const topicFailures = allFailures.filter(f => f.topic && f.topic.toLowerCase().includes(topic.toLowerCase()));
-            const failureIds = [...new Set(topicFailures.map(f => f.question_id))];
+    // 🛑 Validación básica
+    if (!topic) {
+      showToast('Selecciona un tema para empezar', 'warning');
+      return;
+    }
 
-            if (mode === 'failures') {
-                if (failureIds.length === 0) {
-                    showToast(`No tienes fallos registrados en ${topic}. ¡Bien hecho!`, "success");
-                    questions = await QuestionService.getByTopic(topic, limit, region);
-                } else {
-                    const idsToFetch = failureIds.slice(0, limit);
-                    questions = await QuestionService.getByIds(idsToFetch);
-                }
-            } else if (mode === 'mix') {
-                const failLimit = Math.floor(limit / 2);
-                const dbLimit = limit - failLimit;
-                let failuresList = [];
-                if (failureIds.length > 0) {
-                    const idsToFetch = failureIds.slice(0, failLimit);
-                    failuresList = await QuestionService.getByIds(idsToFetch);
-                }
-                const dbQuestions = await QuestionService.getByTopic(topic, dbLimit, region);
-                questions = [...failuresList, ...dbQuestions].sort(() => 0.5 - Math.random());
-            }
+    let questions = [];
+
+    // ============================
+    // 🧠 MODO FALLOS / MIX
+    // ============================
+    if (mode === 'failures' || mode === 'mix') {
+      const allFailures = state.history?.allHistoricalFailures || [];
+
+      const topicFailures = allFailures.filter(f =>
+        f.topic?.toLowerCase().includes(topic.toLowerCase())
+      );
+
+      const failureIds = [...new Set(topicFailures.map(f => f.question_id))];
+
+      console.log('🧩 Fallos detectados:', failureIds);
+
+      // 🛑 SOLO FALLOS
+      if (mode === 'failures') {
+        if (failureIds.length === 0) {
+          showToast(`No tienes fallos en ${topic}. ¡Perfecto!`, 'success');
+          questions = await QuestionService.getByTopic(topic, limit, region);
         } else {
-            questions = await QuestionService.getByTopic(topic, limit, region);
+          const ids = failureIds.slice(0, limit);
+          questions = await QuestionService.getByIds(ids);
+        }
+      }
+
+      // ⚖️ MIX
+      if (mode === 'mix') {
+        const failLimit = Math.floor(limit / 2);
+        const dbLimit = limit - failLimit;
+
+        let failuresList = [];
+        if (failureIds.length > 0) {
+          failuresList = await QuestionService.getByIds(
+            failureIds.slice(0, failLimit)
+          );
         }
 
-        if (!questions || questions.length === 0) {
-             showToast("No se encontraron preguntas con estos filtros", "warning");
-             return;
-        }
+        const dbQuestions = await QuestionService.getByTopic(
+          topic,
+          dbLimit,
+          region
+        );
 
-        const modeTitle = mode === 'failures' ? 'Repaso de Fallos' : (mode === 'mix' ? 'Entrenamiento Híbrido' : 'Práctica');
-        const examData = { title: `${modeTitle}: ${topic}`, region: region === 'all' ? "Nacional" : region, year: new Date().getFullYear(), questions: questions };
-        await launchExamEngine(examData);
-    });
+        questions = [...failuresList, ...dbQuestions]
+          .sort(() => Math.random() - 0.5);
+      }
+    }
+
+    // ============================
+    // 📚 MODO NORMAL
+    // ============================
+    if (mode === 'all') {
+      questions = await QuestionService.getByTopic(topic, limit, region);
+    }
+
+    // 🔍 DEBUG CLAVE
+    console.log('🧠 Preguntas finales:', questions);
+
+    // 🚨 SIN PREGUNTAS = NO ARRANCA
+    if (!questions || questions.length === 0) {
+      showToast(
+        'No se encontraron preguntas para este tema',
+        'warning'
+      );
+      return;
+    }
+
+    // 🚀 LANZAR EXAMEN
+    const modeTitle =
+      mode === 'failures'
+        ? 'Repaso de Fallos'
+        : mode === 'mix'
+        ? 'Entrenamiento Híbrido'
+        : 'Práctica';
+
+    const examData = {
+      title: `${modeTitle}: ${topic}`,
+      region: region === 'all' ? 'Nacional' : region,
+      year: new Date().getFullYear(),
+      questions,
+    };
+    console.log('🚀 Lanzando examen con:', examData);
+    await launchExamEngine(examData);
+
+    // 📊 Incrementar uso SOLO si arranca bien
+    incrementActionUsage('topic');
+
+  } catch (err) {
+    console.error('❌ Error en práctica por temas:', err);
+    showToast('Error al iniciar la práctica', 'error');
+  }
 }
 
 export async function startSavedQuestionsExam() {
     const saved = state.history.savedQuestions || [];
     if (saved.length === 0) return showToast("No tienes preguntas guardadas.", "info");
     const examData = { title: "Repaso VIP", region: "Preguntas Guardadas", year: 2024, questions: saved };
+    console.log('🚀 Lanzando examen con:', examData);
     await launchExamEngine(examData);
 }
 

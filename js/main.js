@@ -74,6 +74,25 @@ async function fetchExamsFromSupabase() {
   }
 }
 
+// ------------------------
+// NAVEGACIÓN PRINCIPAL
+// ------------------------
+export function showHomeScreen() {
+
+  mutations.setExamMode(null);
+  const examContainer = document.getElementById('exam-container');
+  const examSelection = document.getElementById('exam-selection');
+  const resultsModal = document.getElementById('results-modal');
+
+  // Cerrar modal de resultados si está abierto
+  if (resultsModal) resultsModal.classList.add('hidden');
+
+  // Mostrar HOME
+  examContainer?.classList.add('hidden');
+  examSelection?.classList.remove('hidden');
+}
+
+
 // ---------------------------------
 // ARRANQUE PRINCIPAL
 // ---------------------------------

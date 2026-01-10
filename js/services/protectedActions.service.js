@@ -27,11 +27,20 @@ export function canPerformAction(type) {
     return false;
   }
 
-  if (type === 'topic' && usage.topicsCount >= DAILY_LIMITS.topic) {
-    showToast(`Límite diario alcanzado (${DAILY_LIMITS.topic} temas).`, 'warning');
+  if (type === 'topic') {
+  if (state.user.isPremium) return true;
+
+  if (usage.topicsCount >= DAILY_LIMITS.topic) {
+    showToast(
+      `Límite diario alcanzado (${DAILY_LIMITS.topic} temas).`,
+      'warning'
+    );
     showPremiumModal();
     return false;
   }
+
+  return true;
+}
 
   if (type === 'survival') {
     showToast('Modo Supervivencia solo para usuarios PRO', 'info');

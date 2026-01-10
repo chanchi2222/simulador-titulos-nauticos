@@ -91,15 +91,55 @@ export async function handleAuth(event) {
     }
 }
 
+
+export async function resetPassword() {
+  const email = state.user?.data?.email;
+
+  if (!email) {
+    showToast("No hay usuario activo", "warning");
+    return;
+  }
+
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin
+    });
+
+    if (error) throw error;
+
+    showToast(
+      "📩 Te hemos enviado un email para cambiar tu contraseña",
+      "success",
+      5000
+    );
+  } catch (e) {
+    console.error("Reset password error:", e);
+    showToast("Error enviando el email de recuperación", "error");
+  }
+}
+
+
 /**
  * Cierra la sesión
  */
 export async function handleLogout() {
-    if (!supabase) return;
-    try {
-        await supabase.auth.signOut();
-        showToast("Sesión cerrada", "info");
-    } catch (e) {
-        showToast("Error al cerrar sesión", "error");
-    }
+  if (!supabase) return;
+
+  try {
+    await supabase.auth.signOut();
+
+    mutations.setUser(null);
+    mutations.setUserPremium(false);
+
+    showToast("Sesión cerrada", "info");
+
+    // Abrir modal login tras logout
+    setTimeout(() => {
+      document.getElementById('auth-modal')?.classList.remove('hidden');
+    }, 300);
+  } catch (e) {
+    console.error("Logout error:", e);
+    showToast("Error al cerrar sesión", "error");
+  }
 }
+
