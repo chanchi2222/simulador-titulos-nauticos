@@ -19,6 +19,7 @@ import {
   canPerformAction,
   incrementUsage as incrementActionUsage
 } from './services/protectedActions.service.js';
+import { renderSurvivalSummary } from './ui/survival.ui.js';
 
 // --- LÓGICA PRINCIPAL ---
 
@@ -281,33 +282,26 @@ async function saveSurvivalScore(score) {
 
 function endSurvival() {
 
-  // 1️⃣ Evitar dobles ejecuciones
   if (!state.survival.isActive) return;
 
-  // 2️⃣ Desactivar supervivencia
   mutations.setSurvivalActive(false);
-  // 🔄 Volver a modo normal
-mutations.setExamMode(null);
+  mutations.setExamMode(null);
 
-  // 3️⃣ Feedback al usuario
   AudioService.play('fail');
 
-  showToast(
-    `💀 Fin del modo Supervivencia · Puntuación: ${state.survival.score}`,
-    'info',
-    5000
-  );
-
-  // 🏆 GUARDAR SCORE EN RANKING
+  // 🏆 Guardar score
   saveSurvivalScore(state.survival.score);
 
-  // 4️⃣ Limpiar estado supervivencia
-  mutations.resetSurvival();
+  // ✅ MOSTRAR RESUMEN FINAL (AQUÍ ES DONDE TOCA)
+  renderSurvivalSummary({
+    score: state.survival.score,
+    lives: state.survival.lives
+  });
 
-  // 5️⃣ Volver al inicio
-  document.getElementById('exam-container')?.classList.add('hidden');
-  document.getElementById('exam-selection')?.classList.remove('hidden');
+  // ❌ NO resetear aquí
+  // mutations.resetSurvival();
 }
+
 
 
 
@@ -374,7 +368,11 @@ export function createOptionsGrid(q, index) {
   (state.exam.mode === 'survival' && state.exam.answers[index])
 ) return;
 
-        selectOption(index, btn.dataset.opt);
+        // Animación inmediata al pulsar
+btn.classList.add('scale-105');
+setTimeout(() => btn.classList.remove('scale-105'), 250);
+
+selectOption(index, btn.dataset.opt);
     });
 
     const isAnswered = !!state.exam.answers[index];
@@ -398,8 +396,8 @@ export function createOptionsGrid(q, index) {
         
         let styles = `w-full text-left p-3 rounded-lg border transition-all flex items-center gap-3 `;
         if (showFeedback) {
-            if (isCorrect) styles += 'border-emerald-500 bg-emerald-100 text-emerald-900 font-medium';
-            else if (isSelected) styles += 'border-red-500 bg-red-100 text-red-900';
+            if (isCorrect) styles += 'border-emerald-500 bg-emerald-100 text-emerald-900 font-medium animate-pop';
+            else if (isSelected) styles += 'border-red-500 bg-red-100 text-red-900 animate-pop';
             else styles += 'border-gray-200 bg-white opacity-50';
         } else {
             if (isSelected) styles += 'border-blue-500 bg-blue-50 ring-1 ring-blue-500 font-medium';
