@@ -300,6 +300,12 @@ function endSurvival() {
 
   // ❌ NO resetear aquí
   // mutations.resetSurvival();
+
+
+document.querySelectorAll('[data-action="startExam"], [data-action="startTopicPracticeExam"], [data-action="startRandomTest"]')
+  .forEach(el => el.classList.remove('hidden'));
+
+document.body.classList.remove('mode-survival');
 }
 
 
@@ -700,6 +706,8 @@ export function checkSavedSession() {
 // --- MODO SUPERVIVENCIA ---
 
 export async function startSurvivalMode() {
+  document.body.classList.add('mode-survival');
+
   // NO comprobamos permisos aquí
 
   mutations.setExamMode('survival');
@@ -724,6 +732,7 @@ state.survival.isResolving = false;
   document.getElementById('exam-selection')?.classList.add('hidden');
   document.getElementById('exam-container')?.classList.remove('hidden');
 
+ 
   renderSurvivalQuestion();
   showToast("💀 Modo Supervivencia iniciado", "warning");
 }

@@ -25,6 +25,7 @@ import { startFailurePracticeExam } from '../exam.js';
 import { showHomeScreen } from '../main.js';
 
 import { resetPassword } from '../auth.js';
+import { loadMoreExams } from './home.ui.js';
 
 // UI / modales
 import {
@@ -119,6 +120,7 @@ export function bindGlobalActions() {
       correctExam,
       exitExam,
        startFailurePracticeExam,
+       loadMoreExams,
 
       // UTILIDADES
       toggleStudyMode,

@@ -173,5 +173,48 @@ button {
   animation: heartLoss 0.4s ease forwards;
 }
 
+/* =========================
+   💀 MODO SUPERVIVENCIA
+   ========================= */
+
+body.mode-survival #timer-display-container,
+body.mode-survival #timer-button,
+body.mode-survival #study-mode-button,
+body.mode-survival #nav-btn,
+body.mode-survival #correct-top-btn,
+body.mode-survival #correct-button-bottom,
+body.mode-survival #standard-progress-badge,
+body.mode-survival #topic-select {
+  display: none !important;
+}
+
+/* 🎨 Colores por Comunidad */
+.region-andalucía,
+.region-andalucia { border-top-color: #22c55e; }
+
+.region-madrid { border-top-color: #ef4444; }
+
+.region-cataluña,
+.region-catalunya { border-top-color: #6366f1; }
+
+.region-galicia { border-top-color: #0ea5e9; }
+
+.region-comunidad-valenciana,
+.region-valenciana { border-top-color: #f97316; }
+
+.region-islas-canarias { border-top-color: #eab308; }
+
+.region-islas-baleares { border-top-color: #14b8a6; }
+
+.region-país-vasco,
+.region-pais-vasco { border-top-color: #16a34a; }
+
+.region-asturias { border-top-color: #2563eb; }
+
+.region-cantabria { border-top-color: #0d9488; }
+
+.region-murcia { border-top-color: #db2777; }
+
+
 
   

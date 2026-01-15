@@ -14,6 +14,7 @@ import { showToast } from './ui/toast.ui.js';
 import { bindGlobalActions } from './ui/bindActions.js';
 import { updateHomeAuthUI } from './ui/home.ui.js';
 import { openAuthModal } from './ui/modals.ui.js';
+import { populateYearSelect } from './ui/home.ui.js';
 
 // ---------------------------------
 // SUPABASE
@@ -61,18 +62,22 @@ async function fetchExamsFromSupabase() {
       };
     });
 
+    // ✅ AQUÍ YA EXISTEN LOS EXÁMENES
     mutations.setAllExams(exams);
-    mutations.setFilteredKeys(Object.keys(exams).sort().reverse());
+    state.exams.filteredKeys = Object.keys(exams);
 
-    console.log(`📚 Exámenes cargados: ${Object.keys(exams).length}`);
+    console.log('📚 Exámenes cargados:', Object.keys(exams).length);
 
-    // Avisar a la UI
-    document.dispatchEvent(new CustomEvent('render-exam-grid'));
-  } catch (e) {
-    console.error('❌ Error cargando exámenes', e);
-    showToast('No se pudieron cargar los exámenes', 'error');
+    populateYearSelect();
+
+    // 🔄 Render del grid
+    document.dispatchEvent(new Event('render-exam-grid'));
+
+  } catch (err) {
+    console.error('❌ Error cargando exámenes:', err);
   }
 }
+
 
 // ------------------------
 // NAVEGACIÓN PRINCIPAL
