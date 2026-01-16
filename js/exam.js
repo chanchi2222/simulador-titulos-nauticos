@@ -8,7 +8,7 @@ import { showToast } from './ui/toast.ui.js';
 import { openResultsModal } from './ui/modals.ui.js';
 import { QuestionService } from './services/questions.service.js';
 import { AudioService } from './services/audio.service.js';
-import { ExamEngine } from './core/exam.engine.js';
+import { ExamEngine, extractFailures } from './core/exam.engine.js';
 import { SurvivalEngine } from './core/survival.engine.js';
 import { renderSurvivalQuestion } from './ui/survival.ui.js';
 import { updateRestoreBanner } from './ui/home.ui.js';
@@ -17,6 +17,7 @@ import { saveUserState, clearUserState } from './services/userState.service.js';
 import { AccessService } from './services/access.service.js';
 import { renderSurvivalSummary } from './ui/survival.ui.js';
 import { updateVipCounter } from './ui/home.ui.js';
+import { DiagnosticService } from './services/diagnostic.service.js';
 
 // --- LÓGICA PRINCIPAL ---
 
@@ -55,6 +56,14 @@ export async function startExam(examKey) {
 function renderExam() {
   document.getElementById('exam-selection')?.classList.add('hidden');
   document.getElementById('exam-container')?.classList.remove('hidden');
+
+  // 🛠️ FIX: Actualizar título del examen oficial (evita que se quede el anterior)
+  if (state.exam.data) {
+      const titleEl = document.getElementById('main-exam-title');
+      const subtitleEl = document.getElementById('main-exam-subtitle');
+      if (titleEl) titleEl.textContent = state.exam.data.title;
+      if (subtitleEl) subtitleEl.textContent = `${state.exam.data.region} · ${state.exam.data.year}`;
+  }
 
   renderAllQuestions();
 }
@@ -630,7 +639,7 @@ export async function startFailurePracticeExam() {
     const failures = state.history.allHistoricalFailures;
     if (!failures || failures.length === 0) { showToast("Aún no tienes fallos registrados 👍", "info"); return; }
     showToast("Analizando tus puntos débiles...", "info");
-    const ids = await getSmartFailureMix(failures);
+    const ids = DiagnosticService.getSmartFailureMix(failures);
     if (ids.length === 0) { showToast("No hay preguntas válidas para practicar", "warning"); return; }
     const questions = await QuestionService.getByIds(ids);
     if (!questions || questions.length === 0) { showToast("No se pudieron cargar las preguntas", "error"); return; }
@@ -745,17 +754,25 @@ export async function startSurvivalMode() {
   mutations.setExamMode('survival');
   mutations.resetExamState();
   mutations.resetSurvival();
+  SurvivalEngine.reset(); // 🧹 Limpiamos la cola anterior
   mutations.setSurvivalActive(true);
 
   // 🧼 LIMPIEZA VISUAL ENTRE PARTIDAS
 state.exam.answers = {};
 state.survival.isResolving = false;
 
-
+  // ⏳ Feedback visual de carga
+  const overlay = document.getElementById('loading-overlay');
+  if(overlay) overlay.classList.remove('hidden');
+  
   const question = await SurvivalEngine.nextQuestion();
+  
+  if(overlay) overlay.classList.add('hidden');
+
   if (!question) {
-    showToast("No se pudo iniciar supervivencia", "error");
+    showToast("Error de conexión: No se pudieron cargar preguntas.", "error");
     mutations.resetSurvival();
+    document.body.classList.remove('mode-survival');
     return;
   }
 
@@ -763,6 +780,12 @@ state.survival.isResolving = false;
 
   document.getElementById('exam-selection')?.classList.add('hidden');
   document.getElementById('exam-container')?.classList.remove('hidden');
+
+  // 🛠️ FIX: Actualizar título para Supervivencia
+  const titleEl = document.getElementById('main-exam-title');
+  const subtitleEl = document.getElementById('main-exam-subtitle');
+  if (titleEl) titleEl.textContent = "Modo Supervivencia 💀";
+  if (subtitleEl) subtitleEl.textContent = "Resiste todo lo que puedas";
 
  
   renderSurvivalQuestion();
@@ -832,6 +855,24 @@ async function saveResultToDB(score, total, examId) {
   }
 }
 
+async function saveFailuresToDB(questions, answers, examId) {
+    const supabase = getSupabase();
+    if (!supabase || !state.user.data) return;
+
+    const failures = extractFailures(questions, answers);
+    if (failures.length === 0) return;
+
+    const records = failures.map(f => ({
+        user_id: state.user.data.id,
+        question_id: f.question_id, // Ahora sí tenemos el ID real
+        exam_id: examId || 'practice',
+        topic: f.topic
+    })).filter(r => r.question_id && !isNaN(r.question_id)); // Doble check de seguridad
+
+    if (records.length > 0) {
+        await supabase.from('user_failures').insert(records);
+    }
+}
 
 export async function correctExam() {
     console.log('🧹 clearUserState llamado');
@@ -855,6 +896,11 @@ export async function correctExam() {
     // 4️⃣ Guardar resultado en BD (si aplica)
     if (state.exam.data.db_id) {
         await saveResultToDB(score, total, state.exam.data.db_id);
+    }
+    
+    // 💾 GUARDAR FALLOS (Para el diagnóstico inteligente)
+    if (state.user.data) {
+        await saveFailuresToDB(state.exam.data.questions, state.exam.answers, state.exam.data.db_id);
     }
 
     // 5️⃣ UI de resultados (tu modal)

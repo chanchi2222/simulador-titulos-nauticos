@@ -7,22 +7,49 @@
 
 import { QuestionService } from '../services/questions.service.js';
 
+let questionQueue = [];
+let isFetching = false;
+
 export const SurvivalEngine = {
+
+  reset() {
+    questionQueue = [];
+    isFetching = false;
+  },
 
   /**
    * Obtiene la siguiente pregunta aleatoria
+   * (Usa sistema de cola para evitar latencia)
    * @returns {Object|null}
    */
   async nextQuestion() {
+    // Estrategia de carga inteligente:
+    // Si quedan pocas preguntas, lanzamos petición.
+    if (questionQueue.length <= 2) {
+      const fetchPromise = this.fetchBatch();
+      // Si la cola está VACÍA, nos vemos obligados a esperar a que termine
+      if (questionQueue.length === 0) await fetchPromise;
+    }
+
+    return questionQueue.pop() || null;
+  },
+
+  async fetchBatch() {
+    if (isFetching) return;
+    isFetching = true;
     try {
-      const questions = await QuestionService.getRandom(1);
-      if (Array.isArray(questions) && questions.length > 0) {
-        return questions[0];
+      // Usamos el nuevo método optimizado getSurvivalRandom
+      const questions = await QuestionService.getSurvivalRandom(10);
+      if (questions && questions.length > 0) {
+        questionQueue.push(...questions);
+      } else {
+        console.warn("⚠️ SurvivalEngine: Servidor devolvió 0 preguntas.");
       }
     } catch (e) {
-      console.error('Error obteniendo pregunta de supervivencia', e);
+      console.error('Error recargando cola de supervivencia', e);
+    } finally {
+      isFetching = false;
     }
-    return null;
   },
 
   /**

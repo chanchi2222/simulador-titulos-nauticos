@@ -33,7 +33,7 @@ export const HistoryService = {
 
     try {
       // ⚡ Cargas en paralelo
-      const [examResultsRes, survivalRes, profileRes] = await Promise.all([
+      const [examResultsRes, failuresRes, profileRes] = await Promise.all([
         // Exámenes normales
         supabase
           .from('exam_results')
@@ -41,9 +41,9 @@ export const HistoryService = {
           .eq('user_id', userId)
           .order('created_at', { ascending: false }),
 
-        // Supervivencia (ranking / scores)
+        // 🛑 AHORA CARGAMOS FALLOS REALES
         supabase
-          .from('survival_scores')
+          .from('user_failures')
           .select('*')
           .eq('user_id', userId)
           .order('created_at', { ascending: false }),
@@ -60,14 +60,14 @@ export const HistoryService = {
         console.warn('⚠️ Error cargando exam_results', examResultsRes.error);
       }
 
-      if (survivalRes.error) {
-        console.warn('⚠️ Error cargando survival_scores', survivalRes.error);
+      if (failuresRes.error) {
+        console.warn('⚠️ Error cargando user_failures', failuresRes.error);
       }
 
       return {
         examHistory: examResultsRes.data || [],
-        // De momento usamos survival_scores como "historial alternativo"
-        failureAnalysis: survivalRes.data || [],
+        // ✅ Ahora failureAnalysis tiene datos reales con question_id
+        failureAnalysis: failuresRes.data || [],
         userFavorites: profileRes.data?.user_favorites || [],
         isPremium: profileRes.data?.is_premium || false
       };

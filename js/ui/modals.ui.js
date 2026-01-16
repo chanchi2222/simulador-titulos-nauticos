@@ -6,6 +6,7 @@ import { state } from '../state.js';
 import { mutations } from '../state/mutations.js';
 import { updateAuthModalUI } from '../auth.js';
 import { renderHistoryCharts, switchTab } from './charts.ui.js';
+import { renderRanking } from './ranking.ui.js';
 
 // --- AUTH ---
 export function openAuthModal(mode = 'login') {
@@ -102,7 +103,10 @@ export function closeHistory() {
 
 
 // --- RANKING ---
-export function openRanking() { openModal('ranking-modal'); }
+export function openRanking() { 
+    openModal('ranking-modal'); 
+    renderRanking('global'); // Cargar por defecto global
+}
 export function closeRanking() { closeModal('ranking-modal'); }
 
 // --- GRADUADO ---

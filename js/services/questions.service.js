@@ -10,6 +10,10 @@ export const QuestionService = {
   // Obtener preguntas específicas por sus IDs
   async getByIds(ids = []) {
       if (!ids.length) return [];
+
+      // 🛡️ SANITIZACIÓN: Eliminar nulos o undefined para evitar error 400 de Supabase
+      const validIds = ids.filter(id => id !== null && id !== undefined && id !== 'undefined');
+      if (validIds.length === 0) return [];
       
       const supabase = getSupabase();
       
@@ -17,7 +21,7 @@ export const QuestionService = {
       const { data, error } = await supabase
           .from('questions')
           .select('*, exams(region)') 
-          .in('id', ids);
+          .in('id', validIds);
 
       if (error) {
           console.error("Error en getByIds:", error);
@@ -96,9 +100,13 @@ export const QuestionService = {
       // PASO 1: Bucle para traer TODOS los IDs (o hasta 5000)
       // Esto soluciona que solo salgan las primeras preguntas subidas (Murcia)
       while (keepFetching && allIds.length < 5000) {
+          // 🛡️ OPTIMIZACIÓN: Si no filtramos por región, evitamos el JOIN estricto (!inner)
+          // Esto permite encontrar preguntas que no tengan examen asignado (huérfanas)
+          const selectStr = region === 'all' ? 'id' : 'id, exams!inner(region)';
+
           let query = supabase
             .from('questions')
-            .select('id, exams!inner(region)')
+            .select(selectStr)
             .range(page * pageSize, (page + 1) * pageSize - 1);
           
           if (region !== 'all') {
@@ -136,5 +144,38 @@ export const QuestionService = {
       console.error("Error en getRandom:", e);
       return [];
     }
+  },
+
+  // --- MODO SUPERVIVENCIA (NUEVO MOTOR ROBUSTO) ---
+  // Usa offset aleatorio en lugar de descargar IDs. Mucho más rápido y seguro.
+  async getSurvivalRandom(limit = 10) {
+      const supabase = getSupabase();
+      
+      // 1. Obtener total aproximado de preguntas
+      const { count, error } = await supabase
+        .from('questions')
+        .select('*', { count: 'exact', head: true });
+      
+      if (error || !count) {
+          // Fallback de emergencia: traer las primeras 10 si falla el conteo
+          return this.getSimpleByTopic('', limit); 
+      }
+
+      // 2. Calcular un punto de inicio aleatorio
+      const maxOffset = Math.max(0, count - limit);
+      const randomOffset = Math.floor(Math.random() * maxOffset);
+
+      // 3. Traer el bloque de preguntas
+      const { data } = await supabase
+        .from('questions')
+        .select('*, exams(region)')
+        .range(randomOffset, randomOffset + limit - 1);
+
+      if (data && data.length > 0) {
+          // Mezclar el bloque recibido para dar variedad
+          return data.sort(() => 0.5 - Math.random());
+      }
+
+      return [];
   }
 };

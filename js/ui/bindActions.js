@@ -5,6 +5,7 @@
  */
 
 import { handleAuth, handleLogout } from '../auth.js';
+import { showToast } from './toast.ui.js';
 
 import {
   openResetPassword,
@@ -26,6 +27,7 @@ import { showHomeScreen } from '../main.js';
 
 import { resetPassword } from '../auth.js';
 import { loadMoreExams } from './home.ui.js';
+import { switchRankingTab } from './ranking.ui.js';
 
 // UI / modales
 import {
@@ -38,6 +40,8 @@ import {
   closeResults,
   showPremiumModal,
   closePremiumModal,
+  openRanking,
+  closeRanking,
 } from './modals.ui.js';
 
 // Home
@@ -76,6 +80,24 @@ function exitExam() {
 
   // Volver al home
   initHomeScreen();
+  showHomeScreen(); // 👈 Aseguramos que se muestre el div del Home
+}
+
+function shareApp() {
+  if (navigator.share) {
+    navigator.share({
+      title: 'Simulador PER Nacional Pro',
+      text: '¡Estoy practicando para el PER! ⚓',
+      url: window.location.href
+    }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(window.location.href);
+    showToast("Enlace copiado al portapapeles", "success");
+  }
+}
+
+function rateApp() {
+  showToast("¡Gracias por tu valoración! ⭐⭐⭐⭐⭐", "success");
 }
 
 /**
@@ -111,6 +133,9 @@ export function bindGlobalActions() {
       closePremiumModal,
       switchTab: (target) => switchTab(target.dataset.tab),
   openGraduateModal,
+      openRanking,
+      closeRanking,
+      switchRankingTab: (target) => switchRankingTab(target),
 
       // EXÁMENES
       startRandomTest,
@@ -133,6 +158,8 @@ export function bindGlobalActions() {
         updateProfile,
         resetPassword,
         handleLogout,
+        shareApp,
+        rateApp,
 
       // SESIÓN
       restoreExamSession,

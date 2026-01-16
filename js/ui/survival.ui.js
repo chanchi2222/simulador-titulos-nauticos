@@ -121,29 +121,16 @@ export function renderSurvivalSummary({ score, lives }) {
       </div>
 
       <div class="flex flex-col gap-3">
-        <button id="survival-restart"
+        <button data-action="startSurvivalMode"
           class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 rounded-lg transition">
           🔁 Jugar otra vez
         </button>
 
-        <button id="survival-exit"
+        <button data-action="exitExam"
           class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 rounded-lg transition">
           ⬅ Volver al menú
         </button>
       </div>
     </div>
   `;
-
-  // Acciones simples y seguras
-document.getElementById('survival-restart')
-  ?.addEventListener('click', () => {
-    mutations.resetSurvival();
-    location.reload();
-  });
-
-document.getElementById('survival-exit')
-  ?.addEventListener('click', () => {
-    mutations.resetSurvival();
-    location.reload();
-  });
  }

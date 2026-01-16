@@ -7,6 +7,7 @@ import { state } from '../state.js';
 import { mutations } from '../state/mutations.js';
 import { showToast } from './toast.ui.js';
 import { AccessService } from '../services/access.service.js';
+import { DiagnosticService } from '../services/diagnostic.service.js';
 
 
 let examsPerPage = 6;
@@ -154,6 +155,16 @@ export function updateVipCounter() {
   if (el) el.textContent = count;
 }
 
+// =======================================================
+// DIAGNÓSTICO INTELIGENTE UI
+// =======================================================
+function updateDiagnosticUI() {
+  const textEl = document.getElementById('home-diagnostic-text');
+  if (!textEl) return;
+
+  const diagnosis = DiagnosticService.analyze();
+  textEl.textContent = diagnosis.message;
+}
 
 // =======================================================
 // INICIALIZAR HOME
@@ -163,6 +174,7 @@ export function initHomeScreen() {
   // 1️⃣ Rellenar temas
   populateTopicSelects();
   updateVipCounter();
+  updateDiagnosticUI();
 
   // 2️⃣ Habilitar / deshabilitar botón de práctica por tema
   const topicSelect = document.getElementById('topic-practice-select');
