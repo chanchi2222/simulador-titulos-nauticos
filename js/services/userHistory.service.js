@@ -5,6 +5,7 @@
 
 import { HistoryService } from '../history/history.service.js';
 import { mutations } from '../state/mutations.js';
+import { state } from '../state.js';
 
 /**
  * Carga el historial del usuario de forma segura.
@@ -17,12 +18,26 @@ export async function loadUserHistorySafe(userId) {
   }
 
   try {
-    const { examHistory, failureAnalysis } =
+    const { examHistory, failureAnalysis, userFavorites, isPremium } =
       await HistoryService.loadUserHistory(userId);
 
     // Guardamos en el estado global
     mutations.setExamHistory(examHistory || []);
     mutations.setFailureAnalysis(failureAnalysis || []);
+    
+    // ⭐ Estado Premium
+    mutations.setUserPremium(!!isPremium);
+
+    // ⭐ Fusión inteligente de favoritos (Local + Nube)
+    if (userFavorites && Array.isArray(userFavorites)) {
+        const localIds = state.history.vipReview?.starredIds || [];
+        // Unimos y quitamos duplicados
+        const mergedIds = [...new Set([...localIds, ...userFavorites])];
+        
+        state.history.vipReview.starredIds = mergedIds;
+        // Actualizamos localStorage para mantenerlo sincronizado
+        localStorage.setItem('per_vip_starred', JSON.stringify(mergedIds));
+    }
 
     console.log('📜 Historial cargado correctamente', {
       exams: examHistory?.length || 0,

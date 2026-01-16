@@ -6,6 +6,7 @@
 import { state } from './state.js';
 import { mutations } from './state/mutations.js';
 import { getSupabase } from './services/supabaseClient.js';
+import { AccessService } from './services/access.service.js';
 import { loadUserHistorySafe } from './services/userHistory.service.js';
 
 import { initHomeScreen } from './ui/home.ui.js';
@@ -108,6 +109,8 @@ async function initApp() {
   mutations.resetExamState();
   mutations.resetSurvival();
   mutations.setExamMode(null);
+  mutations.loadVipFromStorage();
+  AccessService.loadDailyUsage();
 
   // Failsafe loader (nunca bloquea)
   setTimeout(() => {
@@ -153,6 +156,7 @@ async function initApp() {
   } else {
     // LOGOUT
     mutations.setUser(null);
+    mutations.setUserPremium(false);
   }
 
   // 🔑 Actualiza SIEMPRE el header
@@ -194,4 +198,3 @@ async function initApp() {
 // DOM READY (UNA SOLA VEZ)
 // ---------------------------------
 document.addEventListener('DOMContentLoaded', initApp);
-

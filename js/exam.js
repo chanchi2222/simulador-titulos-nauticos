@@ -14,12 +14,9 @@ import { renderSurvivalQuestion } from './ui/survival.ui.js';
 import { updateRestoreBanner } from './ui/home.ui.js';
 import { getSupabase } from './services/supabaseClient.js';
 import { saveUserState, clearUserState } from './services/userState.service.js';
-import { executeProtectedAction } from './services/executeAction.service.js';
-import {
-  canPerformAction,
-  incrementUsage as incrementActionUsage
-} from './services/protectedActions.service.js';
+import { AccessService } from './services/access.service.js';
 import { renderSurvivalSummary } from './ui/survival.ui.js';
+import { updateVipCounter } from './ui/home.ui.js';
 
 // --- LÓGICA PRINCIPAL ---
 
@@ -336,13 +333,33 @@ function createQuestionCard(q, index) {
         labelText += ` (${region})`;
     }
 
+    // ⭐ LÓGICA VIP STAR
+    const isStarred = state.history.vipReview?.starredIds.includes(q.id);
+    const starIcon = isStarred ? '⭐' : '☆';
+
     card.innerHTML = `
         <div class="flex justify-between items-start mb-3">
             <span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">${labelText}</span>
-            <span class="text-slate-400 text-xs">#${index + 1}</span>
+            <div class="flex items-center gap-3">
+                <button type="button" class="vip-star-btn text-2xl leading-none focus:outline-none transition-transform active:scale-125 hover:scale-110 text-yellow-500" data-qid="${q.id}">
+                    ${starIcon}
+                </button>
+                <span class="text-slate-400 text-xs">#${index + 1}</span>
+            </div>
         </div>
         <h3 class="text-lg font-bold text-slate-800 mb-4">${index + 1}. ${q.question_text || q.question}</h3>
     `;
+
+    // ⭐ EVENTO CLICK ESTRELLA
+    const starBtn = card.querySelector('.vip-star-btn');
+    if (starBtn) {
+        starBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            mutations.toggleVipQuestion(q.id);
+            const newStatus = state.history.vipReview?.starredIds.includes(q.id);
+            starBtn.textContent = newStatus ? '⭐' : '☆';
+        });
+    }
 
     card.appendChild(createOptionsGrid(q, index));
 
@@ -419,7 +436,7 @@ selectOption(index, btn.dataset.opt);
 // --- MODOS ---
 
 export async function startRandomTest() {
-    executeProtectedAction('exam', async () => {
+    AccessService.executeProtectedAction('exam', async () => {
         const countSelect = document.getElementById('random-test-select');
         const regionSelect = document.getElementById('random-region-select');
         
@@ -448,7 +465,7 @@ export async function startRandomTest() {
 export async function startTopicPracticeExam() {
   try {
     // 🔐 Límite / permisos
-    if (!canPerformAction('topic')) return;
+    if (!AccessService.canPerformAction('topic')) return;
 
     // 🎛️ Selectores
     const topicSelect = document.getElementById('topic-practice-select');
@@ -556,7 +573,7 @@ export async function startTopicPracticeExam() {
     await launchExamEngine(examData);
 
     // 📊 Incrementar uso SOLO si arranca bien
-    incrementActionUsage('topic');
+    AccessService.incrementActionUsage('topic');
 
   } catch (err) {
     console.error('❌ Error en práctica por temas:', err);
@@ -565,15 +582,30 @@ export async function startTopicPracticeExam() {
 }
 
 export async function startSavedQuestionsExam() {
-    const saved = state.history.savedQuestions || [];
-    if (saved.length === 0) return showToast("No tienes preguntas guardadas.", "info");
-    const examData = { title: "Repaso VIP", region: "Preguntas Guardadas", year: 2024, questions: saved };
+    const ids = state.history.vipReview?.starredIds || [];
+    if (ids.length === 0) return showToast("No tienes preguntas marcadas ⭐", "info");
+    
+    const questions = await QuestionService.getByIds(ids);
+    if (!questions || questions.length === 0) return showToast("Error cargando preguntas VIP", "error");
+
+    const examData = { title: "Repaso VIP ⭐", region: "Tus Favoritas", year: new Date().getFullYear(), questions: questions };
     console.log('🚀 Lanzando examen con:', examData);
     await launchExamEngine(examData);
 }
 
+export function clearVipReview() {
+    const count = state.history.vipReview?.starredIds?.length || 0;
+    if (count === 0) return showToast("La lista ya está vacía", "info");
+
+    if (confirm(`¿Borrar las ${count} preguntas favoritas?`)) {
+        mutations.clearVipQuestions();
+        updateVipCounter();
+        showToast("Lista VIP vaciada", "success");
+    }
+}
+
 export async function startNationalMixExam() {
-    executeProtectedAction('exam', async () => {
+    AccessService.executeProtectedAction('exam', async () => {
         const countSelect = document.getElementById('random-test-select');
         const count = countSelect ? parseInt(countSelect.value) : 45;
         showToast(`Generando Mix Nacional (${count} pregs.)...`, "info");
@@ -589,7 +621,7 @@ export async function startNationalMixExam() {
 }
 
 export async function handleHomeDiagnosticClick() {
-     if (!canPerformAction('diagnostic')) return;
+     if (!AccessService.canPerformAction('diagnostic')) return;
     showToast("Iniciando diagnóstico...", "info");
     startRandomTest();
 }

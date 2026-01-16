@@ -70,6 +70,7 @@ export const state = {
     examHistoryCache: [],
     allHistoricalFailures: [],
     savedQuestions: [],
+    vipReview: { starredIds: [] },
     uniqueCorrectCount: 0,
     weaknessAnalysis: {}
   },

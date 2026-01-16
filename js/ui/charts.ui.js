@@ -28,14 +28,94 @@ const allModuleNames = Object.keys(ICONS);
 
 // --- FUNCIÓN PRINCIPAL ---
 export function renderHistoryCharts() {
-    renderExamList();
-    renderFailureChart();
-    renderProgressChart();
-    renderRadarChart();
-    
-    // LA JOYA DE LA CORONA: Las barras de dominio antiguas
-    renderMasteryBars(); 
+  console.log('📈 renderHistoryCharts ejecutado');
+   console.log('📦 state.history:', state.history);
+
+   const summary = document.getElementById('summary-content');
+  const history = document.getElementById('history-content');
+  const progress = document.getElementById('progress-content');
+
+  // 🔥 RESET DURO (CLAVE)
+  if (summary) summary.innerHTML = '';
+  if (history) history.innerHTML = '';
+  if (progress) progress.innerHTML = '';
+
+  // ✅ USAMOS LOS NOMBRES CORRECTOS DEL ESTADO
+  const historyData = state.history.examHistoryCache || [];
+  const failuresData = state.history.allHistoricalFailures || [];
+
+  const totalExams = historyData.length;
+  const totalFailures = failuresData.length;
+
+  // 1️⃣ RECONSTRUIR PESTAÑA RESUMEN (HTML + CANVASES)
+  summary.innerHTML = `
+    <div class="grid grid-cols-2 gap-4 mb-6">
+      <div class="bg-blue-50 p-5 rounded-xl text-center">
+        <div class="text-3xl font-black text-blue-700">${totalExams}</div>
+        <div class="text-xs text-slate-600 uppercase tracking-wide">
+          Exámenes realizados
+        </div>
+      </div>
+
+      <div class="bg-red-50 p-5 rounded-xl text-center">
+        <div class="text-3xl font-black text-red-600">${totalFailures}</div>
+        <div class="text-xs text-slate-600 uppercase tracking-wide">
+          Fallos totales
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 mb-6">
+        <h4 class="font-bold text-slate-700 mb-4 uppercase text-xs tracking-wider">Tu Nivel de Capitán</h4>
+        <div id="mastery-status">
+            <!-- Aquí se inyectan las barras -->
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex flex-col items-center">
+            <h4 class="font-bold text-slate-700 mb-2 text-sm">Dominio por Temas</h4>
+            <div class="relative w-full h-64">
+                <canvas id="radar-chart-canvas"></canvas>
+            </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+            <h4 class="font-bold text-red-500 mb-2 text-sm">Tus Puntos Débiles</h4>
+            <div class="relative w-full h-64">
+                <canvas id="failure-chart-canvas"></canvas>
+            </div>
+        </div>
+    </div>
+  `;
+
+  // 2️⃣ RECONSTRUIR PESTAÑA HISTORIAL
+  history.innerHTML = `
+    <div id="exam-history-list" class="space-y-3"></div>
+    <div id="no-history-msg" class="hidden text-center py-12 text-slate-400">
+        <p class="text-4xl mb-2">📭</p>
+        <p>Aún no has hecho ningún examen.</p>
+    </div>
+  `;
+
+  // 3️⃣ RECONSTRUIR PESTAÑA PROGRESO
+  progress.innerHTML = `
+    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 h-80">
+        <h4 class="font-bold text-blue-600 mb-4 text-sm">Tu evolución temporal</h4>
+        <div class="relative w-full h-full pb-6">
+            <canvas id="progress-chart-canvas"></canvas>
+        </div>
+    </div>
+  `;
+
+  // 4️⃣ LLAMAR A LOS RENDERIZADORES (Ahora sí existen los elementos)
+  renderExamList();
+  renderMasteryBars();
+  renderFailureChart();
+  renderRadarChart();
+  renderProgressChart();
 }
+
 
 // --- 1. LISTADO DE EXÁMENES ---
 function renderExamList() {
@@ -45,7 +125,8 @@ function renderExamList() {
     if (!listEl) return;
     listEl.innerHTML = '';
 
-    const history = state.history.examHistory || [];
+    // ✅ CORREGIDO: examHistoryCache
+    const history = state.history.examHistoryCache || [];
 
     if (history.length === 0) {
         if(noMsg) noMsg.classList.remove('hidden');
@@ -54,17 +135,43 @@ function renderExamList() {
     
     if(noMsg) noMsg.classList.add('hidden');
 
+    // 🗺️ MAPA DE TÍTULOS (Optimización)
+    const examTitles = {};
+    if (state.exams?.allExams) {
+        Object.values(state.exams.allExams).forEach(ex => {
+            if (ex.db_id) examTitles[ex.db_id] = ex.title;
+        });
+    }
+
     history.forEach(e => {
-        const isApto = e.is_apto;
+        // ✅ CORREGIDO: Soporte para nombres de columnas nuevos y viejos
+        const score = e.score !== undefined ? e.score : e.general_correct;
+        const total = e.total_questions !== undefined ? e.total_questions : e.general_total;
+        
+        // Calculamos apto si no viene dado (suponiendo 45 preguntas -> 32 aciertos)
+        const isApto = e.is_apto !== undefined ? e.is_apto : (score >= 32);
+        
         const status = isApto ? 'Apto' : 'No Apto';
         const statusClass = isApto ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
-        const percent = e.general_total > 0 ? Math.round((e.general_correct / e.general_total) * 100) : 0;
+        const percent = total > 0 ? Math.round((score / total) * 100) : 0;
         const date = new Date(e.created_at).toLocaleDateString();
+        
+        // 🏷️ RESOLUCIÓN DE TÍTULO
+        let title = e.exam_title || `Examen realizado`;
+        if (e.exam_id) {
+            if (examTitles[e.exam_id]) {
+                title = examTitles[e.exam_id];
+            } else if (e.exam_id === 'random-custom') {
+                title = 'Test Aleatorio';
+            } else if (e.exam_id === 'mix-national') {
+                title = 'Mix Nacional';
+            }
+        }
 
         listEl.innerHTML += `
             <div class="flex justify-between items-center p-3 bg-white border border-slate-200 rounded-lg shadow-sm hover:shadow-md transition">
                 <div class="flex flex-col items-start">
-                    <span class="text-sm font-bold text-slate-800">${e.exam_title}</span>
+                    <span class="text-sm font-bold text-slate-800">${title}</span>
                     <span class="text-xs text-slate-500">${date}</span>
                 </div>
                 <div class="flex items-center gap-3">
@@ -80,7 +187,8 @@ function renderMasteryBars() {
     const container = document.getElementById('mastery-status');
     if (!container) return;
 
-    const failures = state.history.failureAnalysis || [];
+    // ✅ CORREGIDO: allHistoricalFailures
+    const failures = state.history.allHistoricalFailures || [];
     
     // Lógica original de cálculo
     const uniqueFailuresByModule = {};
@@ -155,7 +263,8 @@ function renderFailureChart() {
 
     // Agrupar fallos por módulo
     const counts = {};
-    (state.history.failureAnalysis || []).forEach(f => {
+    // ✅ CORREGIDO: allHistoricalFailures
+    (state.history.allHistoricalFailures || []).forEach(f => {
         counts[f.module] = (counts[f.module] || 0) + 1;
     });
 
@@ -218,7 +327,8 @@ function renderProgressChart() {
     if (!ctx) return;
     if (progressChartInstance) progressChartInstance.destroy();
 
-    const history = (state.history.examHistory || []).slice(0, 10).reverse();
+    // ✅ CORREGIDO: examHistoryCache
+    const history = (state.history.examHistoryCache || []).slice(0, 10).reverse();
     
     progressChartInstance = new Chart(ctx, {
         type: 'line',
@@ -226,7 +336,11 @@ function renderProgressChart() {
             labels: history.map((_, i) => `Examen ${i + 1}`),
             datasets: [{
                 label: 'Nota',
-                data: history.map(h => (h.general_correct / h.general_total) * 10),
+                data: history.map(h => {
+                    const score = h.score !== undefined ? h.score : h.general_correct;
+                    const total = h.total_questions !== undefined ? h.total_questions : h.general_total;
+                    return total > 0 ? (score / total) * 10 : 0;
+                }),
                 borderColor: 'rgb(99, 102, 241)',
                 tension: 0.4,
                 fill: true,
@@ -242,27 +356,23 @@ function renderProgressChart() {
 }
 
 // --- UTILIDAD PESTAÑAS ---
-export function switchTab(tabId) {
-    // 1. Quitar clase active de todos los botones
-    document.querySelectorAll('.history-tab').forEach(btn => {
-        btn.classList.remove('active', 'border-blue-600', 'text-blue-600');
-        btn.classList.add('border-transparent', 'text-slate-500');
-    });
+export function switchTab(tab) {
+  ['summary','history','progress'].forEach(t => {
+    document.getElementById(`tab-${t}`)?.classList.remove('active');
+    document.getElementById(`${t}-content`)?.classList.add('hidden');
+  });
 
-    // 2. Ocultar todos los contenidos
-    ['summary', 'history', 'progress'].forEach(section => {
-        const el = document.getElementById(`${section}-content`);
-        if (el) el.classList.add('hidden');
-    });
+  document.getElementById(`tab-${tab}`)?.classList.add('active');
+  document.getElementById(`${tab}-content`)?.classList.remove('hidden');
 
-    // 3. Activar el botón pulsado
-    const activeBtn = document.querySelector(`[data-tab="${tabId}"]`);
-    if (activeBtn) {
-        activeBtn.classList.add('active', 'border-blue-600', 'text-blue-600');
-        activeBtn.classList.remove('border-transparent', 'text-slate-500');
-    }
-
-    // 4. Mostrar el contenido deseado
-    const activeContent = document.getElementById(`${tabId}-content`);
-    if (activeContent) activeContent.classList.remove('hidden');
+  // 🔄 Forzar ajuste de gráficos ocultos (Chart.js fix)
+  if (tab === 'progress' && progressChartInstance) {
+    setTimeout(() => progressChartInstance.resize(), 50);
+  }
+  if (tab === 'summary') {
+    setTimeout(() => {
+        if (failureChartInstance) failureChartInstance.resize();
+        if (radarChartInstance) radarChartInstance.resize();
+    }, 50);
+  }
 }

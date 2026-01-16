@@ -5,6 +5,7 @@
  */
 
 import { state } from '../state.js';
+import { getSupabase } from '../services/supabaseClient.js';
 
 export const mutations = {
 
@@ -158,7 +159,42 @@ export const mutations = {
 
   setFilteredKeys(keys) {
     state.exams.filteredKeys = keys;
+  },
+
+  /* =========================
+   * VIP REVIEW (ESTRELLAS)
+   * ========================= */
+  toggleVipQuestion(questionId) {
+    if (!state.history.vipReview) state.history.vipReview = { starredIds: [] };
+    const list = state.history.vipReview.starredIds;
+    const index = list.indexOf(questionId);
+    if (index === -1) list.push(questionId);
+    else list.splice(index, 1);
+
+    localStorage.setItem('per_vip_starred', JSON.stringify(list));
+
+    // ☁️ SYNC SUPABASE (user_favorites)
+    if (state.user.data) {
+      const supabase = getSupabase();
+      supabase.from('profiles')
+        .update({ user_favorites: list })
+        .eq('id', state.user.data.id)
+        .then(({ error }) => { if(error) console.error("Error guardando VIPs:", error); });
+    }
+  },
+
+  clearVipQuestions() {
+    if (state.history.vipReview) state.history.vipReview.starredIds = [];
+    localStorage.removeItem('per_vip_starred');
+  },
+
+  loadVipFromStorage() {
+    try {
+      const saved = localStorage.getItem('per_vip_starred');
+      if (saved && state.history.vipReview) {
+        state.history.vipReview.starredIds = JSON.parse(saved);
+      }
+    } catch (e) { console.error("Error cargando VIPs", e); }
   }
 
 };
-

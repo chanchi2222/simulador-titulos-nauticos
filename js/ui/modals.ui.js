@@ -5,7 +5,7 @@
 import { state } from '../state.js';
 import { mutations } from '../state/mutations.js';
 import { updateAuthModalUI } from '../auth.js';
-import { renderHistoryCharts } from './charts.ui.js';
+import { renderHistoryCharts, switchTab } from './charts.ui.js';
 
 // --- AUTH ---
 export function openAuthModal(mode = 'login') {
@@ -17,6 +17,7 @@ export function openAuthModal(mode = 'login') {
         updateAuthModalUI();
     }
 }
+
 
 export function closeAuthModal() {
     const modal = document.getElementById('auth-modal');
@@ -64,10 +65,41 @@ export function closeReportModal() { closeModal('report-modal'); }
 
 // --- HISTORIAL ---
 export function openHistory() {
-    openModal('history-modal');
-    renderHistoryCharts();
+  console.log('📊 openHistory ejecutado');
+
+  const modal = document.getElementById('history-modal');
+  if (!modal) return;
+
+  modal.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+  modal.classList.add('opacity-100');
+
+  // 🔑 Forzar pestaña visible
+  switchTab('summary');
+
+  // 🔑 Renderizar datos
+  renderHistoryCharts();
 }
-export function closeHistory() { closeModal('history-modal'); }
+
+
+
+
+export function closeHistory() {
+  const modal = document.getElementById('history-modal');
+  if (!modal) return;
+
+  // 🔒 Ocultar correctamente
+  modal.classList.add(
+    'opacity-0',
+    'pointer-events-none'
+  );
+
+  // Esperar a la animación antes de ocultar
+  setTimeout(() => {
+    modal.classList.add('hidden');
+    modal.classList.remove('opacity-100');
+  }, 200);
+}
+
 
 // --- RANKING ---
 export function openRanking() { openModal('ranking-modal'); }

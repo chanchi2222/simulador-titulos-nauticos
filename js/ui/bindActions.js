@@ -50,6 +50,7 @@ import {
   startTopicPracticeExam,
   startSavedQuestionsExam,
   startSurvivalMode,
+  clearVipReview,
   correctExam,
   toggleStudyMode,
   toggleNav,
@@ -108,7 +109,7 @@ export function bindGlobalActions() {
       closeResults,
       showPremiumModal,
       closePremiumModal,
-      switchTab,
+      switchTab: (target) => switchTab(target.dataset.tab),
   openGraduateModal,
 
       // EXÁMENES
@@ -116,6 +117,7 @@ export function bindGlobalActions() {
       startNationalMixExam,
       startTopicPracticeExam,
       startSavedQuestionsExam,
+      clearVipReview,
       startSurvivalMode,
       correctExam,
       exitExam,
@@ -176,6 +178,3 @@ export function bindGlobalActions() {
     actions[action](e);
   });
 }
-
-
-

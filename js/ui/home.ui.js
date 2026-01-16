@@ -6,6 +6,7 @@
 import { state } from '../state.js';
 import { mutations } from '../state/mutations.js';
 import { showToast } from './toast.ui.js';
+import { AccessService } from '../services/access.service.js';
 
 
 let examsPerPage = 6;
@@ -89,6 +90,8 @@ export function updateHomeAuthUI() {
   const loggedUI = document.getElementById('logged-ui');
   const authBtn = document.getElementById('auth-modal-btn');
   const emailEl = document.getElementById('user-display-email');
+  const subStatus = document.getElementById('subscription-status');
+  const goPremiumBtn = document.getElementById('go-premium-btn');
 
   if (!loggedUI || !authBtn) return;
 
@@ -104,11 +107,26 @@ export function updateHomeAuthUI() {
         state.user.data.email?.split('@')[0] ||
         'Usuario';
     }
+
+    // UI Premium
+    if (state.user.isPremium) {
+        if(subStatus) subStatus.classList.remove('hidden');
+        if(goPremiumBtn) goPremiumBtn.classList.add('hidden');
+    } else {
+        if(subStatus) subStatus.classList.add('hidden');
+        if(goPremiumBtn) goPremiumBtn.classList.remove('hidden');
+    }
+
   } else {
     // Usuario NO logueado
     loggedUI.classList.add('hidden');
     authBtn.classList.remove('hidden');
+    if(subStatus) subStatus.classList.add('hidden');
+    if(goPremiumBtn) goPremiumBtn.classList.remove('hidden');
   }
+  
+  // Actualizar barra de límites (naranja)
+  AccessService.updateDailyLimitUI();
 }
 
 // =======================================================
@@ -127,6 +145,14 @@ export function updateRestoreBanner() {
   }
 }
 
+// =======================================================
+// CONTADOR VIP
+// =======================================================
+export function updateVipCounter() {
+  const count = state.history.vipReview?.starredIds?.length || 0;
+  const el = document.getElementById('saved-count-btn');
+  if (el) el.textContent = count;
+}
 
 
 // =======================================================
@@ -136,6 +162,7 @@ export function initHomeScreen() {
 
   // 1️⃣ Rellenar temas
   populateTopicSelects();
+  updateVipCounter();
 
   // 2️⃣ Habilitar / deshabilitar botón de práctica por tema
   const topicSelect = document.getElementById('topic-practice-select');
@@ -150,9 +177,6 @@ export function initHomeScreen() {
   }
 
   // 3️⃣ Render de exámenes (si existen)
-
-  populateTopicSelects();
-
 }
 
 // =======================================================
@@ -335,9 +359,3 @@ export function populateYearSelect() {
 
   console.log('📅 Selector años poblado:', sortedYears);
 }
-
-
-
-
-
-
