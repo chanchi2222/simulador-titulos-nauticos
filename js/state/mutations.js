@@ -43,6 +43,11 @@ export const mutations = {
     state.user.isPremium = isPremium;
   },
 
+  setTrialActive(isActive, hoursLeft = 0) {
+    state.user.isTrialActive = isActive;
+    state.user.trialHoursLeft = hoursLeft;
+  },
+
   setUsage(usage) {
     state.usage = usage;
   },
@@ -141,6 +146,13 @@ export const mutations = {
 
   setFailureAnalysis(data) {
     state.history.allHistoricalFailures = data;
+  },
+
+  removeFailure(questionId) {
+    if (!questionId) return;
+    state.history.allHistoricalFailures = state.history.allHistoricalFailures.filter(
+        f => String(f.question_id || f.q) !== String(questionId)
+    );
   },
 
   setSavedQuestions(list) {

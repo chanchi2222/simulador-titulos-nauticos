@@ -4,8 +4,8 @@
  */
 
 import { state } from '../state.js';
-import { createOptionsGrid } from '../exam.js';
 import { mutations } from '../state/mutations.js';
+import { createOptionsGrid } from './question.ui.js';
 
 let lastRenderedLives = null;
 

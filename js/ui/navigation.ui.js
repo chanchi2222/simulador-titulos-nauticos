@@ -5,12 +5,16 @@
 
 import { mutations } from '../state/mutations.js'; // ⬅️ SOLO UNA VEZ, ARRIBA
 
-export function showHomeScreen() {
-  document.getElementById('exam-container')?.classList.add('hidden');
-  document.getElementById('exam-selection')?.classList.remove('hidden');
-}
-
 import { closeResults } from './modals.ui.js';
+
+export function showHomeScreen() {
+  const examContainer = document.getElementById('exam-container');
+  const examSelection = document.getElementById('exam-selection');
+  
+  // Mostrar HOME
+  examContainer?.classList.add('hidden');
+  examSelection?.classList.remove('hidden');
+}
 
 export function exitExam() {
   // 1️⃣ Cerrar el modal de resultados CORRECTAMENTE
@@ -22,7 +26,5 @@ export function exitExam() {
   mutations.setExamMode(null);
 
   // 3️⃣ Volver al menú principal
-  document.getElementById('exam-container')?.classList.add('hidden');
-  document.getElementById('exam-selection')?.classList.remove('hidden');
+  showHomeScreen();
 }
-

@@ -202,3 +202,36 @@ export function closeWelcomeModal() { closeModal('welcome-modal'); }
 
 // --- UTILIDADES ---
 export function closeImageModal() { closeModal('image-modal'); }
+
+// --- PREDICCIÓN DE APROBADO ---
+export function openPredictionModal(data) {
+    const modal = document.getElementById('prediction-modal');
+    if (!modal) return;
+
+    const probEl = document.getElementById('prediction-value');
+    const circleEl = document.getElementById('prediction-circle');
+    const msgEl = document.getElementById('prediction-message');
+    const subEl = document.getElementById('prediction-details');
+
+    if (probEl) probEl.textContent = `${data.probability}%`;
+    
+    // Color del círculo según probabilidad
+    let colorClass = 'text-red-500';
+    let message = "Probabilidad Baja";
+    if (data.probability >= 80) { colorClass = 'text-green-500'; message = "¡Lo tienes hecho!"; }
+    else if (data.probability >= 60) { colorClass = 'text-blue-500'; message = "Vas por buen camino"; }
+    else if (data.probability >= 40) { colorClass = 'text-yellow-500'; message = "Zona de riesgo"; }
+
+    if (circleEl) {
+        circleEl.className = `text-6xl font-black mb-2 ${colorClass}`;
+    }
+
+    if (msgEl) msgEl.textContent = message;
+    if (subEl) subEl.textContent = `Basado en tus últimos ${data.examCount} exámenes (Media: ${data.avg}%)`;
+
+    openModal('prediction-modal');
+}
+
+export function closePredictionModal() {
+    closeModal('prediction-modal');
+}

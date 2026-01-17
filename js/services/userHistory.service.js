@@ -3,7 +3,7 @@
  * Carga segura del historial del usuario (NO bloqueante)
  */
 
-import { HistoryService } from '../history/history.service.js';
+import { getSupabase } from './supabaseClient.js';
 import { mutations } from '../state/mutations.js';
 import { state } from '../state.js';
 
@@ -56,13 +56,57 @@ export async function loadUserHistorySafe(userId) {
     return;
   }
 
+  const supabase = getSupabase();
+
   try {
-    const { examHistory, failureAnalysis, userFavorites, isPremium } =
-      await HistoryService.loadUserHistory(userId);
+    // 1. Perfil (Premium + Favoritos) - Usamos maybeSingle() para evitar error 406
+    const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('user_favorites, is_premium')
+        .eq('id', userId)
+        .maybeSingle();
+
+    if (profileError) {
+        console.warn('⚠️ Error cargando perfil:', profileError);
+    }
+
+    const isPremium = profile?.is_premium || false;
+    const userFavorites = profile?.user_favorites || [];
+
+    // 2. Historial de Exámenes
+    const { data: examHistory, error: historyError } = await supabase
+        .from('exam_history')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+
+    if (historyError) console.warn('⚠️ Error cargando historial:', historyError);
+
+    // 3. Fallos acumulados
+    const { data: failureAnalysis, error: failureError } = await supabase
+        .from('user_failures')
+        .select('*, questions(*)') // ✅ JOIN para obtener el texto y datos de la pregunta
+        .eq('user_id', userId);
+
+    if (failureError) console.warn('⚠️ Error cargando fallos:', failureError);
+
+    // Aplanamos la estructura para que sea más fácil de usar en la UI
+    const flattenedFailures = (failureAnalysis || []).map(f => {
+        if (f.questions) {
+            // Combinamos datos del fallo (como la fecha) con los de la pregunta
+            return {
+                ...f.questions, // id, question_text, module, etc.
+                question_id: f.question_id, // Mantenemos el ID original del fallo
+                created_at: f.created_at,
+                user_id: f.user_id
+            };
+        }
+        return null; // Si la pregunta ya no existe, la ignoramos
+    }).filter(Boolean); // Limpiamos nulos
 
     // Guardamos en el estado global
     mutations.setExamHistory(examHistory || []);
-    mutations.setFailureAnalysis(failureAnalysis || []);
+    mutations.setFailureAnalysis(flattenedFailures || []);
     
     // 🔥 Calcular y guardar Racha
     const streak = calculateStreak(examHistory || []);
@@ -90,4 +134,42 @@ export async function loadUserHistorySafe(userId) {
     // ⚠️ IMPORTANTE: solo warning, nunca throw
     console.warn('⚠️ No se pudo cargar el historial del usuario', e);
   }
+}
+
+/**
+ * Marca un fallo como aprendido, eliminándolo de la base de datos y del estado local.
+ * @param {string|number} questionId - El ID de la pregunta a eliminar.
+ */
+export async function markFailureAsLearned(questionId) {
+    if (!questionId) return;
+
+    const userId = state.user.data?.id;
+    if (!userId) {
+        showToast("Debes iniciar sesión para gestionar tus fallos.", "warning");
+        return;
+    }
+
+    const supabase = getSupabase();
+    
+    // 1. Eliminar de la base de datos
+    const { error } = await supabase
+        .from('user_failures')
+        .delete()
+        .eq('user_id', userId)
+        .eq('question_id', questionId);
+
+    if (error) {
+        console.error("Error eliminando fallo:", error);
+        showToast("No se pudo marcar como aprendida.", "error");
+        return;
+    }
+
+    // 2. Actualizar estado local
+    mutations.removeFailure(questionId);
+
+    // 3. Feedback y re-render
+    showToast("¡Un fallo menos! Bien hecho.", "success");
+    
+    // Disparamos un evento para que el modal de historial se actualice
+    document.dispatchEvent(new CustomEvent('history-updated'));
 }

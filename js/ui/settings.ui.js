@@ -105,3 +105,38 @@ export function resetWelcomeModal() {
     openWelcomeModal();
     localStorage.setItem('welcome_seen_v1', 'true');
 }
+
+export async function clearHistory() {
+    if (!confirm("¿Estás seguro? Esto borrará todos tus exámenes, fallos y estadísticas. No se puede deshacer.")) {
+        return;
+    }
+
+    const userId = state.user.data?.id;
+    if (!userId) return;
+
+    showToast("Borrando historial...", "info");
+
+    try {
+        // Borrar de Supabase (Tablas relacionadas)
+        await supabase.from('exam_history').delete().eq('user_id', userId);
+        await supabase.from('exam_results').delete().eq('user_id', userId);
+        await supabase.from('user_failures').delete().eq('user_id', userId);
+        await supabase.from('survival_scores').delete().eq('user_id', userId);
+
+        // Resetear estado local
+        mutations.setExamHistory([]);
+        mutations.setFailureAnalysis([]);
+        mutations.setStreak(0);
+        
+        // Actualizar UI
+        closeSettings();
+        showToast("Historial borrado correctamente", "success");
+        
+        // Recargar home para refrescar gráficas vacías
+        setTimeout(() => window.location.reload(), 1000);
+
+    } catch (e) {
+        console.error("Error borrando historial:", e);
+        showToast("Error al borrar datos", "error");
+    }
+}

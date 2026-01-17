@@ -10,6 +10,7 @@ import { AccessService } from '../services/access.service.js';
 import { DiagnosticService } from '../services/diagnostic.service.js';
 import { PER_TOPICS } from '../config.js';
 import { getSupabase } from '../services/supabaseClient.js';
+import { openPredictionModal } from './modals.ui.js';
 
 
 let examsPerPage = 6;
@@ -116,6 +117,24 @@ export function updateHomeAuthUI() {
 }
 
 // =======================================================
+// BANNER DE PRUEBA (TRIAL)
+// =======================================================
+export function updateTrialBannerUI() {
+    const banner = document.getElementById('trial-banner');
+    const countdownEl = document.getElementById('trial-countdown');
+
+    if (!banner || !countdownEl) return;
+
+    if (state.user.isTrialActive) {
+        banner.classList.remove('hidden');
+        // Mostramos días si es más de 24h, si no, horas.
+        const displayTime = state.user.trialHoursLeft > 24 ? `${Math.ceil(state.user.trialHoursLeft / 24)} días` : `${state.user.trialHoursLeft}h`;
+        countdownEl.textContent = displayTime;
+    } else {
+        banner.classList.add('hidden');
+    }
+}
+// =======================================================
 // BANNER RESTAURAR SESIÓN
 // =======================================================
 export function updateRestoreBanner() {
@@ -144,11 +163,44 @@ export function updateVipCounter() {
 // DIAGNÓSTICO INTELIGENTE UI
 // =======================================================
 function updateDiagnosticUI() {
-  const textEl = document.getElementById('home-diagnostic-text');
-  if (!textEl) return;
+    const textEl = document.getElementById('home-diagnostic-text');
+    const actionTextEl = document.getElementById('home-diagnostic-action-text');
+    const actionButton = document.getElementById('home-diagnostic-button');
 
-  const diagnosis = DiagnosticService.analyze();
-  textEl.textContent = diagnosis.message;
+    if (!textEl || !actionTextEl || !actionButton) return;
+
+    const diagnosis = DiagnosticService.analyze();
+    textEl.textContent = diagnosis.message;
+
+    if (diagnosis.ready && diagnosis.recommendedAction) {
+        actionTextEl.innerHTML = diagnosis.actionMessage;
+        actionButton.classList.remove('hidden');
+
+        // Limpiar atributos de datos previos para evitar conflictos
+        Object.keys(actionButton.dataset).forEach(key => {
+            if (key !== 'action') delete actionButton.dataset[key];
+        });
+
+        const action = diagnosis.recommendedAction;
+
+        if (action.type === 'topic_practice') {
+            actionButton.textContent = `Practicar ${action.params.topic}`;
+            actionButton.dataset.action = 'startTopicPracticeExam';
+            actionButton.dataset.topic = action.params.topic;
+            actionButton.dataset.limit = action.params.limit;
+            actionButton.dataset.mode = action.params.mode;
+        } else if (action.type === 'smart_repetition') {
+            actionButton.textContent = 'Repetición Inteligente';
+            actionButton.dataset.action = 'startSmartRepetition';
+        } else if (action.type === 'random_test') {
+            actionButton.textContent = 'Test Aleatorio';
+            actionButton.dataset.action = 'startRandomTest';
+            actionButton.dataset.count = action.params.count;
+        }
+    } else {
+        actionButton.classList.add('hidden');
+        actionTextEl.textContent = '';
+    }
 }
 
 // =======================================================
@@ -411,4 +463,18 @@ export function populateYearSelect() {
     sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
 
   console.log('📅 Selector años poblado:', sortedYears);
+}
+
+export function handleApprovalPrediction() {
+    AccessService.executeProtectedAction('approval_prediction', () => {
+        const result = DiagnosticService.calculateApprovalProbability();
+        
+        if (!result.ready) {
+            showToast(result.msg, "info");
+            // No lanzamos error para no contar como "uso" si no hay datos
+            return;
+        }
+        
+        openPredictionModal(result);
+    });
 }

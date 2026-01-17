@@ -19,50 +19,39 @@ import { renderSurvivalSummary } from './ui/survival.ui.js';
 import { updateVipCounter } from './ui/home.ui.js';
 import { DiagnosticService } from './services/diagnostic.service.js';
 import { loadUserHistorySafe } from './services/userHistory.service.js';
+import { ProModalUI } from './ui/proModal.ui.js';
+import { renderResultsRadarChart } from './ui/charts.ui.js';
+import { createOptionsGrid } from './ui/question.ui.js';
 
 // --- LÓGICA PRINCIPAL ---
 
 export async function startExam(examKey) {
-  // 🔒 VERIFICAR LÍMITE DIARIO
-  if (!AccessService.canPerformAction('exam')) return;
+  AccessService.executeProtectedAction('exam', async () => {
+    const examData = state.exams.allExams?.[examKey];
+    if (!examData) {
+      showToast("Examen no encontrado", "error");
+      throw new Error("Examen no encontrado");
+    }
 
-  const examData = state.exams.allExams?.[examKey];
-  if (!examData) {
-    showToast("Examen no encontrado", "error");
-    return;
-  }
-
-  try {
     // 1️⃣ Modo examen
     mutations.setExamMode('exam');
-
     // 2️⃣ Reset limpio
     mutations.resetSurvival();
     mutations.resetExamState();
-
     // 3️⃣ Cargar preguntas si hace falta
     let questions = examData.questions;
     if (!questions || questions.length === 0) {
       questions = await QuestionService.getByExamId(examData.db_id);
       if (!questions?.length) {
         showToast("No se pudieron cargar preguntas", "error");
-        return;
+        throw new Error("No se pudieron cargar las preguntas");
       }
     }
-
     // 4️⃣ Guardar examen completo
     mutations.setExamData({ ...examData, questions });
-
     // 5️⃣ Render
     renderExam();
-
-    // 📊 INCREMENTAR USO (Solo si carga con éxito)
-    AccessService.incrementActionUsage('exam');
-
-  } catch (e) {
-    console.error("Error iniciando examen:", e);
-    showToast("Error al cargar el examen", "error");
-  }
+  });
 }
 
 function renderExam() {
@@ -162,8 +151,11 @@ async function launchExamEngine(examData) {
         studyBtn.className = "px-3 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 rounded hover:bg-slate-50 transition";
     }
 
-    updateTimerDisplay(); 
-    startTimer();
+    updateTimerDisplay();
+    const timerBtn = document.getElementById('timer-button');
+    if (timerBtn) {
+        timerBtn.innerHTML = "⏱️ Iniciar";
+    }
     renderAllQuestions();
     saveSessionLocal();
 }
@@ -212,6 +204,12 @@ export function renderAllQuestions() {
   // 🔄 ACTUALIZAR CONTADOR DE PROGRESO
   updateProgress();
 }
+
+// Escucha las selecciones de opciones desde el componente de UI
+document.addEventListener('option-selected', (e) => {
+    const { index, option } = e.detail;
+    selectOption(index, option);
+});
 
 export function selectOption(index, option) {
 
@@ -451,191 +449,119 @@ function createQuestionCard(q, index) {
     return card;
 }
 
-export function createOptionsGrid(q, index) {
-    const grid = document.createElement('div');
-    grid.className = "space-y-2";
-
-    grid.addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-opt]');
-        // En supervivencia, una vez respondido, bloqueamos clicks extra
-        if (
-  !btn ||
-  state.exam.isFinished ||
-  (state.exam.mode === 'survival' && state.exam.answers[index])
-) return;
-
-        // Animación inmediata al pulsar
-btn.classList.add('scale-105');
-setTimeout(() => btn.classList.remove('scale-105'), 250);
-
-selectOption(index, btn.dataset.opt);
-    });
-
-    const isAnswered = !!state.exam.answers[index];
-    const showFeedback = state.exam.isFinished || 
-  ((state.exam.isStudyMode || state.exam.mode === 'survival') && isAnswered);
-    
-    let correctOpt = q.correct_option || q.correct_answer || q.correct;
-    if (typeof q.correct_index === 'number') correctOpt = ['a', 'b', 'c', 'd'][q.correct_index];
-
-    const letters = ['a', 'b', 'c', 'd'];
-    const options = Array.isArray(q.options) && q.options.length > 0 ? q.options : letters.map(l => q[`option_${l}`] || q[l]);
-
-    options.forEach((optText, i) => {
-        if (!optText) return;
-        const letter = letters[i];
-        const btn = document.createElement('button');
-        btn.dataset.opt = letter;
-
-        const isSelected = state.exam.answers[index] === letter;
-        const isCorrect = letter === correctOpt;
-        
-        let styles = `w-full text-left p-3 rounded-lg border transition-all flex items-center gap-3 `;
-        if (showFeedback) {
-            if (isCorrect) styles += 'border-emerald-500 bg-emerald-100 text-emerald-900 font-medium animate-pop';
-            else if (isSelected) styles += 'border-red-500 bg-red-100 text-red-900 animate-pop';
-            else styles += 'border-gray-200 bg-white opacity-50';
-        } else {
-            if (isSelected) styles += 'border-blue-500 bg-blue-50 ring-1 ring-blue-500 font-medium';
-            else styles += 'border-gray-200 bg-white hover:bg-slate-100';
-        }
-        btn.className = styles;
-        btn.innerHTML = `<span class="font-bold uppercase">${letter})</span> <span>${optText}</span>`;
-        grid.appendChild(btn);
-    });
-    return grid;
-}
-
 // --- MODOS ---
 
 export async function startRandomTest() {
-    AccessService.executeProtectedAction('simulacro', async () => {
-        const countSelect = document.getElementById('random-test-select');
-        const regionSelect = document.getElementById('random-region-select');
-        
-        const count = countSelect ? parseInt(countSelect.value) : 20;
-        const region = regionSelect ? regionSelect.value : 'all';
-        const regionName = region === 'all' ? 'Toda España' : region;
-        
-        showToast(`Generando test: ${count} pregs. (${regionName})...`, "info");
-        const questions = await QuestionService.getRandom(count, region);
-        
-        if (questions && questions.length > 0) {
-            const randomExam = { 
-                title: `Aleatorio: ${regionName}`, 
-                region: regionName, 
-                year: new Date().getFullYear(), 
-                questions: questions, 
-                db_id: 'random-custom' 
-            };
-            await launchExamEngine(randomExam);
-        } else {
-            showToast("No se encontraron preguntas con esos criterios.", "warning");
-        }
-    });
+  const target = arguments[0];
+  const params = target?.dataset;
+
+  let count, region;
+
+  if (params && params.count) {
+    count = parseInt(params.count, 10);
+    region = params.region || 'all';
+  } else {
+    const countSelect = document.getElementById('random-test-select');
+    const regionSelect = document.getElementById('random-region-select');
+    count = countSelect ? parseInt(countSelect.value) : 10;
+    region = regionSelect ? regionSelect.value : 'all';
+  }
+
+  if (count > 15 && !state.user.isPremium) {
+    ProModalUI.show('simulacro_extended');
+    return;
+  }
+
+  AccessService.executeProtectedAction('simulacro', async () => {
+
+    const regionName = region === 'all' ? 'Toda España' : region;
+    showToast(`Generando test: ${count} pregs. (${regionName})...`, "info");
+    const questions = await QuestionService.getRandom(count, region);
+
+    if (questions && questions.length > 0) {
+      const randomExam = {
+        title: `Aleatorio: ${regionName}`,
+        region: regionName,
+        year: new Date().getFullYear(),
+        questions: questions,
+        db_id: 'random-custom'
+      };
+      await launchExamEngine(randomExam);
+    } else {
+      showToast("No se encontraron preguntas con esos criterios.", "warning");
+      throw new Error("No se encontraron preguntas para el test aleatorio");
+    }
+  });
 }
 
 export async function startTopicPracticeExam() {
-  try {
-    // 🔐 Límite / permisos
-    if (!AccessService.canPerformAction('topic')) return;
+  const target = arguments[0];
+  const params = target?.dataset;
 
-    // 🎛️ Selectores
+  let topic, region, limit, mode;
+
+  if (params && params.topic) {
+    topic = params.topic;
+    region = params.region || 'all';
+    limit = parseInt(params.limit, 10) || 10;
+    mode = params.mode || 'all';
+  } else {
     const topicSelect = document.getElementById('topic-practice-select');
     const regionSelect = document.getElementById('topic-region-select');
     const countSelect = document.getElementById('topic-count-select');
     const modeSelect = document.getElementById('topic-mode-select');
+    topic = topicSelect?.value;
+    region = regionSelect?.value || 'all';
+    limit = countSelect ? parseInt(countSelect.value, 10) : 10;
+    mode = modeSelect?.value || 'all';
+  }
 
-    const topic = topicSelect?.value;
-    const region = regionSelect?.value || 'all';
-    const limit = parseInt(countSelect?.value || '20', 10);
-    const mode = modeSelect?.value || 'all';
+  if (limit > 15 && !state.user.isPremium) {
+    ProModalUI.show('topic_extended');
+    return;
+  }
 
+  AccessService.executeProtectedAction('topic', async () => {
     console.log('📚 Práctica por tema:', { topic, region, limit, mode });
 
-    // 🛑 Validación básica
     if (!topic) {
       showToast('Selecciona un tema para empezar', 'warning');
-      return;
+      throw new Error("No se seleccionó ningún tema");
     }
-
     let questions = [];
-
-    // ============================
-    // 🧠 MODO FALLOS / MIX
-    // ============================
     if (mode === 'failures' || mode === 'mix') {
       const allFailures = state.history?.allHistoricalFailures || [];
-
       const topicFailures = allFailures.filter(f =>
         f.topic?.toLowerCase().includes(topic.toLowerCase())
       );
-
       const failureIds = [...new Set(topicFailures.map(f => f.question_id))];
-
       console.log('🧩 Fallos detectados:', failureIds);
 
-      // 🛑 SOLO FALLOS
       if (mode === 'failures') {
         if (failureIds.length === 0) {
           showToast(`No tienes fallos en ${topic}. ¡Perfecto!`, 'success');
           questions = await QuestionService.getByTopic(topic, limit, region);
         } else {
-          const ids = failureIds.slice(0, limit);
-          questions = await QuestionService.getByIds(ids);
+          questions = await QuestionService.getByIds(failureIds.slice(0, limit));
         }
-      }
-
-      // ⚖️ MIX
-      if (mode === 'mix') {
+      } else { // mode === 'mix'
         const failLimit = Math.floor(limit / 2);
-        const dbLimit = limit - failLimit;
-
-        let failuresList = [];
-        if (failureIds.length > 0) {
-          failuresList = await QuestionService.getByIds(
-            failureIds.slice(0, failLimit)
-          );
-        }
-
-        const dbQuestions = await QuestionService.getByTopic(
-          topic,
-          dbLimit,
-          region
-        );
-
-        questions = [...failuresList, ...dbQuestions]
-          .sort(() => Math.random() - 0.5);
+        const failuresList = failureIds.length > 0 ? await QuestionService.getByIds(failureIds.slice(0, failLimit)) : [];
+        // ✅ CORREGIDO: El límite de preguntas de la DB se ajusta para completar el total.
+        const dbLimit = limit - failuresList.length;
+        const dbQuestions = await QuestionService.getByTopic(topic, dbLimit, region);
+        questions = [...failuresList, ...dbQuestions].sort(() => Math.random() - 0.5);
       }
-    }
-
-    // ============================
-    // 📚 MODO NORMAL
-    // ============================
-    if (mode === 'all') {
+    } else { // mode === 'all'
       questions = await QuestionService.getByTopic(topic, limit, region);
     }
 
-    // 🔍 DEBUG CLAVE
-    console.log('🧠 Preguntas finales:', questions);
-
-    // 🚨 SIN PREGUNTAS = NO ARRANCA
     if (!questions || questions.length === 0) {
-      showToast(
-        'No se encontraron preguntas para este tema',
-        'warning'
-      );
-      return;
+      showToast('No se encontraron preguntas para este tema', 'warning');
+      throw new Error("No se encontraron preguntas para el tema");
     }
 
-    // 🚀 LANZAR EXAMEN
-    const modeTitle =
-      mode === 'failures'
-        ? 'Repaso de Fallos'
-        : mode === 'mix'
-        ? 'Entrenamiento Híbrido'
-        : 'Práctica';
-
+    const modeTitle = mode === 'failures' ? 'Repaso de Fallos' : mode === 'mix' ? 'Entrenamiento Híbrido' : 'Práctica';
     const examData = {
       title: `${modeTitle}: ${topic}`,
       region: region === 'all' ? 'Nacional' : region,
@@ -644,26 +570,25 @@ export async function startTopicPracticeExam() {
     };
     console.log('🚀 Lanzando examen con:', examData);
     await launchExamEngine(examData);
-
-    // 📊 Incrementar uso SOLO si arranca bien
-    AccessService.incrementActionUsage('topic');
-
-  } catch (err) {
-    console.error('❌ Error en práctica por temas:', err);
-    showToast('Error al iniciar la práctica', 'error');
-  }
+  });
 }
 
 export async function startSavedQuestionsExam() {
+  AccessService.executeProtectedAction('vip_review', async () => {
     const ids = state.history.vipReview?.starredIds || [];
-    if (ids.length === 0) return showToast("No tienes preguntas marcadas ⭐", "info");
-    
+    if (ids.length === 0) {
+      showToast("No tienes preguntas marcadas ⭐", "info");
+      return; // No es un error, no se cobra uso.
+    }
     const questions = await QuestionService.getByIds(ids);
-    if (!questions || questions.length === 0) return showToast("Error cargando preguntas VIP", "error");
-
+    if (!questions || questions.length === 0) {
+      showToast("Error cargando preguntas VIP", "error");
+      throw new Error("Error al cargar preguntas VIP");
+    }
     const examData = { title: "Repaso VIP ⭐", region: "Tus Favoritas", year: new Date().getFullYear(), questions: questions };
     console.log('🚀 Lanzando examen con:', examData);
     await launchExamEngine(examData);
+  });
 }
 
 export function clearVipReview() {
@@ -678,7 +603,7 @@ export function clearVipReview() {
 }
 
 export async function startNationalMixExam() {
-    AccessService.executeProtectedAction('simulacro', async () => {
+    AccessService.executeProtectedAction('national_mix', async () => {
         const countSelect = document.getElementById('random-test-select');
         const count = countSelect ? parseInt(countSelect.value) : 45;
         showToast(`Generando Mix Nacional (${count} pregs.)...`, "info");
@@ -689,26 +614,84 @@ export async function startNationalMixExam() {
             await launchExamEngine(randomExam);
         } else {
             showToast("Error conectando con la base de datos", "error");
+            throw new Error("Error al obtener preguntas para Mix Nacional");
         }
     });
 }
 
-export async function handleHomeDiagnosticClick() {
-     if (!AccessService.canPerformAction('diagnostic')) return;
-    showToast("Iniciando diagnóstico...", "info");
-    startRandomTest();
+export async function startFailurePracticeExam() {
+    AccessService.executeProtectedAction('diagnostic', async () => {
+        const failures = state.history.allHistoricalFailures;
+        if (!failures || failures.length === 0) { 
+            showToast("Aún no tienes fallos registrados 👍", "info"); 
+            return; 
+        }
+        showToast("Analizando tus puntos débiles...", "info");
+        const ids = DiagnosticService.getSmartFailureMix(failures);
+        if (ids.length === 0) { 
+            showToast("No hay preguntas válidas para practicar", "warning"); 
+            return; 
+        }
+        const questions = await QuestionService.getByIds(ids);
+        if (!questions || questions.length === 0) { 
+            showToast("No se pudieron cargar las preguntas", "error"); 
+            throw new Error("No se pudieron cargar las preguntas de fallos");
+        }
+        const examData = { title: "Repaso Inteligente", region: "Tus Puntos Débiles", year: new Date().getFullYear(), questions };
+        await launchExamEngine(examData);
+    });
 }
 
-export async function startFailurePracticeExam() {
-    const failures = state.history.allHistoricalFailures;
-    if (!failures || failures.length === 0) { showToast("Aún no tienes fallos registrados 👍", "info"); return; }
-    showToast("Analizando tus puntos débiles...", "info");
-    const ids = DiagnosticService.getSmartFailureMix(failures);
-    if (ids.length === 0) { showToast("No hay preguntas válidas para practicar", "warning"); return; }
-    const questions = await QuestionService.getByIds(ids);
-    if (!questions || questions.length === 0) { showToast("No se pudieron cargar las preguntas", "error"); return; }
-    const examData = { title: "Repaso Inteligente", region: "Tus Puntos Débiles", year: new Date().getFullYear(), questions };
-    await launchExamEngine(examData);
+export async function startSmartRepetition() {
+    AccessService.executeProtectedAction('smart_repetition', async () => {
+        const failures = state.history.allHistoricalFailures;
+        if (!failures || failures.length === 0) { 
+            showToast("No hay datos suficientes para el algoritmo SRS", "info"); 
+            return; 
+        }
+
+        showToast("🧠 Calculando ruta de aprendizaje óptima...", "info");
+        const ids = DiagnosticService.getSmartRepetitionIds(failures);
+        
+        const questions = await QuestionService.getByIds(ids);
+        if (!questions || questions.length === 0) { 
+            showToast("Error cargando preguntas inteligentes", "error"); 
+            throw new Error("No se pudieron cargar las preguntas para repetición inteligente");
+        }
+        const examData = { title: "Repetición Inteligente", region: "Algoritmo SRS", year: new Date().getFullYear(), questions };
+        await launchExamEngine(examData);
+    });
+}
+
+export async function startLastWeekMode() {
+    AccessService.executeProtectedAction('last_week', async () => {
+        showToast("🔥 Iniciando protocolo de Recta Final...", "warning");
+
+        // ESTRATEGIA: Cargar preguntas de temas "Killer" (Eliminatorios + Carta)
+        // RIPA (10), Balizamiento (5), Carta (5), Maniobra (5), Seguridad (5) = 30 preguntas intensas
+        const p1 = QuestionService.getByTopic("Reglamento", 10);
+        const p2 = QuestionService.getByTopic("Balizamiento", 5);
+        const p3 = QuestionService.getByTopic("Carta", 5);
+        const p4 = QuestionService.getByTopic("Maniobra", 5);
+        const p5 = QuestionService.getByTopic("Seguridad", 5);
+        const results = await Promise.all([p1, p2, p3, p4, p5]);
+        const questions = results.flat().sort(() => Math.random() - 0.5);
+        if (questions.length === 0) {
+            showToast("Error cargando preguntas de alta intensidad", "error");
+            throw new Error("No se pudieron cargar las preguntas para el modo última semana");
+        }
+        const examData = { 
+            title: "🔥 Recta Final", 
+            region: "Alta Intensidad", 
+            year: new Date().getFullYear(), 
+            questions 
+        };
+        await launchExamEngine(examData);
+        // ⏱️ PRESIÓN EXTRA: Reducir tiempo (30 mins para 30 preguntas = 1 min/preg)
+        stopTimer();
+        mutations.setTimer({ interval: null, timeLeft: 30 * 60 });
+        updateTimerDisplay();
+    });
 }
 
 export function loadMoreExams() {
@@ -793,8 +776,12 @@ export function restoreExamSession() {
     if (titleEl) titleEl.textContent = session.examData.title;
 
     updateTimerDisplay();
-    startTimer();
     renderAllQuestions();
+
+    const timerBtn = document.getElementById('timer-button');
+    if (timerBtn) {
+        timerBtn.innerHTML = "⏱️ Iniciar";
+    }
 
     showToast("Sesión restaurada", "success");
 
@@ -811,49 +798,47 @@ export function checkSavedSession() {
 // --- MODO SUPERVIVENCIA ---
 
 export async function startSurvivalMode() {
-  document.body.classList.add('mode-survival');
+  AccessService.executeProtectedAction('survival', async () => {
+    document.body.classList.add('mode-survival');
 
-  // NO comprobamos permisos aquí
-
-  mutations.setExamMode('survival');
-  mutations.resetExamState();
-  mutations.resetSurvival();
-  SurvivalEngine.reset(); // 🧹 Limpiamos la cola anterior
-  mutations.setSurvivalActive(true);
-
-  // 🧼 LIMPIEZA VISUAL ENTRE PARTIDAS
-state.exam.answers = {};
-state.survival.isResolving = false;
-
-  // ⏳ Feedback visual de carga
-  const overlay = document.getElementById('loading-overlay');
-  if(overlay) overlay.classList.remove('hidden');
-  
-  const question = await SurvivalEngine.nextQuestion();
-  
-  if(overlay) overlay.classList.add('hidden');
-
-  if (!question) {
-    showToast("Error de conexión: No se pudieron cargar preguntas.", "error");
+    mutations.setExamMode('survival');
+    mutations.resetExamState();
     mutations.resetSurvival();
-    document.body.classList.remove('mode-survival');
-    return;
-  }
+    SurvivalEngine.reset(); // 🧹 Limpiamos la cola anterior
+    mutations.setSurvivalActive(true);
 
-  mutations.setSurvivalQuestion(question);
+    // 🧼 LIMPIEZA VISUAL ENTRE PARTIDAS
+    state.exam.answers = {};
+    state.survival.isResolving = false;
 
-  document.getElementById('exam-selection')?.classList.add('hidden');
-  document.getElementById('exam-container')?.classList.remove('hidden');
+    // ⏳ Feedback visual de carga
+    const overlay = document.getElementById('loading-overlay');
+    if(overlay) overlay.classList.remove('hidden');
+    
+    const question = await SurvivalEngine.nextQuestion();
+    
+    if(overlay) overlay.classList.add('hidden');
 
-  // 🛠️ FIX: Actualizar título para Supervivencia
-  const titleEl = document.getElementById('main-exam-title');
-  const subtitleEl = document.getElementById('main-exam-subtitle');
-  if (titleEl) titleEl.textContent = "Modo Supervivencia 💀";
-  if (subtitleEl) subtitleEl.textContent = "Resiste todo lo que puedas";
+    if (!question) {
+      showToast("Error de conexión: No se pudieron cargar preguntas.", "error");
+      mutations.resetSurvival();
+      document.body.classList.remove('mode-survival');
+      throw new Error("No se pudieron cargar preguntas para Supervivencia");
+    }
 
- 
-  renderSurvivalQuestion();
-  showToast("💀 Modo Supervivencia iniciado", "warning");
+    mutations.setSurvivalQuestion(question);
+
+    document.getElementById('exam-selection')?.classList.add('hidden');
+    document.getElementById('exam-container')?.classList.remove('hidden');
+
+    const titleEl = document.getElementById('main-exam-title');
+    const subtitleEl = document.getElementById('main-exam-subtitle');
+    if (titleEl) titleEl.textContent = "Modo Supervivencia 💀";
+    if (subtitleEl) subtitleEl.textContent = "Resiste todo lo que puedas";
+   
+    renderSurvivalQuestion();
+    showToast("💀 Modo Supervivencia iniciado", "warning");
+  });
 }
 
 
@@ -948,8 +933,8 @@ async function saveFailuresToDB(questions, answers, examId) {
     const records = failures.map(f => {
         const rec = {
             user_id: state.user.data.id,
-            question_id: f.question_id, // Ahora sí tenemos el ID real
-            topic: f.topic
+            question_id: f.id, // ✅ CORREGIDO: El ID de la pregunta es 'id'
+            topic: f.module || f.topic || 'General' // ✅ CORREGIDO: El tema es 'module'
         };
         if (safeExamId !== null) rec.exam_id = safeExamId;
         return rec;
@@ -960,76 +945,166 @@ async function saveFailuresToDB(questions, answers, examId) {
     }
 }
 
-export async function correctExam() {
-    console.log('🧹 clearUserState llamado');
+function renderDetailedResults() {
+    const container = document.getElementById('results-content');
+    if (!container) return;
 
-    // 1️⃣ Solo exámenes normales
-    if (state.exam.mode !== 'exam' || !state.exam.data?.questions) {
-        showToast("No hay ningún examen activo", "warning");
-        return;
-    }
+    let html = '<div class="space-y-4">';
+    const questions = state.exam.data.questions;
+    const answers = state.exam.answers;
 
-    // 2️⃣ Detener tiempo y marcar finalizado
-    stopTimer();
-    mutations.setExamFinished(true);
+    questions.forEach((q, index) => {
+        const userAnswer = answers[index];
+        let correctOpt = q.correct_option || q.correct_answer || q.correct;
+        if (typeof q.correct_index === 'number') correctOpt = ['a', 'b', 'c', 'd'][q.correct_index];
+        
+        const isCorrect = userAnswer === correctOpt;
+        const isUnanswered = userAnswer === undefined;
 
-    // 3️⃣ Calcular resultado
-    const { score, total, isPass, reasons } = ExamEngine.calculateResults(
-        state.exam.data.questions,
-        state.exam.answers
-    );
-
-    // 4️⃣ Guardar resultado en BD (si aplica)
-    if (state.exam.data.db_id) {
-        await saveResultToDB(score, total, state.exam.data.db_id, state.exam.data.title);
-        // 🔄 Actualizar racha en segundo plano
-        if (state.user.data) loadUserHistorySafe(state.user.data.id);
-    }
-    
-    // 💾 GUARDAR FALLOS (Para el diagnóstico inteligente)
-    if (state.user.data) {
-        await saveFailuresToDB(state.exam.data.questions, state.exam.answers, state.exam.data.db_id);
-    }
-
-    // 5️⃣ UI de resultados (tu modal)
-    const titleEl = document.getElementById('result-title');
-    const subEl = document.getElementById('result-subtitle');
-    const scoreEl = document.getElementById('result-score-val');
-    const totalEl = document.getElementById('result-total-val');
-    const iconEl = document.getElementById('result-icon-container');
-    const feedbackBox = document.getElementById('result-feedback-box');
-    const reasonsList = document.getElementById('result-reasons-list');
-
-    if (scoreEl) scoreEl.textContent = score;
-    if (totalEl) totalEl.textContent = total;
-
-    if (isPass) {
-        if (titleEl) titleEl.textContent = "¡ENHORABUENA!";
-        if (subEl) subEl.textContent = "Has superado la prueba.";
-        if (iconEl) iconEl.textContent = "🏆";
-        if (feedbackBox) feedbackBox.classList.add('hidden');
-        AudioService.play('pass');
-    } else {
-        if (titleEl) titleEl.textContent = "NO APTO";
-        if (subEl) subEl.textContent = "Revisa los fallos y sigue practicando.";
-        if (iconEl) iconEl.textContent = "⚓";
-        AudioService.play('fail');
-
-        if (reasons?.length && reasonsList) {
-            feedbackBox?.classList.remove('hidden');
-            reasonsList.innerHTML = reasons.map(r => `<li>${r}</li>`).join('');
+        let cardClasses = 'p-4 rounded-lg border review-card ';
+        if (isCorrect) {
+            cardClasses += 'bg-emerald-50 border-emerald-200 review-correct';
+        } else if (isUnanswered) {
+            cardClasses += 'bg-slate-100 border-slate-200 review-failed review-unanswered';
         } else {
-            feedbackBox?.classList.add('hidden');
+            cardClasses += 'bg-red-50 border-red-200 review-failed';
         }
-    }
 
-    // 🧹 LIMPIAR ESTADO PERSISTIDO
-if (state.user?.data) {
-  clearUserState(state.user.data.id);
+        html += `<div class="${cardClasses}">`;
+        html += `<h4 class="font-bold text-slate-800 mb-3">${index + 1}. ${q.question_text || q.question}</h4>`;
+        
+        const letters = ['a', 'b', 'c', 'd'];
+        const options = Array.isArray(q.options) && q.options.length > 0 ? q.options : letters.map(l => q[`option_${l}`] || q[l]);
+        
+        html += '<div class="space-y-2 mb-4">';
+        options.forEach((optText, i) => {
+            if (!optText) return;
+            const letter = letters[i];
+            const isSelected = userAnswer === letter;
+            const isTheCorrect = letter === correctOpt;
+
+            let optClasses = 'p-3 rounded-md text-sm flex items-start gap-3 ';
+            if (isTheCorrect) {
+                optClasses += 'bg-emerald-100 text-emerald-800 font-medium';
+            } else if (isSelected) {
+                optClasses += 'bg-red-100 text-red-800';
+            } else {
+                optClasses += 'bg-white text-slate-700';
+            }
+            
+            html += `<div class="${optClasses}"><span class="font-bold uppercase">${letter})</span><span>${optText}</span></div>`;
+        });
+        html += '</div>';
+
+        if (q.explanation || q.rationale) {
+            if (state.user.isPremium || state.user.isTrialActive) {
+                html += `<div class="mt-4 p-3 bg-blue-50 border-l-4 border-blue-500 text-slate-700 text-sm rounded-r-lg"><p class="font-bold text-blue-900 mb-1">💡 Explicación:</p><div class="leading-relaxed">${q.explanation || q.rationale}</div></div>`;
+            } else {
+                html += `<div class="mt-4 p-3 bg-gray-100 text-gray-500 text-sm rounded flex items-center gap-2 cursor-pointer" data-action="showPremiumModal"><span>🔒 Desbloquear explicación</span><span class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">PRO</span></div>`;
+            }
+        }
+        html += `</div>`;
+    });
+
+    html += '</div>';
+    container.innerHTML = html;
 }
 
-    renderAllQuestions();
-    openResultsModal();
+export function filterResultsFailures(target) {
+    // La acción ahora recibe el input directamente desde bindActions
+    if (!target || target.id !== 'show-failures-only') return;
+
+    const showOnlyFailures = target.checked;
+    const allCards = document.querySelectorAll('#results-content .review-card');
+
+    allCards.forEach(card => {
+        const isCorrect = card.classList.contains('review-correct');
+        if (showOnlyFailures) {
+            if (isCorrect) card.classList.add('hidden');
+            else card.classList.remove('hidden');
+        } else {
+            card.classList.remove('hidden');
+        }
+    });
+
+    showToast(showOnlyFailures ? "Mostrando solo fallos" : "Mostrando todo", "info");
+}
+
+export async function correctExam() {
+  console.log('🧹 Correcting exam...');
+
+  try {
+      // 🛡️ COMPROBACIÓN DE SEGURIDAD
+      if (!state.exam.data || !state.exam.data.questions) {
+          showToast("No hay datos de examen para corregir.", "warning");
+          return;
+      }
+
+      // 1️⃣ Solo exámenes normales
+      if (state.exam.mode !== 'exam' || !state.exam.data?.questions) {
+          showToast("No hay ningún examen activo", "warning");
+          return;
+      }
+
+      // 2️⃣ Detener tiempo y marcar finalizado
+      stopTimer();
+      mutations.setExamFinished(true);
+
+      // 3️⃣ Calcular resultado
+      const { score, total, isPass, reasons, topicStats } = ExamEngine.calculateResults(
+          state.exam.data.questions,
+          state.exam.answers
+      );
+
+      // 4️⃣ Guardar resultado en BD (si aplica)
+      if (state.exam.data.db_id) {
+          await saveResultToDB(score, total, state.exam.data.db_id, state.exam.data.title);
+          // 🔄 Actualizar racha en segundo plano
+          if (state.user.data) await loadUserHistorySafe(state.user.data.id);
+      }
+      
+      // 💾 GUARDAR FALLOS (Para el diagnóstico inteligente)
+      if (state.user.data) {
+          await saveFailuresToDB(state.exam.data.questions, state.exam.answers, state.exam.data.db_id);
+      }
+
+      // 5️⃣ UI de resultados (NUEVO MODAL)
+      const titleEl = document.getElementById('result-title');
+      if (titleEl) titleEl.textContent = isPass ? "Resultados: ¡APTO!" : "Resultados: NO APTO";
+
+      // Renderizar gráfica y desglose
+      renderResultsRadarChart(topicStats);
+      renderDetailedResults();
+
+      // Botón "Repetir Fallos"
+      const retryBtn = document.getElementById('modal-retry-btn');
+      const hasFailures = score < total;
+      if (retryBtn) {
+          retryBtn.classList.toggle('hidden', !hasFailures);
+      }
+
+      if (isPass) {
+          AudioService.play('pass');
+          const confettiContainer = document.getElementById('confetti-container');
+          if (confettiContainer) {
+              confettiContainer.classList.remove('hidden');
+              confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, zIndex: 71 });
+              setTimeout(() => confettiContainer.classList.add('hidden'), 4000);
+          }
+      } else {
+          AudioService.play('fail');
+      }
+
+      // 🧹 LIMPIAR ESTADO PERSISTIDO
+      if (state.user?.data) {
+        clearUserState(state.user.data.id);
+      }
+
+      openResultsModal();
+  } catch (error) {
+      console.error("❌ Error fatal durante la corrección:", error);
+      showToast("Hubo un error al corregir el examen.", "error");
+  }
 }
 
 
@@ -1158,9 +1233,6 @@ export function startTimer() {
     if (!state.exam?.timer) return;
     if (state.exam.timer.interval) return; 
     
-    const btn = document.getElementById('timer-button');
-    if(btn) btn.innerHTML = "⏸️ Pausar";
-
     const interval = setInterval(() => {
         if (state.exam.timer.timeLeft > 0) {
             mutations.setTimerTimeLeft(state.exam.timer.timeLeft - 1);
@@ -1178,14 +1250,20 @@ export function stopTimer() {
     if (state.exam?.timer?.interval) {
         clearInterval(state.exam.timer.interval);
         mutations.setTimerInterval(null);
-        const btn = document.getElementById('timer-button');
-        if(btn) btn.innerHTML = "▶️ Reanudar";
     }
 }
 
 export function toggleTimer() {
-    if (state.exam?.timer?.interval) { stopTimer(); showToast("Examen pausado", "info"); } 
-    else { startTimer(); showToast("Examen reanudado", "success"); }
+    const btn = document.getElementById('timer-button');
+    if (state.exam?.timer?.interval) { 
+        stopTimer(); 
+        showToast("Examen pausado", "info"); 
+        if(btn) btn.innerHTML = "▶️ Reanudar";
+    } else { 
+        startTimer(); 
+        showToast("Examen reanudado", "success"); 
+        if(btn) btn.innerHTML = "⏸️ Pausar";
+    }
 }
 
 function updateProgress() {

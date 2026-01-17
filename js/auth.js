@@ -91,6 +91,24 @@ export async function handleAuth(event) {
     }
 }
 
+/**
+ * Inicia sesión con Google (OAuth)
+ */
+export async function signInWithGoogle() {
+    if (!supabase) return showToast("Error de conexión", "error");
+    
+    const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+            redirectTo: window.location.origin // Vuelve a la misma página tras el login
+        }
+    });
+
+    if (error) {
+        console.error("Google Auth Error:", error);
+        showToast("Error al conectar con Google", "error");
+    }
+}
 
 export async function resetPassword() {
   const email = state.user?.data?.email;
@@ -142,4 +160,3 @@ export async function handleLogout() {
     showToast("Error al cerrar sesión", "error");
   }
 }
-

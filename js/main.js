@@ -9,7 +9,7 @@ import { getSupabase } from './services/supabaseClient.js';
 import { AccessService } from './services/access.service.js';
 import { loadUserHistorySafe } from './services/userHistory.service.js';
 
-import { initHomeScreen } from './ui/home.ui.js';
+import { initHomeScreen, updateTrialBannerUI } from './ui/home.ui.js';
 import { startExam } from './exam.js';
 import { showToast } from './ui/toast.ui.js';
 import { bindGlobalActions } from './ui/bindActions.js';
@@ -17,6 +17,7 @@ import { updateHomeAuthUI } from './ui/home.ui.js';
 import { openAuthModal } from './ui/modals.ui.js';
 import { populateYearSelect } from './ui/home.ui.js';
 import { openWelcomeModal } from './ui/modals.ui.js';
+import { showHomeScreen } from './ui/navigation.ui.js';
 
 // ---------------------------------
 // SUPABASE
@@ -31,9 +32,28 @@ function hideLoader() {
   if (overlay) overlay.classList.add('hidden');
 }
 
-function showHome() {
-  document.getElementById('exam-selection')?.classList.remove('hidden');
-  document.getElementById('exam-container')?.classList.add('hidden');
+/**
+ * Comprueba si el usuario está en su periodo de prueba de 3 días.
+ * @param {object} user - El objeto de usuario de Supabase.
+ */
+function checkTrialStatus(user) {
+    if (!user || !user.created_at || state.user.isPremium) {
+        mutations.setTrialActive(false);
+        return;
+    }
+
+    const TRIAL_DURATION_MS = 24 * 60 * 60 * 1000; // 24 horas
+    const registrationDate = new Date(user.created_at).getTime();
+    const now = Date.now();
+    const trialEndDate = registrationDate + TRIAL_DURATION_MS;
+
+    if (now < trialEndDate) {
+        const timeLeftMs = trialEndDate - now;
+        const hoursLeft = Math.ceil(timeLeftMs / (1000 * 60 * 60));
+        mutations.setTrialActive(true, hoursLeft);
+    } else {
+        mutations.setTrialActive(false);
+    }
 }
 
 // ---------------------------------
@@ -81,25 +101,6 @@ async function fetchExamsFromSupabase() {
 }
 
 
-// ------------------------
-// NAVEGACIÓN PRINCIPAL
-// ------------------------
-export function showHomeScreen() {
-
-  mutations.setExamMode(null);
-  const examContainer = document.getElementById('exam-container');
-  const examSelection = document.getElementById('exam-selection');
-  const resultsModal = document.getElementById('results-modal');
-
-  // Cerrar modal de resultados si está abierto
-  if (resultsModal) resultsModal.classList.add('hidden');
-
-  // Mostrar HOME
-  examContainer?.classList.add('hidden');
-  examSelection?.classList.remove('hidden');
-}
-
-
 // ---------------------------------
 // ARRANQUE PRINCIPAL
 // ---------------------------------
@@ -134,6 +135,9 @@ async function initApp() {
 
       // Historial SOLO si hay usuario
       await loadUserHistorySafe(session.user.id);
+
+      checkTrialStatus(session.user);
+      updateTrialBannerUI();
     } else {
       mutations.setUser(null);
     }
@@ -154,10 +158,14 @@ async function initApp() {
       id: session.user.id,
       email: session.user.email,
     });
+    
+    checkTrialStatus(session.user);
+    updateTrialBannerUI();
   } else {
     // LOGOUT
     mutations.setUser(null);
     mutations.setUserPremium(false);
+    mutations.setTrialActive(false);
   }
 
   // 🔑 Actualiza SIEMPRE el header
@@ -201,7 +209,7 @@ async function initApp() {
   }
 
   hideLoader();
-  showHome();
+  showHomeScreen();
 
   // 🆕 BIENVENIDA AUTOMÁTICA
   if (!localStorage.getItem('welcome_seen_v1')) {

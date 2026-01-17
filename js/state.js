@@ -13,6 +13,7 @@ export const state = {
     data: null,          // { id, email, nick }
     isPremium: false,
     isTrialActive: false,
+    trialHoursLeft: 0,
     streak: { count: 0 }
   },
 

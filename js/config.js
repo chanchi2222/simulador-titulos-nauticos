@@ -14,7 +14,8 @@ export const LIMITS = {
     FREE: {
         EXAMS_DAILY: 2,
         TOPICS_DAILY: 5,
-        SIMULACROS_DAILY: 2
+        SIMULACROS_DAILY: 5,
+        SURVIVAL_DAILY: 2
     }
 };
 

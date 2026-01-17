@@ -107,6 +107,7 @@ export const QuestionService = {
           let query = supabase
             .from('questions')
             .select(selectStr)
+            .not('module', 'ilike', '%Carta%') // Excluir preguntas de carta para simulacros
             .range(page * pageSize, (page + 1) * pageSize - 1);
           
           if (region !== 'all') {
@@ -154,7 +155,8 @@ export const QuestionService = {
       // 1. Obtener total aproximado de preguntas
       const { count, error } = await supabase
         .from('questions')
-        .select('*', { count: 'exact', head: true });
+        .select('*', { count: 'exact', head: true })
+        .not('module', 'ilike', '%Carta%'); // Excluir preguntas de carta
       
       if (error || !count) {
           // Fallback de emergencia: traer las primeras 10 si falla el conteo
@@ -169,6 +171,7 @@ export const QuestionService = {
       const { data } = await supabase
         .from('questions')
         .select('*, exams(region)')
+        .not('module', 'ilike', '%Carta%') // Excluir preguntas de carta
         .range(randomOffset, randomOffset + limit - 1);
 
       if (data && data.length > 0) {

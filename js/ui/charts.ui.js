@@ -35,7 +35,7 @@ export function renderHistoryCharts() {
   const history = document.getElementById('history-content');
   const progress = document.getElementById('progress-content');
 
-  // 🔥 RESET DURO (CLAVE)
+  // 🔥 RESET DURO (CLAVE) para evitar duplicados al reabrir
   if (summary) summary.innerHTML = '';
   if (history) history.innerHTML = '';
   if (progress) progress.innerHTML = '';
@@ -45,7 +45,8 @@ export function renderHistoryCharts() {
   const failuresData = state.history.allHistoricalFailures || [];
 
   const totalExams = historyData.length;
-  const totalFailures = failuresData.length;
+  // Contamos fallos únicos para la tarjeta de resumen
+  const uniqueFailureIds = new Set(failuresData.map(f => f.question_id || f.q));
 
   // 1️⃣ RECONSTRUIR PESTAÑA RESUMEN (HTML + CANVASES)
   summary.innerHTML = `
@@ -58,7 +59,7 @@ export function renderHistoryCharts() {
       </div>
 
       <div class="bg-red-50 p-5 rounded-xl text-center">
-        <div class="text-3xl font-black text-red-600">${totalFailures}</div>
+        <div class="text-3xl font-black text-red-600">${uniqueFailureIds.size}</div>
         <div class="text-xs text-slate-600 uppercase tracking-wide">
           Fallos totales
         </div>
@@ -108,12 +109,19 @@ export function renderHistoryCharts() {
     </div>
   `;
 
+  // 4️⃣ RECONSTRUIR PESTAÑA FALLOS
+  const failuresContent = document.createElement('div');
+  failuresContent.id = 'failures-content';
+  failuresContent.className = 'hidden animate-fade-in space-y-3';
+  summary.parentElement.appendChild(failuresContent);
+
   // 4️⃣ LLAMAR A LOS RENDERIZADORES (Ahora sí existen los elementos)
   renderExamList();
   renderMasteryBars();
   renderFailureChart();
   renderRadarChart();
   renderProgressChart();
+  renderFailuresList();
 }
 
 
@@ -189,6 +197,8 @@ function renderMasteryBars() {
 
     // ✅ CORREGIDO: allHistoricalFailures
     const failures = state.history.allHistoricalFailures || [];
+    // Comprobamos si hay actividad real (exámenes hechos)
+    const hasActivity = (state.history.examHistoryCache || []).length > 0;
     
     // Lógica original de cálculo
     const uniqueFailuresByModule = {};
@@ -202,8 +212,13 @@ function renderMasteryBars() {
 
     // Procesar fallos reales
     failures.forEach(f => {
-        if (f.module && uniqueFailuresByModule[f.module]) {
-            uniqueFailuresByModule[f.module].add(f.q); // Usamos el texto de la pregunta como ID único
+        // 1. Normalizar nombre del tema (puede venir como topic, module o modulo)
+        const topic = f.topic || f.module || f.modulo;
+        // 2. Usar ID para unicidad (o texto como fallback)
+        const uniqueId = f.question_id || f.q || f.question_text;
+
+        if (topic && uniqueFailuresByModule[topic] && uniqueId) {
+            uniqueFailuresByModule[topic].add(uniqueId);
         }
     });
 
@@ -216,41 +231,114 @@ function renderMasteryBars() {
         
         // Calculamos "Dominio" como lo inverso a los fallos
         const totalCorrectUnique = Math.max(0, totalQ - totalFailed);
-        const masteryPercent = Math.round((totalCorrectUnique / totalQ) * 100);
         
-        let barColor = 'bg-slate-300';
+        let masteryPercent = 0;
+        let barColor = 'bg-slate-200';
         let statusText = 'Pendiente';
+        let percentClass = 'text-slate-400';
         
-        if (masteryPercent > 90) {
-            barColor = 'bg-green-500'; // Verde brillante
-            statusText = 'Maestría (100%) ✅';
-        } else if (masteryPercent >= 70) {
-            barColor = 'bg-blue-500'; // Azul standard
-            statusText = 'Aceptable';
-        } else if (masteryPercent > 40) {
-            barColor = 'bg-yellow-500'; // Amarillo aviso
-            statusText = 'Mejorable';
-        } else {
-            barColor = 'bg-red-500'; // Rojo peligro
-            statusText = 'Débil 🚩';
+        if (hasActivity) {
+            masteryPercent = Math.round((totalCorrectUnique / totalQ) * 100);
+            
+            if (totalFailed === 0) {
+                barColor = 'bg-blue-500';
+                statusText = 'Sin fallos 🛡️';
+                percentClass = 'text-blue-600';
+            } else if (masteryPercent > 90) {
+                barColor = 'bg-green-600';
+                statusText = 'Excelente ✅';
+                percentClass = 'text-green-600';
+            } else if (masteryPercent >= 70) {
+                barColor = 'bg-yellow-500';
+                statusText = 'Aceptable';
+                percentClass = 'text-yellow-600';
+            } else {
+                barColor = 'bg-orange-500';
+                statusText = 'Mejorable';
+                percentClass = 'text-orange-600';
+            }
+            
+            if (totalFailed > 15) {
+                barColor = 'bg-red-600';
+                statusText = 'Crítico 🆘';
+                percentClass = 'text-red-600';
+            }
         }
 
         const icon = ICONS[module] || '⚓'; 
 
         html += `
             <div class="space-y-1 mb-3">
-                <div class="flex justify-between items-center text-xs font-bold text-slate-600">
+                <div class="flex justify-between items-center text-sm font-semibold text-slate-700">
                     <span>${icon} ${module}</span>
-                    <span class="${masteryPercent > 80 ? 'text-green-600' : 'text-slate-500'}">${masteryPercent}%</span>
+                    <span class="${percentClass}">${masteryPercent}%</span>
                 </div>
-                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-                    <div class="h-full ${barColor} transition-all duration-1000 ease-out" style="width: ${masteryPercent}%;"></div>
+                <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden shadow-inner">
+                    <div class="h-full ${barColor} flex items-center justify-center text-[0.65rem] font-bold text-white transition-all duration-1000 ease-out whitespace-nowrap px-2" style="width: ${Math.max(masteryPercent, 5)}%;">
+                        ${masteryPercent > 25 ? statusText : ''}
+                    </div>
                 </div>
-                <p class="text-[10px] text-slate-400 text-right">Fallos únicos: ${totalFailed}</p>
+                <p class="text-[10px] text-slate-400 text-right italic">
+                    ${hasActivity ? `Fallos únicos: ${totalFailed} de ${totalQ}` : 'Sin actividad registrada'}
+                </p>
             </div>
         `;
     });
 
+    container.innerHTML = html;
+}
+
+function renderFailuresList() {
+    const container = document.getElementById('failures-content');
+    if (!container) return;
+
+    const failures = state.history.allHistoricalFailures || [];
+    if (failures.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-12 text-slate-400">
+                <p class="text-4xl mb-2">🎉</p>
+                <p>¡Felicidades! No tienes fallos registrados.</p>
+            </div>`;
+        return;
+    }
+
+    // Agrupar para mostrar preguntas únicas y contar repeticiones
+    const uniqueFailures = {};
+    failures.forEach(f => {
+        const id = f.question_id || f.q;
+        if (!id) return; // Ignorar fallos sin ID
+
+        if (!uniqueFailures[id]) {
+            uniqueFailures[id] = {
+                ...f,
+                count: 0
+            };
+        }
+        uniqueFailures[id].count++;
+    });
+
+    let html = '<div class="space-y-3">';
+    Object.values(uniqueFailures).forEach(f => {
+        const questionText = f.question_text || f.q || 'Pregunta no disponible';
+        const topic = f.topic || f.module || 'General';
+        const questionId = f.question_id || f.q;
+
+        html += `
+            <div class="bg-white p-4 rounded-lg border border-slate-200 flex items-center justify-between gap-4 animate-fade-in">
+                <div>
+                    <p class="text-sm font-medium text-slate-800">${questionText}</p>
+                    <div class="flex items-center gap-4 mt-2">
+                        <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">${topic}</span>
+                        <span class="text-xs font-bold text-red-600">Fallada ${f.count} ${f.count > 1 ? 'veces' : 'vez'}</span>
+                    </div>
+                </div>
+                <button data-action="markFailureLearned" data-qid="${questionId}" class="p-2 rounded-full bg-emerald-100 text-emerald-600 hover:bg-emerald-200 transition shrink-0" title="Marcar como aprendida">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+            </div>
+        `;
+    });
+    html += '</div>';
     container.innerHTML = html;
 }
 
@@ -265,7 +353,8 @@ function renderFailureChart() {
     const counts = {};
     // ✅ CORREGIDO: allHistoricalFailures
     (state.history.allHistoricalFailures || []).forEach(f => {
-        counts[f.module] = (counts[f.module] || 0) + 1;
+        const topic = f.topic || f.module || f.modulo || 'General';
+        counts[topic] = (counts[topic] || 0) + 1;
     });
 
     // Ordenar para mostrar los peores primero
@@ -330,41 +419,117 @@ function renderProgressChart() {
     // ✅ CORREGIDO: examHistoryCache
     const history = (state.history.examHistoryCache || []).slice(0, 10).reverse();
     
+    // Colores dinámicos según aprobado/suspenso
+    const pointColors = history.map(h => {
+        const score = h.score !== undefined ? h.score : h.general_correct;
+        // Criterio PER: 32 aciertos o flag is_apto
+        const isPass = h.is_apto !== undefined ? h.is_apto : (score >= 32);
+        return isPass ? '#16a34a' : '#dc2626'; // Green-600 vs Red-600
+    });
+
     progressChartInstance = new Chart(ctx, {
         type: 'line',
         data: {
             labels: history.map((_, i) => `Examen ${i + 1}`),
             datasets: [{
-                label: 'Nota',
+                label: 'Nota (sobre 10)',
                 data: history.map(h => {
                     const score = h.score !== undefined ? h.score : h.general_correct;
                     const total = h.total_questions !== undefined ? h.total_questions : h.general_total;
                     return total > 0 ? (score / total) * 10 : 0;
                 }),
                 borderColor: 'rgb(99, 102, 241)',
-                tension: 0.4,
+                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                // Estilos de puntos
+                pointBackgroundColor: pointColors,
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 2,
+                pointRadius: 6,
+                pointHoverRadius: 8,
+                tension: 0.3,
                 fill: true,
-                backgroundColor: 'rgba(99, 102, 241, 0.1)'
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            scales: { y: { beginAtZero: true, max: 10 } }
+            scales: { 
+                y: { 
+                    beginAtZero: true, 
+                    max: 10,
+                    grid: { color: '#f1f5f9' }
+                },
+                x: { grid: { display: false } }
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: (context) => `Nota: ${context.raw.toFixed(1)}`
+                    }
+                }
+            }
+        }
+    });
+}
+
+export function renderResultsRadarChart(topicStats) {
+    const ctx = document.getElementById('results-radar-chart')?.getContext('2d');
+    if (!ctx) return;
+
+    // Destruir instancia previa si existe para evitar conflictos
+    if (window.resultsRadarChartInstance) {
+        window.resultsRadarChartInstance.destroy();
+    }
+
+    const labels = Object.keys(topicStats).filter(k => topicStats[k].total > 0);
+    const data = labels.map(m => topicStats[m].total > 0 ? (topicStats[m].correct / topicStats[m].total) * 100 : 0);
+
+    window.resultsRadarChartInstance = new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: '% Aciertos',
+                data: data,
+                fill: true,
+                backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                borderColor: 'rgb(59, 130, 246)',
+                pointBackgroundColor: 'rgb(59, 130, 246)',
+                pointBorderColor: '#fff',
+                pointHoverBackgroundColor: '#fff',
+                pointHoverBorderColor: 'rgb(59, 130, 246)'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                r: {
+                    angleLines: { display: false },
+                    suggestedMin: 0,
+                    suggestedMax: 100,
+                    pointLabels: { font: { size: 10, weight: 'bold' } }
+                }
+            },
+            plugins: { legend: { display: false } }
         }
     });
 }
 
 // --- UTILIDAD PESTAÑAS ---
 export function switchTab(tab) {
-  ['summary','history','progress'].forEach(t => {
-    document.getElementById(`tab-${t}`)?.classList.remove('active');
+  ['summary','history','progress', 'failures'].forEach(t => {
+    const tabEl = document.getElementById(`tab-${t}`);
+    if (!tabEl) return;
+    tabEl.classList.remove('active', 'border-blue-600', 'text-blue-600');
+    tabEl.classList.add('border-transparent', 'text-slate-500');
     document.getElementById(`${t}-content`)?.classList.add('hidden');
   });
 
   document.getElementById(`tab-${tab}`)?.classList.add('active');
   document.getElementById(`${tab}-content`)?.classList.remove('hidden');
-
+  
   // 🔄 Forzar ajuste de gráficos ocultos (Chart.js fix)
   if (tab === 'progress' && progressChartInstance) {
     setTimeout(() => progressChartInstance.resize(), 50);

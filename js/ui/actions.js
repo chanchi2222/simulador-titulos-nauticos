@@ -6,9 +6,11 @@
 import {
   startRandomTest,
   startNationalMixExam,
+  startSmartRepetition,
   startSavedQuestionsExam,
   startTopicPracticeExam,
   startSurvivalMode,
+  startLastWeekMode,
   correctExam,
   toggleStudyMode,
   toggleTimer,
@@ -33,9 +35,10 @@ import {
   openLegalModal,
   closeImageModal,
   showCheatsheet,
+  closePredictionModal
 } from './modals.ui.js';
 import { showHomeScreen } from './navigation.ui.js';
-import { loadMoreExams } from './home.ui.js';
+import { loadMoreExams, handleApprovalPrediction } from './home.ui.js';
 import { exitExam } from './navigation.ui.js';
 
 /**
@@ -65,7 +68,9 @@ export const actionsMap = {
   startNationalMixExam,
   startSavedQuestionsExam,
   startTopicPracticeExam,
+  startSmartRepetition,
   startSurvivalMode,
+  startLastWeekMode,
 
   // EXAMEN ACTIVO
   correctExam,
@@ -77,6 +82,7 @@ export const actionsMap = {
 
   // HOME
   loadMoreExams,
+  handleApprovalPrediction,
 
   // OTROS
   openGraduateModal,
@@ -85,4 +91,5 @@ export const actionsMap = {
   openLegalModal: (el) => openLegalModal(el.dataset.tab),
   closeImageModal,
   showCheatsheet,
+  closePredictionModal
 };

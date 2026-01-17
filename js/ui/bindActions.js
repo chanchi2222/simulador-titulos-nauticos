@@ -4,7 +4,7 @@
  * (click + submit)
  */
 
-import { handleAuth, handleLogout } from '../auth.js';
+import { handleAuth, handleLogout, signInWithGoogle } from '../auth.js';
 import { showToast } from './toast.ui.js';
 
 import {
@@ -17,18 +17,20 @@ import {
   openSettings,
   closeSettings,
   updateProfile,
+  clearHistory,
   resetWelcomeModal
 } from './settings.ui.js';
 
-import { switchTab } from './charts.ui.js';
+import { switchTab, renderHistoryCharts } from './charts.ui.js';
 import { openGraduateModal, closeGraduateModal } from './modals.ui.js';
 import { startFailurePracticeExam } from '../exam.js';
-//import { showCheatsheet } from './cheatsheet.ui.js';
-import { showHomeScreen } from '../main.js';
+import { showHomeScreen, exitExam } from './navigation.ui.js';
 
 import { resetPassword } from '../auth.js';
-import { loadMoreExams } from './home.ui.js';
+import { loadMoreExams, handleApprovalPrediction } from './home.ui.js';
 import { switchRankingTab } from './ranking.ui.js';
+import { goProFromLock, closeLockedModal } from './proModal.ui.js';
+import { markFailureAsLearned } from '../services/userHistory.service.js';
 
 // UI / modales
 import {
@@ -51,7 +53,8 @@ import {
   showCheatsheet,
   closeCheatsheet,
   openWelcomeModal,
-  closeWelcomeModal
+  closeWelcomeModal,
+  closePredictionModal
 } from './modals.ui.js';
 
 // Home
@@ -74,6 +77,9 @@ import {
   openOfficialPdf,
   scrollToNextQuestion,
   jumpToQuestion,
+  startSmartRepetition,
+  startLastWeekMode,
+  filterResultCards
 } from '../exam.js';
 
 // Estado
@@ -82,20 +88,6 @@ import { mutations } from '../state/mutations.js';
 /**
  * Acción: salir de examen y volver al menú
  */
-function exitExam() {
-  // Cerrar modales de resultados si están abiertos
-  closeResults();
-
-  // Resetear estado de examen
-  mutations.resetExamState();
-  mutations.resetSurvival();
-  mutations.setExamMode(null);
-
-  // Volver al home
-  initHomeScreen();
-  showHomeScreen(); // 👈 Aseguramos que se muestre el div del Home
-}
-
 function shareApp() {
   if (navigator.share) {
     navigator.share({
@@ -130,6 +122,7 @@ export function bindGlobalActions() {
     const actions = {
       // AUTH
       handleLogout,
+      signInWithGoogle,
       openAuthModal: () => openAuthModal(target.dataset.mode),
       closeAuthModal,
       toggleAuthMode,
@@ -146,6 +139,8 @@ export function bindGlobalActions() {
       closePremiumModal,
       switchTab: (target) => switchTab(target.dataset.tab),
   openGraduateModal,
+  goProFromLock,
+  closeLockedModal,
   closeGraduateModal,
       openRanking,
       closeRanking,
@@ -169,21 +164,27 @@ export function bindGlobalActions() {
       startSavedQuestionsExam,
       clearVipReview,
       startSurvivalMode,
-      correctExam,
+      startSmartRepetition,
+      startLastWeekMode,
       exitExam,
        startFailurePracticeExam,
        loadMoreExams,
+       handleApprovalPrediction,
+       closePredictionModal,
        openOfficialPdf,
        scrollToNextQuestion,
+       filterResultCards,
        jumpToQuestion: (target) => jumpToQuestion(target.dataset.index),
 
       // UTILIDADES
+      correctExam,
       toggleStudyMode,
       toggleNav,
       toggleTimer,
       openSettings,
        closeSettings,
         updateProfile,
+        clearHistory,
         resetWelcomeModal,
         resetPassword,
         handleLogout,
@@ -196,10 +197,10 @@ export function bindGlobalActions() {
 
       // HOME
       initHomeScreen,
+      markFailureLearned: (target) => markFailureAsLearned(target.dataset.qid),
 
 // HOME / UI
-  showHomeScreen,
-  //showCheatsheet,
+  showHomeScreen
 
     };
 
@@ -208,7 +209,8 @@ export function bindGlobalActions() {
       return;
     }
 
-    actions[action](target);
+    // Pasamos el target a la acción para que pueda usarlo (ej: checkbox)
+    actions[action](target, e);
   });
 
   /* -------------------------------------------------
@@ -233,4 +235,7 @@ export function bindGlobalActions() {
 
     actions[action](e);
   });
+
+  // Escuchar evento para actualizar el modal de historial
+  document.addEventListener('history-updated', renderHistoryCharts);
 }
