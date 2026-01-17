@@ -179,6 +179,24 @@ function updateGraduateCount() {
 }
 
 // =======================================================
+// UI RACHA (STREAK)
+// =======================================================
+export function updateStreakUI() {
+  const el = document.getElementById('streak-status');
+  const countEl = document.getElementById('streak-count-display');
+  
+  if (!el || !countEl) return;
+  const count = state.user.streak?.count || 0;
+
+  if (count > 0) {
+    el.classList.remove('hidden');
+    countEl.textContent = count;
+  } else {
+    el.classList.add('hidden');
+  }
+}
+
+// =======================================================
 // INICIALIZAR HOME
 // =======================================================
 export function initHomeScreen() {
@@ -188,6 +206,7 @@ export function initHomeScreen() {
   updateVipCounter();
   updateDiagnosticUI();
   updateGraduateCount();
+  updateStreakUI(); // 👈 Actualizar racha
 
   // 4️⃣ ONBOARDING INTELIGENTE
   // Si no hay historial, mostramos los pasos iniciales

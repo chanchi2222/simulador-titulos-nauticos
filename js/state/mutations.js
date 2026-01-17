@@ -47,6 +47,11 @@ export const mutations = {
     state.usage = usage;
   },
 
+  setStreak(count) {
+    if (!state.user.streak) state.user.streak = {};
+    state.user.streak.count = count;
+  },
+
   /* =========================
    * MODO / CONTROL GENERAL
    * ========================= */

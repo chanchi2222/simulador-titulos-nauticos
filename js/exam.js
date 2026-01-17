@@ -18,6 +18,7 @@ import { AccessService } from './services/access.service.js';
 import { renderSurvivalSummary } from './ui/survival.ui.js';
 import { updateVipCounter } from './ui/home.ui.js';
 import { DiagnosticService } from './services/diagnostic.service.js';
+import { loadUserHistorySafe } from './services/userHistory.service.js';
 
 // --- LÓGICA PRINCIPAL ---
 
@@ -981,6 +982,8 @@ export async function correctExam() {
     // 4️⃣ Guardar resultado en BD (si aplica)
     if (state.exam.data.db_id) {
         await saveResultToDB(score, total, state.exam.data.db_id, state.exam.data.title);
+        // 🔄 Actualizar racha en segundo plano
+        if (state.user.data) loadUserHistorySafe(state.user.data.id);
     }
     
     // 💾 GUARDAR FALLOS (Para el diagnóstico inteligente)
