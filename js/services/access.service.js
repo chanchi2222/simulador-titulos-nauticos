@@ -6,9 +6,8 @@ import { state } from '../state.js';
 import { mutations } from '../state/mutations.js';
 import { showToast } from '../ui/toast.ui.js';
 import { showPremiumModal } from '../ui/modals.ui.js';
+import { LIMITS } from '../config.js';
 
-const DAILY_EXAM_LIMIT = 2;
-const DAILY_TOPIC_LIMIT = 5;
 
 export const AccessService = {
 
@@ -19,7 +18,7 @@ export const AccessService = {
 
         if (saved.lastDate !== today) {
             // Nuevo día: Reset
-            const freshUsage = { examsCount: 0, topicsCount: 0, lastDate: today };
+            const freshUsage = { examsCount: 0, topicsCount: 0, simulacrosCount: 0, lastDate: today };
             mutations.setUsage(freshUsage);
             this.saveDailyUsage();
         } else {
@@ -45,9 +44,11 @@ export const AccessService = {
             container.classList.remove('hidden');
             const examCount = document.getElementById('daily-count');
             const topicCount = document.getElementById('topic-count');
+            const simCount = document.getElementById('sim-count');
             
             if(examCount) examCount.textContent = state.usage.examsCount;
             if(topicCount) topicCount.textContent = state.usage.topicsCount;
+            if(simCount) simCount.textContent = state.usage.simulacrosCount;
         }
     },
 
@@ -58,8 +59,9 @@ export const AccessService = {
         this.loadDailyUsage(); // Aseguramos datos frescos
 
         const limits = {
-            exam: { count: state.usage.examsCount, limit: DAILY_EXAM_LIMIT, name: 'exámenes' },
-            topic: { count: state.usage.topicsCount, limit: DAILY_TOPIC_LIMIT, name: 'temas' }
+            exam: { count: state.usage.examsCount, limit: LIMITS.FREE.EXAMS_DAILY, name: 'exámenes' },
+            topic: { count: state.usage.topicsCount, limit: LIMITS.FREE.TOPICS_DAILY, name: 'temas' },
+            simulacro: { count: state.usage.simulacrosCount, limit: LIMITS.FREE.SIMULACROS_DAILY, name: 'simulacros' }
         };
 
         if (limits[type]) {
@@ -87,6 +89,7 @@ export const AccessService = {
         
         if (type === 'exam') newUsage.examsCount++;
         if (type === 'topic') newUsage.topicsCount++;
+        if (type === 'simulacro') newUsage.simulacrosCount++;
         
         mutations.setUsage(newUsage);
         this.saveDailyUsage();

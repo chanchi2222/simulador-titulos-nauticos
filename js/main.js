@@ -16,6 +16,7 @@ import { bindGlobalActions } from './ui/bindActions.js';
 import { updateHomeAuthUI } from './ui/home.ui.js';
 import { openAuthModal } from './ui/modals.ui.js';
 import { populateYearSelect } from './ui/home.ui.js';
+import { openWelcomeModal } from './ui/modals.ui.js';
 
 // ---------------------------------
 // SUPABASE
@@ -190,8 +191,23 @@ async function initApp() {
   // Acciones globales (data-action)
   bindGlobalActions();
 
+  // 🔄 Scroll Listener para botón "Volver arriba"
+  const backToTop = document.getElementById('back-to-top');
+  if (backToTop) {
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 300) backToTop.classList.add('show');
+      else backToTop.classList.remove('show');
+    });
+  }
+
   hideLoader();
   showHome();
+
+  // 🆕 BIENVENIDA AUTOMÁTICA
+  if (!localStorage.getItem('welcome_seen_v1')) {
+      openWelcomeModal();
+      localStorage.setItem('welcome_seen_v1', 'true');
+  }
 }
 
 // ---------------------------------

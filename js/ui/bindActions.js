@@ -16,11 +16,12 @@ import {
 import {
   openSettings,
   closeSettings,
-  updateProfile
+  updateProfile,
+  resetWelcomeModal
 } from './settings.ui.js';
 
 import { switchTab } from './charts.ui.js';
-import { openGraduateModal } from './modals.ui.js';
+import { openGraduateModal, closeGraduateModal } from './modals.ui.js';
 import { startFailurePracticeExam } from '../exam.js';
 //import { showCheatsheet } from './cheatsheet.ui.js';
 import { showHomeScreen } from '../main.js';
@@ -42,6 +43,15 @@ import {
   closePremiumModal,
   openRanking,
   closeRanking,
+  openReportModal,
+  closeReportModal,
+  sendReport,
+  openLegalModal,
+  closeLegalModal,
+  showCheatsheet,
+  closeCheatsheet,
+  openWelcomeModal,
+  closeWelcomeModal
 } from './modals.ui.js';
 
 // Home
@@ -61,6 +71,9 @@ import {
   toggleTimer,
   restoreExamSession,
   discardExamSession,
+  openOfficialPdf,
+  scrollToNextQuestion,
+  jumpToQuestion,
 } from '../exam.js';
 
 // Estado
@@ -133,9 +146,21 @@ export function bindGlobalActions() {
       closePremiumModal,
       switchTab: (target) => switchTab(target.dataset.tab),
   openGraduateModal,
+  closeGraduateModal,
       openRanking,
       closeRanking,
       switchRankingTab: (target) => switchRankingTab(target),
+      
+      // REPORTES Y LEGAL
+      openReportModal: (target) => openReportModal(target.dataset.index),
+      closeReportModal,
+      sendReport,
+      openLegalModal: (target) => openLegalModal(target.dataset.tab),
+      closeLegalModal,
+      showCheatsheet,
+      closeCheatsheet,
+      openWelcomeModal,
+      closeWelcomeModal,
 
       // EXÁMENES
       startRandomTest,
@@ -148,6 +173,9 @@ export function bindGlobalActions() {
       exitExam,
        startFailurePracticeExam,
        loadMoreExams,
+       openOfficialPdf,
+       scrollToNextQuestion,
+       jumpToQuestion: (target) => jumpToQuestion(target.dataset.index),
 
       // UTILIDADES
       toggleStudyMode,
@@ -156,6 +184,7 @@ export function bindGlobalActions() {
       openSettings,
        closeSettings,
         updateProfile,
+        resetWelcomeModal,
         resetPassword,
         handleLogout,
         shareApp,

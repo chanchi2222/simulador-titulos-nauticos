@@ -22,6 +22,7 @@ export const state = {
   usage: {
     examsCount: 0,
     topicsCount: 0,
+    simulacrosCount: 0,
     lastDate: null
   },
 

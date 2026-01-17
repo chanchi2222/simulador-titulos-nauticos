@@ -8,6 +8,8 @@ import { mutations } from '../state/mutations.js';
 import { showToast } from './toast.ui.js';
 import { AccessService } from '../services/access.service.js';
 import { DiagnosticService } from '../services/diagnostic.service.js';
+import { PER_TOPICS } from '../config.js';
+import { getSupabase } from '../services/supabaseClient.js';
 
 
 let examsPerPage = 6;
@@ -19,23 +21,6 @@ let currentExamLimit = examsPerPage;
 state.ui = state.ui || {};
 state.ui.selectedYear = 'all';
 state.ui.selectedRegion = 'all';
-
-// =======================================================
-// TEMAS PER (DEBEN IR ARRIBA DEL ARCHIVO)
-// =======================================================
-const PER_TOPICS = [
-  "Nomenclatura náutica",
-  "Elementos de amarre y fondeo",
-  "Seguridad",
-  "Legislación",
-  "Balizamiento",
-  "Reglamento (RIPA)",
-  "Maniobra",
-  "Emergencias en el mar",
-  "Meteorología",
-  "Teoría de la navegación",
-  "Carta de navegación"
-];
 
 // =======================================================
 // COLORES POR COMUNIDAD
@@ -167,6 +152,33 @@ function updateDiagnosticUI() {
 }
 
 // =======================================================
+// CONTADOR GRADUADOS (PATRONES TITULADOS)
+// =======================================================
+function updateGraduateCount() {
+  const el = document.getElementById('graduates-count');
+  const modalEl = document.getElementById('graduate-modal-count');
+  
+  // Base histórica para motivar (simula comunidad)
+  let total = 1240; 
+
+  const supabase = getSupabase();
+  if (supabase) {
+      supabase.from('exam_results')
+        .select('*', { count: 'exact', head: true })
+        .gte('score', 32) // Aprobados reales
+        .then(({ count }) => {
+            if (count) total += count;
+            if (el) el.textContent = total;
+            if (modalEl) modalEl.textContent = total;
+        });
+  }
+  
+  // Valor inicial
+  if (el) el.textContent = total;
+  if (modalEl) modalEl.textContent = total;
+}
+
+// =======================================================
 // INICIALIZAR HOME
 // =======================================================
 export function initHomeScreen() {
@@ -175,6 +187,16 @@ export function initHomeScreen() {
   populateTopicSelects();
   updateVipCounter();
   updateDiagnosticUI();
+  updateGraduateCount();
+
+  // 4️⃣ ONBOARDING INTELIGENTE
+  // Si no hay historial, mostramos los pasos iniciales
+  const history = state.history.examHistoryCache || [];
+  if (history.length === 0) {
+      document.getElementById('onboarding-steps')?.classList.remove('hidden');
+  } else {
+      document.getElementById('onboarding-steps')?.classList.add('hidden');
+  }
 
   // 2️⃣ Habilitar / deshabilitar botón de práctica por tema
   const topicSelect = document.getElementById('topic-practice-select');

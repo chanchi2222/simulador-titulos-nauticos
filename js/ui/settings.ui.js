@@ -2,6 +2,7 @@ import { state } from '../state.js';
 import { mutations } from '../state/mutations.js';
 import { getSupabase } from '../services/supabaseClient.js';
 import { showToast } from './toast.ui.js';
+import { openWelcomeModal } from './modals.ui.js';
 
 const supabase = getSupabase();
 
@@ -96,4 +97,11 @@ export async function updateProfile() {
 
   showToast('Perfil actualizado', 'success');
   openSettings(); // Recargar para ver cambios en avatar
+}
+
+export function resetWelcomeModal() {
+    localStorage.removeItem('welcome_seen_v1');
+    closeSettings();
+    openWelcomeModal();
+    localStorage.setItem('welcome_seen_v1', 'true');
 }

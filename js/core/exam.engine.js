@@ -4,20 +4,9 @@
  * Ahora incluye validación de temas eliminatorios (RIPA y Balizamiento).
  */
 
-// Estructura oficial del PER y reglas de aprobado
-export const PER_STRUCTURE = [
-    { name: "Nomenclatura náutica", start: 1, end: 4 },
-    { name: "Elementos de amarre y fondeo", start: 5, end: 6 },
-    { name: "Seguridad", start: 7, end: 10 },
-    { name: "Legislación", start: 11, end: 12 },
-    { name: "Balizamiento", start: 13, end: 17, min: 3, isKiller: true }, // Eliminatorio
-    { name: "Reglamento (RIPA)", start: 18, end: 27, min: 5, isKiller: true }, // Eliminatorio
-    { name: "Maniobra", start: 28, end: 29 },
-    { name: "Emergencias en el mar", start: 30, end: 32 },
-    { name: "Meteorología", start: 33, end: 36 },
-    { name: "Teoría de la navegación", start: 37, end: 41 },
-    { name: "Carta de navegación", start: 42, end: 45 } // (Suele ser el final estándar)
-];
+import { PER_STRUCTURE } from '../config.js';
+
+export { PER_STRUCTURE };
 
 export function extractFailures(questions = [], userAnswers = {}) {
     const failures = [];

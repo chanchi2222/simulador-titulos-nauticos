@@ -7,6 +7,8 @@ import { mutations } from '../state/mutations.js';
 import { updateAuthModalUI } from '../auth.js';
 import { renderHistoryCharts, switchTab } from './charts.ui.js';
 import { renderRanking } from './ranking.ui.js';
+import { ReportService } from '../services/report.service.js';
+import { showToast } from './toast.ui.js';
 
 // --- AUTH ---
 export function openAuthModal(mode = 'login') {
@@ -61,8 +63,46 @@ export function showPremiumModal() { openModal('premium-modal'); }
 export function closePremiumModal() { closeModal('premium-modal'); }
 
 // --- REPORTES ---
-export function openReportModal() { openModal('report-modal'); }
+let currentReportingQuestion = null;
+
+export function openReportModal(index) { 
+    if (index === undefined || index === null) return;
+    
+    // Buscamos la pregunta en el estado actual
+    const question = state.exam.data?.questions?.[index];
+    if (!question) return;
+
+    currentReportingQuestion = question;
+    
+    const previewEl = document.getElementById('report-question-preview');
+    if (previewEl) previewEl.textContent = (question.question_text || question.question || '').substring(0, 60) + '...';
+    
+    openModal('report-modal'); 
+}
+
 export function closeReportModal() { closeModal('report-modal'); }
+
+export async function sendReport() {
+    const type = document.getElementById('report-type')?.value;
+    const comment = document.getElementById('report-comment')?.value;
+
+    if (!comment) return showToast("Por favor, describe el error", "warning");
+
+    const { error } = await ReportService.sendReport({
+        question_id: currentReportingQuestion?.id,
+        question_text: currentReportingQuestion?.question_text || currentReportingQuestion?.question,
+        issue_type: type,
+        comment: comment
+    });
+
+    if (error) {
+        showToast("Error enviando reporte: " + error.message, "error");
+    } else {
+        showToast("✅ Reporte enviado. ¡Gracias!", "success");
+        closeReportModal();
+        document.getElementById('report-comment').value = ''; // Limpiar
+    }
+}
 
 // --- HISTORIAL ---
 export function openHistory() {
@@ -126,8 +166,17 @@ export function openLegalModal(tab) {
     openModal('legal-modal');
     const title = document.getElementById('legal-title');
     const content = document.getElementById('legal-content');
-    if(title) title.textContent = tab.charAt(0).toUpperCase() + tab.slice(1);
-    if(content) content.innerHTML = `<p class="p-4">Información legal sobre: <strong>${tab}</strong>.</p>`;
+    
+    if (tab === 'privacidad') {
+        if(title) title.textContent = "Política de Privacidad";
+        if(content) content.innerHTML = `<p class="text-sm text-slate-600"><strong>1. Responsable:</strong> Simulador PER Pro.<br><strong>2. Datos:</strong> Recopilamos tu email y progreso para sincronizar tus dispositivos.<br><strong>3. Derechos:</strong> Puedes solicitar el borrado de tus datos en cualquier momento.</p>`;
+    } else if (tab === 'terminos') {
+        if(title) title.textContent = "Términos de Uso";
+        if(content) content.innerHTML = `<p class="text-sm text-slate-600">Esta aplicación es una herramienta educativa de apoyo. No garantizamos el aprobado oficial ni sustituimos a una escuela náutica certificada.</p>`;
+    } else {
+        if(title) title.textContent = "Soporte";
+        if(content) content.innerHTML = `<p class="text-sm text-slate-600">Para cualquier duda o incidencia, contáctanos en:<br><strong class="text-blue-600">soporte@simuladorper.pro</strong></p>`;
+    }
 }
 export function closeLegalModal() { closeModal('legal-modal'); }
 

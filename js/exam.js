@@ -8,7 +8,7 @@ import { showToast } from './ui/toast.ui.js';
 import { openResultsModal } from './ui/modals.ui.js';
 import { QuestionService } from './services/questions.service.js';
 import { AudioService } from './services/audio.service.js';
-import { ExamEngine, extractFailures } from './core/exam.engine.js';
+import { ExamEngine, extractFailures, PER_STRUCTURE } from './core/exam.engine.js';
 import { SurvivalEngine } from './core/survival.engine.js';
 import { renderSurvivalQuestion } from './ui/survival.ui.js';
 import { updateRestoreBanner } from './ui/home.ui.js';
@@ -22,6 +22,8 @@ import { DiagnosticService } from './services/diagnostic.service.js';
 // --- LÓGICA PRINCIPAL ---
 
 export async function startExam(examKey) {
+  // 🔒 VERIFICAR LÍMITE DIARIO
+  if (!AccessService.canPerformAction('exam')) return;
 
   const examData = state.exams.allExams?.[examKey];
   if (!examData) {
@@ -29,28 +31,37 @@ export async function startExam(examKey) {
     return;
   }
 
-  // 1️⃣ Modo examen
-  mutations.setExamMode('exam');
+  try {
+    // 1️⃣ Modo examen
+    mutations.setExamMode('exam');
 
-  // 2️⃣ Reset limpio
-  mutations.resetSurvival();
-  mutations.resetExamState();
+    // 2️⃣ Reset limpio
+    mutations.resetSurvival();
+    mutations.resetExamState();
 
-  // 3️⃣ Cargar preguntas si hace falta
-  let questions = examData.questions;
-  if (!questions || questions.length === 0) {
-    questions = await QuestionService.getByExamId(examData.db_id);
-    if (!questions?.length) {
-      showToast("No se pudieron cargar preguntas", "error");
-      return;
+    // 3️⃣ Cargar preguntas si hace falta
+    let questions = examData.questions;
+    if (!questions || questions.length === 0) {
+      questions = await QuestionService.getByExamId(examData.db_id);
+      if (!questions?.length) {
+        showToast("No se pudieron cargar preguntas", "error");
+        return;
+      }
     }
+
+    // 4️⃣ Guardar examen completo
+    mutations.setExamData({ ...examData, questions });
+
+    // 5️⃣ Render
+    renderExam();
+
+    // 📊 INCREMENTAR USO (Solo si carga con éxito)
+    AccessService.incrementActionUsage('exam');
+
+  } catch (e) {
+    console.error("Error iniciando examen:", e);
+    showToast("Error al cargar el examen", "error");
   }
-
-  // 4️⃣ Guardar examen completo
-  mutations.setExamData({ ...examData, questions });
-
-  // 5️⃣ Render
-  renderExam();
 }
 
 function renderExam() {
@@ -63,6 +74,23 @@ function renderExam() {
       const subtitleEl = document.getElementById('main-exam-subtitle');
       if (titleEl) titleEl.textContent = state.exam.data.title;
       if (subtitleEl) subtitleEl.textContent = `${state.exam.data.region} · ${state.exam.data.year}`;
+  }
+
+  // 📄 GESTIÓN PDF OFICIAL
+  const pdfContainer = document.getElementById('official-source-container');
+  if (pdfContainer && state.exam.data) {
+      if (state.exam.data.pdfUrl) {
+          pdfContainer.classList.remove('hidden');
+      } else {
+          pdfContainer.classList.add('hidden');
+      }
+  }
+
+  // 🛠️ FIX: Selector de temas
+  const topicSelect = document.getElementById('topic-select');
+  if (topicSelect) {
+      topicSelect.value = 'all';
+      topicSelect.onchange = (e) => filterModules(e.target.value);
   }
 
   renderAllQuestions();
@@ -110,14 +138,27 @@ async function launchExamEngine(examData) {
     const subtitleEl = document.getElementById('main-exam-subtitle');
     if (titleEl) titleEl.textContent = examData.title;
     if (subtitleEl) subtitleEl.textContent = examData.region || 'Modo Práctica';
+
+    // 📄 GESTIÓN PDF OFICIAL
+    const pdfContainer = document.getElementById('official-source-container');
+    if (pdfContainer) {
+        if (examData.pdfUrl) {
+            pdfContainer.classList.remove('hidden');
+        } else {
+            pdfContainer.classList.add('hidden');
+        }
+    }
     
     const topicSelect = document.getElementById('topic-select');
-    if (topicSelect) topicSelect.value = 'all';
+    if (topicSelect) {
+        topicSelect.value = 'all';
+        topicSelect.onchange = (e) => filterModules(e.target.value);
+    }
     
     const studyBtn = document.getElementById('study-mode-button');
     if (studyBtn) {
         studyBtn.textContent = "Estudio: OFF";
-        studyBtn.className = "top-btn bg-indigo-100 text-indigo-800 hover:bg-indigo-200 py-1.5 text-xs";
+        studyBtn.className = "px-3 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 rounded hover:bg-slate-50 transition";
     }
 
     updateTimerDisplay(); 
@@ -148,8 +189,27 @@ export function renderAllQuestions() {
   container.innerHTML = '';
 
   state.exam.data.questions.forEach((q, idx) => {
+    // 🔍 FILTRADO POR TEMA
+    if (state.exam.activeFilter && state.exam.activeFilter !== 'all') {
+        let topic = q.module || q.module_name || q.topic || q.modulo;
+
+        if (!topic || topic === 'General' || topic === 'Examen Oficial') {
+            if (state.exam.data?.questions?.length === 45) {
+                const questionNum = idx + 1;
+                const foundTopic = PER_STRUCTURE.find(t => questionNum >= t.start && questionNum <= t.end);
+                if (foundTopic) topic = foundTopic.name;
+            } else if (state.exam.data?.title) {
+                topic = state.exam.data.title.replace(/^(Práctica|Repaso|Test):\s*/i, '');
+            }
+        }
+        if (topic !== state.exam.activeFilter) return;
+    }
+
     container.appendChild(createQuestionCard(q, idx));
   });
+
+  // 🔄 ACTUALIZAR CONTADOR DE PROGRESO
+  updateProgress();
 }
 
 export function selectOption(index, option) {
@@ -350,6 +410,9 @@ function createQuestionCard(q, index) {
         <div class="flex justify-between items-start mb-3">
             <span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">${labelText}</span>
             <div class="flex items-center gap-3">
+                <button type="button" class="text-slate-300 hover:text-red-500 transition-colors" data-action="openReportModal" data-index="${index}" title="Reportar error">
+                    🚩
+                </button>
                 <button type="button" class="vip-star-btn text-2xl leading-none focus:outline-none transition-transform active:scale-125 hover:scale-110 text-yellow-500" data-qid="${q.id}">
                     ${starIcon}
                 </button>
@@ -445,7 +508,7 @@ selectOption(index, btn.dataset.opt);
 // --- MODOS ---
 
 export async function startRandomTest() {
-    AccessService.executeProtectedAction('exam', async () => {
+    AccessService.executeProtectedAction('simulacro', async () => {
         const countSelect = document.getElementById('random-test-select');
         const regionSelect = document.getElementById('random-region-select');
         
@@ -614,7 +677,7 @@ export function clearVipReview() {
 }
 
 export async function startNationalMixExam() {
-    AccessService.executeProtectedAction('exam', async () => {
+    AccessService.executeProtectedAction('simulacro', async () => {
         const countSelect = document.getElementById('random-test-select');
         const count = countSelect ? parseInt(countSelect.value) : 45;
         showToast(`Generando Mix Nacional (${count} pregs.)...`, "info");
@@ -838,18 +901,32 @@ function generateMockQuestions(count) {
 
 // --- RESULTADOS Y FINALIZACIÓN ---
 
-async function saveResultToDB(score, total, examId) {
+async function saveResultToDB(score, total, examId, examTitle) {
   const supabase = getSupabase();
   if (!supabase || !state.user.data) return;
 
+  // 🛡️ PROTECCIÓN CONTRA ERROR 400
+  // Convertimos a número si es posible. Si es texto (ej: 'random-custom'), enviamos null.
+  const safeExamId = (examId && !isNaN(examId)) 
+    ? parseInt(examId) 
+    : null;
+
   try {
-    await supabase.from('exam_results').insert({
+    const payload = {
       user_id: state.user.data.id,
-      exam_id: examId,
+      // exam_title: examTitle || 'Examen', // ⚠️ COMENTADO: Error PGRST204 (Columna no existe en DB)
       score,
       total_questions: total,
       created_at: new Date().toISOString()
-    });
+    };
+
+    // Solo enviamos exam_id si es un número válido (evita enviar null si la BD no lo permite o strings)
+    if (safeExamId !== null) {
+        payload.exam_id = safeExamId;
+    }
+
+    const { error } = await supabase.from('exam_results').insert(payload);
+    if (error) console.error('Error saving result:', error);
   } catch (e) {
     console.error(e);
   }
@@ -862,12 +939,20 @@ async function saveFailuresToDB(questions, answers, examId) {
     const failures = extractFailures(questions, answers);
     if (failures.length === 0) return;
 
-    const records = failures.map(f => ({
-        user_id: state.user.data.id,
-        question_id: f.question_id, // Ahora sí tenemos el ID real
-        exam_id: examId || 'practice',
-        topic: f.topic
-    })).filter(r => r.question_id && !isNaN(r.question_id)); // Doble check de seguridad
+    // 🛡️ PROTECCIÓN: Igual que arriba, exam_id debe ser int o null
+    const safeExamId = (examId && !isNaN(examId)) 
+        ? parseInt(examId) 
+        : null;
+
+    const records = failures.map(f => {
+        const rec = {
+            user_id: state.user.data.id,
+            question_id: f.question_id, // Ahora sí tenemos el ID real
+            topic: f.topic
+        };
+        if (safeExamId !== null) rec.exam_id = safeExamId;
+        return rec;
+    }).filter(r => r.question_id && !isNaN(r.question_id)); // Doble check de seguridad
 
     if (records.length > 0) {
         await supabase.from('user_failures').insert(records);
@@ -895,7 +980,7 @@ export async function correctExam() {
 
     // 4️⃣ Guardar resultado en BD (si aplica)
     if (state.exam.data.db_id) {
-        await saveResultToDB(score, total, state.exam.data.db_id);
+        await saveResultToDB(score, total, state.exam.data.db_id, state.exam.data.title);
     }
     
     // 💾 GUARDAR FALLOS (Para el diagnóstico inteligente)
@@ -970,14 +1055,23 @@ if (state.user?.data) {
     showToast("Sesión anterior descartada.", "info");
 }
 
+export function openOfficialPdf() {
+    const url = state.exam.data?.pdfUrl;
+    if (url) {
+        window.open(url, '_blank', 'noopener');
+    } else {
+        showToast("Este examen no tiene PDF oficial asociado", "info");
+    }
+}
+
 export function toggleStudyMode() {
     mutations.setStudyMode(!state.exam.isStudyMode);
     const btn = document.getElementById('study-mode-button');
     if (btn) {
         btn.textContent = state.exam.isStudyMode ? "Estudio: ON" : "Estudio: OFF";
         btn.className = state.exam.isStudyMode 
-            ? "top-btn bg-indigo-600 text-white hover:bg-indigo-700 py-1.5 text-xs shadow-md" 
-            : "top-btn bg-indigo-100 text-indigo-800 hover:bg-indigo-200 py-1.5 text-xs";
+            ? "px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 border border-indigo-600 rounded shadow-sm" 
+            : "px-3 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 rounded hover:bg-slate-50 transition";
     }
     renderAllQuestions(); 
 }
@@ -986,6 +1080,35 @@ export function toggleNav() {
     document.getElementById('nav-drawer')?.classList.toggle('open');
     document.getElementById('nav-backdrop')?.classList.toggle('open');
     renderNavigationGrid();
+}
+
+export function scrollToNextQuestion() {
+    const nextBtn = document.getElementById('next-question-btn');
+    if (nextBtn) nextBtn.style.display = 'none';
+
+    const cards = document.querySelectorAll('[id^="question-card-"]');
+    if (cards.length === 0) return;
+
+    let currentIndex = 0;
+    const center = window.innerHeight / 2;
+    let minDiff = Infinity;
+
+    cards.forEach((card, idx) => {
+        const rect = card.getBoundingClientRect();
+        const cardCenter = rect.top + rect.height / 2;
+        const diff = Math.abs(cardCenter - center);
+        if (diff < minDiff) {
+            minDiff = diff;
+            currentIndex = idx;
+        }
+    });
+
+    const nextIndex = currentIndex + 1;
+    if (nextIndex < cards.length) {
+        cards[nextIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+        document.getElementById('correct-button-bottom')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
 }
 
 export function jumpToQuestion(idx) {
@@ -1060,4 +1183,15 @@ export function stopTimer() {
 export function toggleTimer() {
     if (state.exam?.timer?.interval) { stopTimer(); showToast("Examen pausado", "info"); } 
     else { startTimer(); showToast("Examen reanudado", "success"); }
+}
+
+function updateProgress() {
+    const total = state.exam.data?.questions?.length || 0;
+    // Contamos cuántas respuestas hay registradas en el estado
+    const answered = Object.keys(state.exam.answers || {}).length;
+    
+    const el = document.getElementById('progress-count');
+    if (el) {
+        el.textContent = `${answered}/${total}`;
+    }
 }
