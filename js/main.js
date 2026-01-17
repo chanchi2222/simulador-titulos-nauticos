@@ -117,7 +117,7 @@ async function initApp() {
   // Failsafe loader (nunca bloquea)
   setTimeout(() => {
     hideLoader();
-    showHome();
+    showHomeScreen();
   }, 3000);
 
   // ---------------------------------

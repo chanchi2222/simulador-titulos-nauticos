@@ -5,7 +5,7 @@
 import { state } from './state.js';
 import { mutations } from './state/mutations.js';
 import { showToast } from './ui/toast.ui.js';
-import { openResultsModal } from './ui/modals.ui.js';
+import { openResultsModal, closeResults } from './ui/modals.ui.js';
 import { QuestionService } from './services/questions.service.js';
 import { AudioService } from './services/audio.service.js';
 import { ExamEngine, extractFailures, PER_STRUCTURE } from './core/exam.engine.js';
@@ -621,6 +621,7 @@ export async function startNationalMixExam() {
 
 export async function startFailurePracticeExam() {
     AccessService.executeProtectedAction('diagnostic', async () => {
+        closeResults(); // 1️⃣ Cerrar modal de resultados para ver el examen
         const failures = state.history.allHistoricalFailures;
         if (!failures || failures.length === 0) { 
             showToast("Aún no tienes fallos registrados 👍", "info"); 
@@ -638,6 +639,35 @@ export async function startFailurePracticeExam() {
             throw new Error("No se pudieron cargar las preguntas de fallos");
         }
         const examData = { title: "Repaso Inteligente", region: "Tus Puntos Débiles", year: new Date().getFullYear(), questions };
+        await launchExamEngine(examData);
+    });
+}
+
+export async function retryCurrentExamFailures() {
+    AccessService.executeProtectedAction('diagnostic', async () => {
+        closeResults();
+
+        if (!state.exam.data || !state.exam.data.questions) {
+            showToast("No hay datos de examen para repasar.", "warning");
+            return;
+        }
+
+        // Extraemos los fallos del examen ACTUAL
+        const failures = extractFailures(state.exam.data.questions, state.exam.answers);
+
+        if (failures.length === 0) {
+            showToast("¡No tuviste fallos en este examen!", "success");
+            return;
+        }
+
+        // Filtramos las preguntas originales que coinciden con los fallos
+        const failedIds = new Set(failures.map(f => f.question_id));
+        const questionsToRetry = state.exam.data.questions.filter((q, index) => {
+            const id = q.id || `${q.exam_id || 'local'}-${index}`;
+            return failedIds.has(id);
+        });
+
+        const examData = { title: "Repaso: Fallos Recientes", region: "Tus Errores", year: new Date().getFullYear(), questions: questionsToRetry };
         await launchExamEngine(examData);
     });
 }
@@ -1011,23 +1041,58 @@ function renderDetailedResults() {
 }
 
 export function filterResultsFailures(target) {
-    // La acción ahora recibe el input directamente desde bindActions
-    if (!target || target.id !== 'show-failures-only') return;
+    const filter = target.dataset.filter;
+    if (!filter) return;
 
-    const showOnlyFailures = target.checked;
+    // 1. Actualizar UI de botones (Estilos)
+    const container = document.getElementById('results-filter-container');
+    if (container) {
+        const buttons = container.querySelectorAll('button');
+        buttons.forEach(btn => {
+            // Reset a estado inactivo base
+            btn.className = 'results-filter-btn text-slate-500 flex-1 px-4 py-2 text-sm font-bold rounded-md transition-all';
+            // Añadir hovers específicos según el tipo
+            if (btn.dataset.filter === 'all') btn.classList.add('hover:bg-blue-50', 'hover:text-blue-600');
+            if (btn.dataset.filter === 'failed') btn.classList.add('hover:bg-red-50', 'hover:text-red-600');
+            if (btn.dataset.filter === 'unanswered') btn.classList.add('hover:bg-amber-50', 'hover:text-amber-600');
+        });
+
+        // Estilo ACTIVO según el filtro seleccionado
+        target.classList.remove('text-slate-500', 'hover:bg-blue-50', 'hover:text-blue-600', 'hover:bg-red-50', 'hover:text-red-600', 'hover:bg-amber-50', 'hover:text-amber-600');
+        target.classList.add('shadow-md', 'text-white');
+        
+        if (filter === 'all') target.classList.add('bg-blue-600');
+        else if (filter === 'failed') target.classList.add('bg-red-600');
+        else if (filter === 'unanswered') target.classList.add('bg-amber-500');
+    }
+
+    // 2. Filtrar cartas
     const allCards = document.querySelectorAll('#results-content .review-card');
-
     allCards.forEach(card => {
-        const isCorrect = card.classList.contains('review-correct');
-        if (showOnlyFailures) {
-            if (isCorrect) card.classList.add('hidden');
-            else card.classList.remove('hidden');
-        } else {
-            card.classList.remove('hidden');
+        let show = false;
+        if (filter === 'all') {
+            show = true;
+        } else if (filter === 'failed') {
+            // Solo fallos rojos (excluye blancos)
+            if (card.classList.contains('review-failed') && !card.classList.contains('review-unanswered')) {
+                show = true;
+            }
+        } else if (filter === 'unanswered') {
+            if (card.classList.contains('review-unanswered')) {
+                show = true;
+            }
         }
+
+        if (show) card.classList.remove('hidden');
+        else card.classList.add('hidden');
     });
 
-    showToast(showOnlyFailures ? "Mostrando solo fallos" : "Mostrando todo", "info");
+    const msgs = {
+        all: "Mostrando todo",
+        failed: "Mostrando errores",
+        unanswered: "Mostrando preguntas en blanco"
+    };
+    showToast(msgs[filter], "info");
 }
 
 export async function correctExam() {
@@ -1056,16 +1121,19 @@ export async function correctExam() {
           state.exam.answers
       );
 
-      // 4️⃣ Guardar resultado en BD (si aplica)
+      // 4️⃣ Guardar resultado
       if (state.exam.data.db_id) {
           await saveResultToDB(score, total, state.exam.data.db_id, state.exam.data.title);
-          // 🔄 Actualizar racha en segundo plano
-          if (state.user.data) await loadUserHistorySafe(state.user.data.id);
       }
       
-      // 💾 GUARDAR FALLOS (Para el diagnóstico inteligente)
+      // 5️⃣ Guardar fallos (ANTES de recargar historial)
       if (state.user.data) {
           await saveFailuresToDB(state.exam.data.questions, state.exam.answers, state.exam.data.db_id);
+      }
+
+      // 6️⃣ Recargar historial para tener datos frescos (Racha + Nuevos Fallos)
+      if (state.user.data) {
+          await loadUserHistorySafe(state.user.data.id);
       }
 
       // 5️⃣ UI de resultados (NUEVO MODAL)

@@ -6,6 +6,7 @@
 import { getSupabase } from './supabaseClient.js';
 import { mutations } from '../state/mutations.js';
 import { state } from '../state.js';
+import { showToast } from '../ui/toast.ui.js';
 
 // 🧠 Lógica de cálculo de Racha
 function calculateStreak(history) {

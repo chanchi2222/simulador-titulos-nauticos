@@ -7,6 +7,7 @@
 import { handleAuth, handleLogout, signInWithGoogle } from '../auth.js';
 import { showToast } from './toast.ui.js';
 
+
 import {
   openResetPassword,
   closeResetPassword,
@@ -67,6 +68,7 @@ import {
   startTopicPracticeExam,
   startSavedQuestionsExam,
   startSurvivalMode,
+  retryCurrentExamFailures,
   clearVipReview,
   correctExam,
   toggleStudyMode,
@@ -79,8 +81,8 @@ import {
   jumpToQuestion,
   startSmartRepetition,
   startLastWeekMode,
-  filterResultCards
 } from '../exam.js';
+import { filterResultsFailures } from "../exam.js";
 
 // Estado
 import { mutations } from '../state/mutations.js';
@@ -163,6 +165,7 @@ export function bindGlobalActions() {
       startTopicPracticeExam,
       startSavedQuestionsExam,
       clearVipReview,
+      retryCurrentExamFailures,
       startSurvivalMode,
       startSmartRepetition,
       startLastWeekMode,
@@ -173,7 +176,6 @@ export function bindGlobalActions() {
        closePredictionModal,
        openOfficialPdf,
        scrollToNextQuestion,
-       filterResultCards,
        jumpToQuestion: (target) => jumpToQuestion(target.dataset.index),
 
       // UTILIDADES
@@ -190,6 +192,7 @@ export function bindGlobalActions() {
         handleLogout,
         shareApp,
         rateApp,
+        filterResultsFailures,
 
       // SESIÓN
       restoreExamSession,
