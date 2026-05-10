@@ -1185,6 +1185,13 @@ export async function correctExam() {
       const titleEl = document.getElementById('result-title');
       if (titleEl) titleEl.textContent = isPass ? "Resultados: ¡APTO!" : "Resultados: NO APTO";
 
+      // Mostrar puntuación
+      const scoreEl = document.getElementById('result-score');
+      if (scoreEl) {
+        const percentage = ((score / total) * 100).toFixed(1);
+        scoreEl.textContent = `Puntuación: ${score}/${total} (${percentage}%)`;
+      }
+
       // Renderizar gráfica y desglose
       renderResultsRadarChart(topicStats);
       renderDetailedResults();

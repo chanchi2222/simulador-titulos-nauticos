@@ -35,7 +35,7 @@ export function renderLicenseSelector() {
                 ${isActive ? 'bg-blue-600 text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}
                 ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
               "
-              ${isDisabled ? 'disabled' : ''}
+              aria-disabled="${isDisabled}"
               title="${license.description}"
             >
               ${license.icon} ${license.shortName}
@@ -61,11 +61,14 @@ export function handleLicenseChange(licenseType) {
     return;
   }
 
+  // Mostrar toast si está deshabilitado
   if (!config.enabled) {
+    console.log(`Attempted to select disabled license: ${licenseType}`);
     showToast('Este título aún no está disponible. Próximamente.', 'info');
     return;
   }
 
+  // Solo cambiar si está habilitado
   console.log('Changing license to:', licenseType);
   mutations.setActiveLicense(licenseType);
 }
