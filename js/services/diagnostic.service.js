@@ -2,9 +2,54 @@
  * js/services/diagnostic.service.js
  * Cerebro del Diagnóstico Inteligente.
  * Cumple el contrato: Datos reales, Criterios claros, Narrativa útil.
+ *
+ * MEJORA: Los nombres de tema de la BD se normalizan usando PER_STRUCTURE
+ * para evitar duplicados como "RIPA" vs "Reglamento (RIPA)".
  */
 
 import { state } from '../state.js';
+import { PER_STRUCTURE } from '../config.js';
+
+// ─────────────────────────────────────────────────────────────
+// Mapa de normalización: palabra clave → nombre canónico del tema
+// Se construye automáticamente desde PER_STRUCTURE para evitar desfases.
+// ─────────────────────────────────────────────────────────────
+const TOPIC_CANONICAL_MAP = (() => {
+  const map = {};
+  PER_STRUCTURE.forEach(t => {
+    const canonical = t.name;
+    // Indexamos por el nombre completo en minúsculas
+    map[canonical.toLowerCase()] = canonical;
+    // También por palabras significativas (≥4 chars) dentro del nombre
+    canonical.split(/[\s()\/\-]+/).forEach(word => {
+      if (word.length >= 4) {
+        map[word.toLowerCase()] = canonical;
+      }
+    });
+  });
+  return map;
+})();
+
+/**
+ * Normaliza un nombre de tema crudo a su nombre canónico según PER_STRUCTURE.
+ * Si no encuentra coincidencia, devuelve el nombre original.
+ * @param {string} raw - Nombre de tema tal como viene de la BD
+ * @returns {string}
+ */
+function normalizeTopic(raw) {
+  if (!raw) return 'General';
+  const lower = raw.toLowerCase();
+
+  // Coincidencia exacta primero
+  if (TOPIC_CANONICAL_MAP[lower]) return TOPIC_CANONICAL_MAP[lower];
+
+  // Búsqueda por inclusión: ¿contiene alguna clave del mapa?
+  for (const [key, canonical] of Object.entries(TOPIC_CANONICAL_MAP)) {
+    if (lower.includes(key)) return canonical;
+  }
+
+  return raw; // Sin coincidencia: devolver tal cual
+}
 
 export const DiagnosticService = {
   
@@ -20,8 +65,8 @@ export const DiagnosticService = {
    */
   getLevelLabel(score) {
     if (score >= this.LEVELS.EXCELENTE) return 'EXCELENTE';
-    if (score >= this.LEVELS.BIEN) return 'APTO';
-    if (score >= this.LEVELS.JUSTO) return 'CASI';
+    if (score >= this.LEVELS.BIEN)      return 'APTO';
+    if (score >= this.LEVELS.JUSTO)     return 'CASI';
     return 'INSUFICIENTE';
   },
 
@@ -30,8 +75,7 @@ export const DiagnosticService = {
    * @returns {Object} { ready, message, weakAreas, globalAvg }
    */
   analyze() {
-    // ✅ 2. Capa de datos: Usamos caché real
-    const history = state.history.examHistoryCache || [];
+    const history  = state.history.examHistoryCache     || [];
     const failures = state.history.allHistoricalFailures || [];
 
     // 1. Sin datos → Estado inicial
@@ -44,39 +88,35 @@ export const DiagnosticService = {
     }
 
     // 2. Cálculo Global (Ponderado real)
-    let totalScore = 0;
+    let totalScore     = 0;
     let totalQuestions = 0;
 
     history.forEach(h => {
-      // Soporte robusto para diferentes formatos de DB
-      const s = h.score !== undefined ? h.score : h.general_correct;
+      const s = h.score           !== undefined ? h.score           : h.general_correct;
       const t = h.total_questions !== undefined ? h.total_questions : h.general_total;
-      
-      // Filtro defensivo: solo exámenes válidos
       if (t > 0) {
-        totalScore += s;
+        totalScore     += s;
         totalQuestions += t;
       }
     });
 
-    const globalAvg = totalQuestions > 0 ? (totalScore / totalQuestions) * 100 : 0;
+    const globalAvg   = totalQuestions > 0 ? (totalScore / totalQuestions) * 100 : 0;
     const globalLevel = this.getLevelLabel(globalAvg);
 
-    // 3. Detección de Áreas Débiles (Basado en frecuencia de fallos)
+    // 3. Detección de Áreas Débiles — con normalización de nombres
     const failuresByTopic = {};
     failures.forEach(f => {
-      // Normalizamos nombres de temas para evitar duplicados (ej: "RIPA" vs "Reglamento")
-      const topic = f.topic || f.module || f.modulo || 'General';
-      failuresByTopic[topic] = (failuresByTopic[topic] || 0) + 1;
+      const rawTopic  = f.topic || f.module || f.modulo || 'General';
+      const canonical = normalizeTopic(rawTopic);
+      failuresByTopic[canonical] = (failuresByTopic[canonical] || 0) + 1;
     });
 
-    // Ordenamos por número de fallos (Descendente)
     const sortedTopics = Object.entries(failuresByTopic)
       .sort((a, b) => b[1] - a[1]);
     
-    const weakAreas = sortedTopics.slice(0, 2).map(t => t[0]); // Top 2 debilidades
+    const weakAreas = sortedTopics.slice(0, 2).map(t => t[0]);
 
-    // ✅ 4. Narrativa del diagnóstico (UX inteligente)
+    // 4. Narrativa del diagnóstico (UX inteligente)
     let message = '';
     
     if (globalLevel === 'EXCELENTE') {
@@ -97,7 +137,7 @@ export const DiagnosticService = {
 
     // 5. Generar Acción Recomendada
     let recommendedAction = null;
-    let actionMessage = '';
+    let actionMessage     = '';
 
     if (weakAreas.length > 0) {
         const mainWeakness = weakAreas[0];
@@ -110,7 +150,6 @@ export const DiagnosticService = {
         recommendedAction = { type: 'smart_repetition' };
         actionMessage = `Sigue así. Prueba una sesión de <strong>Repetición Inteligente</strong> para consolidar.`;
     } else {
-        // Fallback si no hay áreas débiles pero la nota es baja
         recommendedAction = {
             type: 'random_test',
             params: { count: 20 }
@@ -124,7 +163,6 @@ export const DiagnosticService = {
       globalLevel,
       weakAreas,
       message,
-      // ✅ NUEVO: Información accionable
       actionMessage,
       recommendedAction
     };
@@ -133,7 +171,6 @@ export const DiagnosticService = {
   getSmartFailureMix(failures) {
     if (!failures || !failures.length) return [];
     
-    // 🛡️ FILTRO DE SEGURIDAD: Eliminar undefined/null
     const validIds = failures
       .map(f => f.question_id)
       .filter(id => id !== null && id !== undefined);
@@ -144,40 +181,28 @@ export const DiagnosticService = {
 
   /**
    * ALGORITMO DE REPETICIÓN INTELIGENTE (SRS Simplificado)
-   * Prioriza preguntas según "Índice de Urgencia".
+   * Prioriza preguntas según la fecha del último fallo.
    */
   getSmartRepetitionIds(failures) {
     if (!failures || !failures.length) return [];
 
     const map = {};
-    const now = Date.now();
 
-    // 1. Agrupar y calcular métricas por pregunta
     failures.forEach(f => {
         if (!f.question_id) return;
         
         if (!map[f.question_id]) {
-            map[f.question_id] = { 
-                id: f.question_id, 
-                count: 0, 
-                lastTime: 0 
-            };
+            map[f.question_id] = { id: f.question_id, count: 0, lastTime: 0 };
         }
         
-        const item = map[f.question_id];
+        const item  = map[f.question_id];
         item.count++;
-        
         const fTime = new Date(f.created_at || 0).getTime();
         if (fTime > item.lastTime) item.lastTime = fTime;
     });
 
-    // 2. Calcular Score y Ordenar
-    // Score = (Fallos * 10) + (Factor de Recencia)
-    // Queremos que los fallos recientes y frecuentes salgan primero.
-    const items = Object.values(map).sort((a, b) => {
-        return b.lastTime - a.lastTime; // Prioridad absoluta a lo último fallado (Feedback loop corto)
-    });
-
+    // Prioridad: lo último fallado (Feedback loop corto)
+    const items = Object.values(map).sort((a, b) => b.lastTime - a.lastTime);
     return items.slice(0, 30).map(i => i.id);
   },
 
@@ -187,7 +212,6 @@ export const DiagnosticService = {
   calculateApprovalProbability() {
     const history = state.history.examHistoryCache || [];
     
-    // Necesitamos un mínimo de datos para no inventar
     if (history.length < 3) {
         return { 
             ready: false, 
@@ -195,43 +219,39 @@ export const DiagnosticService = {
         };
     }
 
-    // Analizamos solo los últimos 10 exámenes (tendencia reciente)
     const recent = history.slice(0, 10);
     
     let totalScore = 0;
-    let totalMax = 0;
-    let passCount = 0;
+    let totalMax   = 0;
+    let passCount  = 0;
 
     recent.forEach(h => {
-        const s = h.score !== undefined ? h.score : h.general_correct;
+        const s = h.score           !== undefined ? h.score           : h.general_correct;
         const t = h.total_questions !== undefined ? h.total_questions : h.general_total;
         if (t > 0) {
             totalScore += s;
-            totalMax += t;
-            // Criterio PER: 32/45 = ~71%
-            if ((s/t) >= 0.71) passCount++; 
+            totalMax   += t;
+            if ((s/t) >= 0.71) passCount++;
         }
     });
 
     if (totalMax === 0) return { ready: false, msg: "Datos insuficientes." };
 
-    const avgScore = totalScore / totalMax; // % medio de nota
-    const passRate = passCount / recent.length; // % de exámenes aprobados
+    const avgScore  = totalScore / totalMax;
+    const passRate  = passCount  / recent.length;
     
-    // ALGORITMO: 60% peso a la nota media, 40% a la consistencia de aprobados
-    // Esto premia sacar buenas notas aunque se suspenda alguno, pero castiga la inestabilidad.
+    // 60% peso a la nota media, 40% a la consistencia
     let probability = (avgScore * 0.6 + passRate * 0.4) * 100;
     
-    // Ajustes finos
-    if (probability > 99) probability = 99; // Nadie tiene el 100% asegurado
-    if (probability < 5) probability = 5;
+    if (probability > 99) probability = 99;
+    if (probability < 5)  probability = 5;
 
     return {
         ready: true,
         probability: Math.round(probability),
-        avg: Math.round(avgScore * 100),
-        trend: passRate >= 0.5 ? 'positive' : 'negative',
-        examCount: recent.length
+        avg:         Math.round(avgScore * 100),
+        trend:       passRate >= 0.5 ? 'positive' : 'negative',
+        examCount:   recent.length
     };
   }
 };

@@ -1,4 +1,20 @@
 {
     "explorer.autoOpenDroppedFile": true,
-    "search.useParentIgnoreFiles": false
+    "search.useParentIgnoreFiles": false,
+
+    // ── Deno: activado SOLO para las Edge Functions ──────────────────
+    // Requiere la extensión "Deno" de denoland (ID: denoland.vscode-deno)
+    // El resto del proyecto (js/, vite, etc.) sigue usando TypeScript normal
+    "deno.enable": false,
+    "deno.enablePaths": [
+        "supabase/functions"
+    ],
+    "deno.lint": true,
+    "deno.unstable": false,
+
+    // ── Evitar que el TS server de Node analice los archivos de Deno ─
+    "typescript.validate.enable": true,
+    "[typescript]": {
+        "editor.defaultFormatter": "denoland.vscode-deno"
+    }
 }

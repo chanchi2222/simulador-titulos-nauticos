@@ -55,7 +55,15 @@ export function createOptionsGrid(q, index) {
             else styles += 'border-gray-200 bg-white hover:bg-slate-100';
         }
         btn.className = styles;
-        btn.innerHTML = `<span class="font-bold uppercase">${letter})</span> <span>${optText}</span>`;
+
+        const letterEl = document.createElement('span');
+        letterEl.className = 'font-bold uppercase';
+        letterEl.textContent = `${letter})`;
+
+        const textEl = document.createElement('span');
+        textEl.textContent = optText;
+
+        btn.append(letterEl, textEl);
         grid.appendChild(btn);
     });
     return grid;

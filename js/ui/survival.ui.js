@@ -6,6 +6,7 @@
 import { state } from '../state.js';
 import { mutations } from '../state/mutations.js';
 import { createOptionsGrid } from './question.ui.js';
+import { escapeHtml } from '../utils/html.js';
 
 let lastRenderedLives = null;
 
@@ -42,7 +43,7 @@ if (state.survival.lives <= 0) {
 </div>
     </div>
     <h3 class="text-lg font-bold text-slate-800 mb-4">
-      ${q.question_text || q.question}
+      ${escapeHtml(q.question_text || q.question)}
     </h3>
   `;
 
@@ -112,11 +113,11 @@ export function renderSurvivalSummary({ score, lives }) {
       <div class="bg-slate-50 rounded-xl p-4 mb-6 space-y-2 text-sm">
         <div class="flex justify-between">
           <span>⭐ Puntuación</span>
-          <span class="font-bold">${score}</span>
+          <span class="font-bold">${escapeHtml(score)}</span>
         </div>
         <div class="flex justify-between">
           <span>❤️ Vidas restantes</span>
-          <span class="font-bold">${lives}</span>
+          <span class="font-bold">${escapeHtml(lives)}</span>
         </div>
       </div>
 

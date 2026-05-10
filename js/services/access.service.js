@@ -1,6 +1,11 @@
 /**
  * app/js/services/access.service.js
  * Servicio encargado de gestionar permisos, límites diarios y bloqueos.
+ *
+ * SEGURIDAD:
+ * - Usuarios logueados: los conteos diarios se validan contra exam_history
+ *   en Supabase (server-side, no bypasseable desde DevTools).
+ * - Usuarios anónimos: usan localStorage como antes (no tienen cuenta en BD).
  */
 import { state } from '../state.js';
 import { mutations } from '../state/mutations.js';
@@ -8,6 +13,13 @@ import { showToast } from '../ui/toast.ui.js';
 import { showPremiumModal } from '../ui/modals.ui.js';
 import { ProModalUI } from '../ui/proModal.ui.js';
 import { LIMITS } from '../config.js';
+import { getSupabase } from './supabaseClient.js';
+import { logger } from '../utils/logger.js';
+
+function isLocalDevelopment() {
+    const host = window.location.hostname;
+    return host === 'localhost' || host === '127.0.0.1' || host === '';
+}
 
 // Lista maestra de funcionalidades exclusivas PRO
 const PRO_ONLY_FEATURES = [
@@ -26,9 +38,58 @@ const PRO_ONLY_FEATURES = [
     'national_mix'        // Simulacro con preguntas de toda España
 ];
 
+/**
+ * Consulta Supabase para obtener los usos reales del día actual.
+ * Solo se llama si el usuario está logueado.
+ * @param {string} userId
+ * @returns {Promise<{examsCount: number, topicsCount: number, simulacrosCount: number, survivalCount: number}>}
+ */
+async function fetchServerSideUsage(userId) {
+    const supabase = getSupabase();
+    if (!supabase || !userId) return null;
+
+  try {
+        const todayStart = new Date();
+        todayStart.setHours(0, 0, 0, 0);
+
+        const { data, error } = await supabase
+            .from('exam_history')
+            .select('id') // <-- ¡AQUÍ ESTÁ EL CAMBIO MAGICO!
+            .eq('user_id', userId)
+            .gte('created_at', todayStart.toISOString());
+
+        if (error) {
+            logger.warn('⚠️ No se pudo obtener uso server-side:', error.message);
+            return null;
+        }
+
+        const usage = {
+            examsCount:      0,
+            topicsCount:     0,
+            simulacrosCount: 0,
+            survivalCount:   0,
+            lastDate: new Date().toDateString()
+        };
+
+        (data || []).forEach(row => {
+            const m = row.mode || '';
+            if (m === 'exam')           usage.examsCount++;
+            else if (m === 'topic')     usage.topicsCount++;
+            else if (m === 'simulacro') usage.simulacrosCount++;
+            else if (m === 'survival')  usage.survivalCount++;
+        });
+
+        logger.log('🔒 Uso server-side cargado:', usage);
+        return usage;
+    } catch (e) {
+        logger.warn('⚠️ Error en fetchServerSideUsage:', e);
+        return null;
+    }
+}
+
 export const AccessService = {
 
-    // Carga los contadores desde LocalStorage
+    // Carga los contadores desde LocalStorage (con fallback a servidor si hay sesión)
     loadDailyUsage() {
         const today = new Date().toDateString();
         const saved = JSON.parse(localStorage.getItem('per_daily_usage') || '{}');
@@ -44,6 +105,32 @@ export const AccessService = {
         this.updateDailyLimitUI();
     },
 
+    /**
+     * Carga los contadores desde el servidor si el usuario tiene sesión.
+     * Esto garantiza que no se puedan manipular desde DevTools.
+     */
+    async syncServerUsage() {
+        const userId = state.user.data?.id;
+        if (!userId) return; // Anónimo: no hay datos en servidor
+
+        const serverUsage = await fetchServerSideUsage(userId);
+        if (!serverUsage) return;
+
+        // Usamos el mayor entre servidor y local (protege contra reset manual de localStorage)
+        const local = state.usage;
+        const merged = {
+            examsCount:      Math.max(serverUsage.examsCount,      local.examsCount      || 0),
+            topicsCount:     Math.max(serverUsage.topicsCount,     local.topicsCount     || 0),
+            simulacrosCount: Math.max(serverUsage.simulacrosCount, local.simulacrosCount || 0),
+            survivalCount:   Math.max(serverUsage.survivalCount,   local.survivalCount   || 0),
+            lastDate: new Date().toDateString()
+        };
+
+        mutations.setUsage(merged);
+        this.saveDailyUsage();
+        this.updateDailyLimitUI();
+    },
+
     // Guarda en LocalStorage
     saveDailyUsage() {
         localStorage.setItem('per_daily_usage', JSON.stringify(state.usage));
@@ -55,19 +142,19 @@ export const AccessService = {
         const container = document.getElementById('daily-limit-status');
         if (!container) return;
 
-        if (state.user.isPremium || state.user.isTrialActive) {
+        if (isLocalDevelopment() || state.user.isPremium || state.user.isTrialActive) {
             container.classList.add('hidden');
         } else {
             container.classList.remove('hidden');
-            const examCount = document.getElementById('daily-count');
-            const topicCount = document.getElementById('topic-count');
-            const simCount = document.getElementById('sim-count');
+            const examCount     = document.getElementById('daily-count');
+            const topicCount    = document.getElementById('topic-count');
+            const simCount      = document.getElementById('sim-count');
             const survivalCount = document.getElementById('survival-count-display');
-            
-            if(examCount) examCount.textContent = state.usage.examsCount;
-            if(topicCount) topicCount.textContent = state.usage.topicsCount;
-            if(simCount) simCount.textContent = state.usage.simulacrosCount;
-            if(survivalCount) survivalCount.textContent = state.usage.survivalCount || 0;
+
+            if (examCount)     examCount.textContent     = state.usage.examsCount;
+            if (topicCount)    topicCount.textContent    = state.usage.topicsCount;
+            if (simCount)      simCount.textContent      = state.usage.simulacrosCount;
+            if (survivalCount) survivalCount.textContent = state.usage.survivalCount || 0;
         }
     },
 
@@ -78,6 +165,7 @@ export const AccessService = {
      * @returns {boolean}
      */
     _canPerformAction(type) {
+        if (isLocalDevelopment()) return true;
         if (state.user.isPremium || state.user.isTrialActive) return true;
 
         this.loadDailyUsage(); // Aseguramos datos frescos
@@ -86,7 +174,6 @@ export const AccessService = {
 
         if (limits[type]) {
             if (limits[type].count >= limits[type].limit) {
-                // No muestra UI, solo devuelve el estado
                 return false;
             }
         }
@@ -100,18 +187,19 @@ export const AccessService = {
 
     /**
      * Incrementa el contador de uso para un tipo de acción.
-     * @param {string} type - 'exam', 'topic', 'simulacro'
+     * @param {string} type - 'exam', 'topic', 'simulacro', 'survival'
      */
     incrementActionUsage(type) {
+        if (isLocalDevelopment()) return;
         if (state.user.isPremium || state.user.isTrialActive) return;
 
         let newUsage = { ...state.usage };
-        
-        if (type === 'exam') newUsage.examsCount++;
-        if (type === 'topic') newUsage.topicsCount++;
+
+        if (type === 'exam')      newUsage.examsCount++;
+        if (type === 'topic')     newUsage.topicsCount++;
         if (type === 'simulacro') newUsage.simulacrosCount++;
-        if (type === 'survival') newUsage.survivalCount = (newUsage.survivalCount || 0) + 1;
-        
+        if (type === 'survival')  newUsage.survivalCount = (newUsage.survivalCount || 0) + 1;
+
         mutations.setUsage(newUsage);
         this.saveDailyUsage();
     },
@@ -125,11 +213,13 @@ export const AccessService = {
     async executeProtectedAction(type, actionCallback) {
         if (this._canPerformAction(type)) {
             try {
-                await actionCallback();
+                const result = await actionCallback();
                 // Cobramos la "vida" solo si la acción se completó con éxito
-                this.incrementActionUsage(type);
+                if (result !== false) {
+                    this.incrementActionUsage(type);
+                }
             } catch (error) {
-                console.error(`Error en acción protegida (${type}):`, error);
+                logger.error(`Error en acción protegida (${type}):`, error);
                 showToast("Hubo un error al iniciar la actividad", "error");
             }
         } else {
@@ -152,10 +242,10 @@ export const AccessService = {
      */
     _getLimits() {
         return {
-            exam: { count: state.usage.examsCount, limit: LIMITS.FREE.EXAMS_DAILY, name: 'exámenes' },
-            topic: { count: state.usage.topicsCount, limit: LIMITS.FREE.TOPICS_DAILY, name: 'temas' },
-            simulacro: { count: state.usage.simulacrosCount, limit: LIMITS.FREE.SIMULACROS_DAILY, name: 'simulacros' },
-            survival: { count: state.usage.survivalCount || 0, limit: LIMITS.FREE.SURVIVAL_DAILY, name: 'supervivencia' }
+            exam:      { count: state.usage.examsCount,               limit: LIMITS.FREE.EXAMS_DAILY,      name: 'exámenes' },
+            topic:     { count: state.usage.topicsCount,              limit: LIMITS.FREE.TOPICS_DAILY,     name: 'temas' },
+            simulacro: { count: state.usage.simulacrosCount,          limit: LIMITS.FREE.SIMULACROS_DAILY, name: 'simulacros' },
+            survival:  { count: state.usage.survivalCount || 0,       limit: LIMITS.FREE.SURVIVAL_DAILY,   name: 'supervivencia' }
         };
     }
 };

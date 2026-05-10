@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Cargador de Exámenes PER</title>
+    <style>
+        body { background-color: #f8f9fa; padding: 20px; }
+        .card { border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        #jsonInput { font-family: monospace; height: 300px; }
+        .status-msg { margin-top: 15px; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card p-4">
+                <h2 class="text-primary mb-4">⚓ Cargador de Exámenes Oficiales</h2>
+                
+                <div class="alert alert-info">
+                    <strong>Formato esperado:</strong> Un objeto JSON con <code>title</code>, <code>region</code>, <code>year</code> y un array de <code>questions</code>.
+                </div>
+
+                <div class="mb-3">
+                    <label for="jsonInput" class="form-label">Pega aquí el JSON del examen:</label>
+                    <textarea class="form-control" id="jsonInput" placeholder='{ "title": "PER Murcia...", "questions": [...] }'></textarea>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="allowDuplicates">
+                    <label class="form-check-label" for="allowDuplicates">
+                        Permitir preguntas duplicadas ya existentes en Supabase
+                    </label>
+                </div>
+
+                <div class="d-grid gap-2 d-md-flex">
+                    <button id="btnValidate" class="btn btn-outline-primary btn-lg flex-fill">Validar y previsualizar</button>
+                    <button id="btnUpload" class="btn btn-success btn-lg flex-fill">Subir Examen a Supabase</button>
+                </div>
+
+                <div id="status" class="alert status-msg"></div>
+
+                <div id="preview" class="mt-4"></div>
+
+                <div class="mt-4">
+                    <h4>Previsualización de Módulos Permitidos:</h4>
+                    <div id="moduleList" class="badge bg-secondary p-2 m-1">Cargando módulos...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import 'bootstrap/dist/css/bootstrap.min.css';
+    import { getSupabase } from './js/services/supabaseClient.js';
+    import { PER_TOPICS } from './js/config.js';
+
+    const btnUpload = document.getElementById('btnUpload');
+    const jsonInput = document.getElementById('jsonInput');
+    const statusDiv = document.getElementById('status');
+    const moduleList = document.getElementById('moduleList');
+    const btnValidate = document.getElementById('btnValidate');
+    const allowDuplicates = document.getElementById('allowDuplicates');
+    const preview = document.getElementById('preview');
+    const supabase = getSupabase();
+    let isAdmin = false;
+    let lastPrepared = null;
+
+    // Mostrar los módulos válidos según tu config.js
+    moduleList.textContent = PER_TOPICS.join(' | ');
+    btnUpload.disabled = true;
+    btnValidate.disabled = true;
+
+    initAdminAccess();
+
+    async function initAdminAccess() {
+        showStatus("Comprobando permisos de administrador...", "info");
+
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !session?.user) {
+            showStatus("Debes iniciar sesión con una cuenta administradora antes de subir exámenes.", "warning");
+            return;
+        }
+
+        const { data: profile, error: profileError } = await supabase
+            .from('profiles')
+            .select('is_admin')
+            .eq('id', session.user.id)
+            .maybeSingle();
+
+        if (profileError) {
+            showStatus("No se pudieron comprobar permisos: " + profileError.message, "danger");
+            return;
+        }
+
+        if (!profile?.is_admin) {
+            showStatus("Tu cuenta no tiene permisos de administrador.", "danger");
+            return;
+        }
+
+        isAdmin = true;
+        btnUpload.disabled = false;
+        btnValidate.disabled = false;
+        showStatus("Permisos de administrador verificados.", "success");
+    }
+
+    btnValidate.addEventListener('click', () => {
+        const result = prepareFromTextarea();
+        renderPreview(result);
+    });
+
+    btnUpload.addEventListener('click', async () => {
+        if (!isAdmin) return showStatus("Acceso denegado: cuenta no administradora.", "danger");
+
+        const prepared = prepareFromTextarea();
+        renderPreview(prepared);
+        if (!prepared.ok) return showStatus("Corrige los errores antes de subir.", "danger");
+
+        try {
+            btnUpload.disabled = true;
+            btnUpload.innerText = "Subiendo...";
+
+            const existing = await findExistingQuestions(prepared.questions.map(q => q.question_text));
+            if (existing.length && !allowDuplicates.checked) {
+                renderPreview({ ...prepared, existingDuplicates: existing });
+                showStatus(`Hay ${existing.length} preguntas que ya existen. Marca "Permitir duplicadas" si quieres continuar.`, "warning");
+                return;
+            }
+
+            const result = await processUpload(prepared);
+            
+            if (result.success) {
+                showStatus(`✅ ¡Éxito! Examen "${prepared.exam.title}" subido con ${result.count} preguntas.`, "success");
+                jsonInput.value = "";
+                preview.innerHTML = "";
+                lastPrepared = null;
+            } else {
+                showStatus(`❌ Error: ${result.error}`, "danger");
+            }
+
+        } catch (e) {
+            showStatus("❌ El JSON tiene errores de formato: " + e.message, "danger");
+        } finally {
+            btnUpload.disabled = false;
+            btnUpload.innerText = "Subir Examen a Supabase";
+        }
+    });
+
+    function prepareFromTextarea() {
+        const rawJson = jsonInput.value.trim();
+        if (!rawJson) {
+            return { ok: false, errors: ["Pega un JSON antes de validar."], warnings: [], exam: null, questions: [] };
+        }
+
+        try {
+            const data = JSON.parse(rawJson);
+            const prepared = validateAndNormalizeExam(data);
+            lastPrepared = prepared.ok ? prepared : null;
+            return prepared;
+        } catch (e) {
+            return { ok: false, errors: ["JSON inválido: " + e.message], warnings: [], exam: null, questions: [] };
+        }
+    }
+
+    function validateAndNormalizeExam(data) {
+        const errors = [];
+        const warnings = [];
+
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            errors.push("El JSON debe ser un objeto.");
+        }
+
+        const title = String(data?.title || '').trim();
+        if (!title) errors.push("Falta title.");
+
+        const region = String(data?.region || 'Desconocida').trim();
+        const year = parseInt(data?.year, 10) || new Date().getFullYear();
+        if (year < 2000 || year > new Date().getFullYear() + 1) {
+            warnings.push(`Año poco habitual: ${year}.`);
+        }
+
+        const sourceQuestions = Array.isArray(data?.questions) ? data.questions : [];
+        if (!sourceQuestions.length) errors.push("Falta questions o está vacío.");
+
+        const questions = [];
+        const seen = new Map();
+
+        sourceQuestions.forEach((q, index) => {
+            const normalized = normalizeQuestion(q, index, errors, warnings);
+            if (!normalized) return;
+
+            const key = normalizeText(normalized.question_text);
+            if (seen.has(key)) {
+                errors.push(`Pregunta duplicada dentro del JSON: #${seen.get(key) + 1} y #${index + 1}.`);
+            } else {
+                seen.set(key, index);
+            }
+
+            questions.push(normalized);
+        });
+
+        return {
+            ok: errors.length === 0,
+            errors,
+            warnings,
+            exam: {
+                title,
+                region,
+                year,
+                month: data?.month || null,
+                pdf_url: data?.pdf_url || null
+            },
+            questions,
+            rawCount: sourceQuestions.length
+        };
+    }
+
+    function normalizeQuestion(q, index, errors, warnings) {
+        if (!q || typeof q !== 'object' || Array.isArray(q)) {
+            errors.push(`Pregunta #${index + 1}: debe ser un objeto.`);
+            return null;
+        }
+
+        const questionText = String(q.question_text || q.question || q.text || '').trim();
+        if (!questionText) {
+            errors.push(`Pregunta #${index + 1}: falta question_text/question.`);
+        }
+
+        const module = String(q.module || q.topic || q.modulo || '').trim();
+        if (!module) {
+            errors.push(`Pregunta #${index + 1}: falta module.`);
+        } else if (!PER_TOPICS.includes(module)) {
+            warnings.push(`Pregunta #${index + 1}: módulo no reconocido: "${module}".`);
+        }
+
+        const options = normalizeOptions(q);
+        if (options.length < 2) {
+            errors.push(`Pregunta #${index + 1}: necesita al menos 2 opciones.`);
+        }
+
+        const correctIndex = normalizeCorrectIndex(q, options);
+        if (correctIndex < 0 || correctIndex >= options.length) {
+            errors.push(`Pregunta #${index + 1}: respuesta correcta inválida.`);
+        }
+
+        return {
+            module,
+            question_text: questionText,
+            options,
+            correct_index: correctIndex,
+            explanation: String(q.explanation || q.rationale || '').trim(),
+            image_url: q.image_url || null
+        };
+    }
+
+    function normalizeOptions(q) {
+        if (Array.isArray(q.options)) {
+            return q.options.map(opt => String(opt || '').trim()).filter(Boolean);
+        }
+
+        return ['a', 'b', 'c', 'd']
+            .map(letter => q[`option_${letter}`] || q[letter])
+            .map(opt => String(opt || '').trim())
+            .filter(Boolean);
+    }
+
+    function normalizeCorrectIndex(q, options) {
+        const raw = q.correct_index ?? q.correct_answer ?? q.correct_option ?? q.correct;
+        if (typeof raw === 'number') return raw >= 0 && raw < options.length ? raw : raw - 1;
+
+        const value = String(raw || '').trim();
+        if (!value) return -1;
+
+        if (/^\d+$/.test(value)) {
+            const num = parseInt(value, 10);
+            return num >= 0 && num < options.length ? num : num - 1;
+        }
+
+        const letterIndex = ['a', 'b', 'c', 'd'].indexOf(value.toLowerCase());
+        if (letterIndex !== -1) return letterIndex;
+
+        return options.findIndex(opt => normalizeText(opt) === normalizeText(value));
+    }
+
+    function normalizeText(value) {
+        return String(value || '')
+            .toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    async function findExistingQuestions(questionTexts) {
+        const uniqueTexts = [...new Set(questionTexts)].filter(Boolean);
+        const existing = [];
+        const batchSize = 50;
+
+        for (let i = 0; i < uniqueTexts.length; i += batchSize) {
+            const chunk = uniqueTexts.slice(i, i + batchSize);
+            const { data, error } = await supabase
+                .from('questions')
+                .select('id, question_text')
+                .in('question_text', chunk);
+
+            if (error) {
+                showStatus("No se pudo comprobar duplicados existentes: " + error.message, "warning");
+                return [];
+            }
+
+            existing.push(...(data || []));
+        }
+
+        return existing;
+    }
+
+    async function processUpload(prepared) {
+        if (!isAdmin) return { success: false, error: "Acceso denegado" };
+
+        // 1. Insertar el examen
+        const { data: examRow, error: examErr } = await supabase
+            .from('exams')
+            .insert([{ 
+                title: prepared.exam.title, 
+                region: prepared.exam.region || 'Desconocida', 
+                year: prepared.exam.year,
+                month: prepared.exam.month,
+                pdf_url: prepared.exam.pdf_url,
+                is_active: true
+            }])
+            .select()
+            .single();
+
+        if (examErr) return { success: false, error: "Error tabla 'exams': " + examErr.message };
+
+        // 2. Preparar las preguntas
+        const examId = examRow.id;
+        const questionsToInsert = prepared.questions.map(q => ({
+            exam_id: examId,
+            ...q
+        }));
+
+        // 3. Inserción masiva
+        const { error: questErr } = await supabase
+            .from('questions')
+            .insert(questionsToInsert);
+
+        if (questErr) {
+            const { error: rollbackError } = await supabase
+                .from('exams')
+                .delete()
+                .eq('id', examId);
+
+            const rollbackMsg = rollbackError
+                ? ` Además falló el rollback del examen ${examId}: ${rollbackError.message}`
+                : ` Se eliminó el examen creado (${examId}) para no dejar datos a medias.`;
+
+            return { success: false, error: "Error tabla 'questions': " + questErr.message + rollbackMsg };
+        }
+
+        return { success: true, count: questionsToInsert.length };
+    }
+
+    function renderPreview(result) {
+        preview.innerHTML = "";
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'card p-3 border-0 bg-light';
+
+        const title = document.createElement('h4');
+        title.textContent = 'Previsualización';
+        wrapper.appendChild(title);
+
+        if (result.errors?.length) {
+            wrapper.appendChild(renderList('Errores', result.errors, 'danger'));
+        }
+
+        if (result.warnings?.length) {
+            wrapper.appendChild(renderList('Avisos', result.warnings, 'warning'));
+        }
+
+        if (result.existingDuplicates?.length) {
+            wrapper.appendChild(renderList(
+                'Duplicadas en Supabase',
+                result.existingDuplicates.slice(0, 10).map(q => `#${q.id}: ${q.question_text}`),
+                'warning'
+            ));
+        }
+
+        if (result.exam) {
+            const meta = document.createElement('p');
+            meta.className = 'mb-2';
+            meta.textContent = `${result.exam.title || '(sin título)'} · ${result.exam.region || 'Sin región'} · ${result.exam.year || 'Sin año'} · ${result.questions.length} preguntas normalizadas`;
+            wrapper.appendChild(meta);
+        }
+
+        const sample = result.questions?.slice(0, 5) || [];
+        if (sample.length) {
+            const list = document.createElement('ol');
+            list.className = 'small mb-0';
+            sample.forEach(q => {
+                const item = document.createElement('li');
+                item.textContent = `${q.module}: ${q.question_text} (${q.options.length} opciones, correcta ${q.correct_index + 1})`;
+                list.appendChild(item);
+            });
+            wrapper.appendChild(list);
+        }
+
+        preview.appendChild(wrapper);
+    }
+
+    function renderList(title, items, type) {
+        const box = document.createElement('div');
+        box.className = `alert alert-${type} py-2`;
+
+        const strong = document.createElement('strong');
+        strong.textContent = `${title}:`;
+        box.appendChild(strong);
+
+        const list = document.createElement('ul');
+        list.className = 'mb-0 mt-1';
+        items.forEach(msg => {
+            const item = document.createElement('li');
+            item.textContent = msg;
+            list.appendChild(item);
+        });
+        box.appendChild(list);
+        return box;
+    }
+
+    function showStatus(msg, type) {
+        statusDiv.innerText = msg;
+        statusDiv.className = `alert status-msg alert-${type}`;
+        statusDiv.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>

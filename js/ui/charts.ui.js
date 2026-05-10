@@ -3,6 +3,8 @@
  * Encargado de renderizar gráficas y barras de progreso en el Historial.
  */
 import { state } from '../state.js';
+import { escapeHtml } from '../utils/html.js';
+import Chart from 'chart.js/auto';
 
 let resultsChartInstance = null;
 let failureChartInstance = null;
@@ -179,8 +181,8 @@ function renderExamList() {
         listEl.innerHTML += `
             <div class="flex justify-between items-center p-3 bg-white border border-slate-200 rounded-lg shadow-sm hover:shadow-md transition">
                 <div class="flex flex-col items-start">
-                    <span class="text-sm font-bold text-slate-800">${title}</span>
-                    <span class="text-xs text-slate-500">${date}</span>
+                    <span class="text-sm font-bold text-slate-800">${escapeHtml(title)}</span>
+                    <span class="text-xs text-slate-500">${escapeHtml(date)}</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <div class="px-2 py-1 rounded text-xs font-bold ${statusClass}">${status} (${percent}%)</div>
@@ -270,7 +272,7 @@ function renderMasteryBars() {
         html += `
             <div class="space-y-1 mb-3">
                 <div class="flex justify-between items-center text-sm font-semibold text-slate-700">
-                    <span>${icon} ${module}</span>
+                    <span>${escapeHtml(icon)} ${escapeHtml(module)}</span>
                     <span class="${percentClass}">${masteryPercent}%</span>
                 </div>
                 <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden shadow-inner">
@@ -279,7 +281,7 @@ function renderMasteryBars() {
                     </div>
                 </div>
                 <p class="text-[10px] text-slate-400 text-right italic">
-                    ${hasActivity ? `Fallos únicos: ${totalFailed} de ${totalQ}` : 'Sin actividad registrada'}
+                    ${hasActivity ? `Fallos únicos: ${escapeHtml(totalFailed)} de ${escapeHtml(totalQ)}` : 'Sin actividad registrada'}
                 </p>
             </div>
         `;
@@ -326,13 +328,13 @@ function renderFailuresList() {
         html += `
             <div class="bg-white p-4 rounded-lg border border-slate-200 flex items-center justify-between gap-4 animate-fade-in">
                 <div>
-                    <p class="text-sm font-medium text-slate-800">${questionText}</p>
+                    <p class="text-sm font-medium text-slate-800">${escapeHtml(questionText)}</p>
                     <div class="flex items-center gap-4 mt-2">
-                        <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">${topic}</span>
-                        <span class="text-xs font-bold text-red-600">Fallada ${f.count} ${f.count > 1 ? 'veces' : 'vez'}</span>
+                        <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">${escapeHtml(topic)}</span>
+                        <span class="text-xs font-bold text-red-600">Fallada ${escapeHtml(f.count)} ${f.count > 1 ? 'veces' : 'vez'}</span>
                     </div>
                 </div>
-                <button data-action="markFailureLearned" data-qid="${questionId}" class="p-2 rounded-full bg-emerald-100 text-emerald-600 hover:bg-emerald-200 transition shrink-0" title="Marcar como aprendida">
+                <button data-action="markFailureLearned" data-qid="${escapeHtml(questionId)}" class="p-2 rounded-full bg-emerald-100 text-emerald-600 hover:bg-emerald-200 transition shrink-0" title="Marcar como aprendida">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 </button>
             </div>

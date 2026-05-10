@@ -4,6 +4,7 @@
  */
 import { RankingService } from '../services/ranking.service.js';
 import { state } from '../state.js';
+import { escapeHtml } from '../utils/html.js';
 
 export async function renderRanking(mode = 'global') {
     const container = document.getElementById('ranking-list');
@@ -76,11 +77,11 @@ export async function renderRanking(mode = 'global') {
                 <div class="flex items-center gap-3">
                     ${medal}
                     <div>
-                        <div class="font-bold text-slate-800 text-sm">${title} ${isMe ? '(Tú)' : ''}</div>
-                        ${sub ? `<div class="text-[10px] text-slate-400">${sub}</div>` : ''}
+                        <div class="font-bold text-slate-800 text-sm">${escapeHtml(title)} ${isMe ? '(Tú)' : ''}</div>
+                        ${sub ? `<div class="text-[10px] text-slate-400">${escapeHtml(sub)}</div>` : ''}
                     </div>
                 </div>
-                <div class="font-black text-slate-800">${item.score} <span class="text-[10px] font-normal text-slate-400">pts</span></div>
+                <div class="font-black text-slate-800">${escapeHtml(item.score)} <span class="text-[10px] font-normal text-slate-400">pts</span></div>
             </div>`;
     });
     html += '</div>';

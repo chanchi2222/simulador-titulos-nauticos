@@ -1,9 +1,13 @@
 /**
  * js/services/questions.service.js
  * Servicio encargado exclusivamente de traer preguntas de la base de datos.
- * CORREGIDO: "Mix Nacional" Real (Lectura completa de IDs mediante paginación).
+ *
+ * OPTIMIZACIÓN: getRandom() usa la función RPC `get_random_questions` de Supabase
+ * para hacer la aleatorización en el servidor (ORDER BY RANDOM() LIMIT n),
+ * evitando descargar hasta 5000 IDs al cliente. Si la RPC no existe, usa fallback.
  */
 import { getSupabase } from './supabaseClient.js';
+import { logger } from '../utils/logger.js';
 
 export const QuestionService = {
 
@@ -17,14 +21,13 @@ export const QuestionService = {
       
       const supabase = getSupabase();
       
-      // Intentamos traer también la región del examen padre
       const { data, error } = await supabase
           .from('questions')
           .select('*, exams(region)') 
           .in('id', validIds);
 
       if (error) {
-          console.error("Error en getByIds:", error);
+          logger.error("Error en getByIds:", error);
           return [];
       }
       return data || [];
@@ -40,7 +43,7 @@ export const QuestionService = {
       .eq('exam_id', dbId);
 
     if (error) {
-      console.error('Error fetching by ID:', error);
+      logger.error('Error fetching by ID:', error);
       return null;
     }
     return data;
@@ -65,7 +68,7 @@ export const QuestionService = {
     const { data, error } = await query.limit(limit * 2);
 
     if (error) {
-      console.error('Error fetching by topic:', error);
+      logger.error('Error fetching by topic:', error);
       return await this.getSimpleByTopic(topic, limit);
     }
     
@@ -88,67 +91,76 @@ export const QuestionService = {
       return data || [];
   },
 
-  // --- MODO ALEATORIO REAL (Paginación completa de IDs) ---
+  /**
+   * MODO ALEATORIO — Optimizado con RPC server-side.
+   *
+   * Intenta usar la función RPC `get_random_questions(p_limit, p_region)` de Supabase,
+   * que ejecuta ORDER BY RANDOM() LIMIT n directamente en PostgreSQL (mucho más rápido).
+   *
+   * Si la RPC no existe (error PGRST202), cae en el fallback paginado (limitado a 1 página).
+   *
+   * Para crear la RPC en Supabase, ejecuta el SQL de `supabase/improvements.sql`.
+   */
   async getRandom(limit = 30, region = 'all') {
     const supabase = getSupabase();
+
+    // ── INTENTO 1: RPC server-side (rápido) ──────────────────────────────
     try {
-      let allIds = [];
-      let page = 0;
-      const pageSize = 1000; // Máximo que suele permitir Supabase por petición
-      let keepFetching = true;
+      const { data: rpcData, error: rpcError } = await supabase
+        .rpc('get_random_questions', { p_limit: limit, p_region: region });
 
-      // PASO 1: Bucle para traer TODOS los IDs (o hasta 5000)
-      // Esto soluciona que solo salgan las primeras preguntas subidas (Murcia)
-      while (keepFetching && allIds.length < 5000) {
-          // 🛡️ OPTIMIZACIÓN: Si no filtramos por región, evitamos el JOIN estricto (!inner)
-          // Esto permite encontrar preguntas que no tengan examen asignado (huérfanas)
-          const selectStr = region === 'all' ? 'id' : 'id, exams!inner(region)';
-
-          let query = supabase
-            .from('questions')
-            .select(selectStr)
-            .not('module', 'ilike', '%Carta%') // Excluir preguntas de carta para simulacros
-            .range(page * pageSize, (page + 1) * pageSize - 1);
-          
-          if (region !== 'all') {
-              query = query.eq('exams.region', region);
-          }
-
-          const { data, error } = await query;
-
-          if (error) {
-              console.error("Error paginando IDs:", error);
-              keepFetching = false;
-          } else if (data && data.length > 0) {
-              allIds = allIds.concat(data);
-              // Si devolvió menos del tamaño de página, es que ya no hay más
-              if (data.length < pageSize) keepFetching = false;
-              page++;
-          } else {
-              // No hay datos, fin.
-              keepFetching = false;
-          }
+      if (!rpcError && rpcData && rpcData.length > 0) {
+        logger.log(`🎯 getRandom via RPC: ${rpcData.length} preguntas`);
+        return rpcData;
       }
 
-      if (allIds.length === 0) return [];
+      // Si el error NO es "función no existe", lo propagamos
+      if (rpcError && rpcError.code !== 'PGRST202') {
+        logger.error('Error en RPC get_random_questions:', rpcError);
+      }
+    } catch (e) {
+      logger.warn('RPC no disponible, usando fallback:', e.message);
+    }
 
-      // PASO 2: Ahora sí, mezclamos TODOS los IDs que existen
-      const shuffled = allIds.sort(() => 0.5 - Math.random());
-      
-      // PASO 3: Cogemos los ganadores
+    // ── INTENTO 2: Fallback paginado (limitado a 1 página = 1000 IDs) ──────
+    logger.log('🔄 getRandom fallback: paginando IDs');
+    try {
+      const pageSize = 1000;
+      const selectStr = region === 'all' ? 'id' : 'id, exams!inner(region)';
+
+      let query = supabase
+        .from('questions')
+        .select(selectStr)
+        .not('module', 'ilike', '%Carta%')
+        .range(0, pageSize - 1);
+
+      if (region !== 'all') {
+        query = query.eq('exams.region', region);
+      }
+
+      const { data, error } = await query;
+
+      if (error) {
+        logger.error("Error en fallback getRandom:", error);
+        return [];
+      }
+
+      if (!data || data.length === 0) return [];
+
+      const shuffled = data.sort(() => 0.5 - Math.random());
       const selectedIds = shuffled.slice(0, limit).map(item => item.id);
-
-      // PASO 4: Traemos los detalles
       return await this.getByIds(selectedIds);
 
     } catch (e) {
-      console.error("Error en getRandom:", e);
+      logger.error("Error en getRandom fallback:", e);
       return [];
     }
   },
 
-  // --- MODO SUPERVIVENCIA (NUEVO MOTOR ROBUSTO) ---
-  // Usa offset aleatorio en lugar de descargar IDs. Mucho más rápido y seguro.
+  /**
+   * MODO SUPERVIVENCIA — Usa offset aleatorio en lugar de descargar IDs.
+   * Mucho más rápido y ligero.
+   */
   async getSurvivalRandom(limit = 10) {
       const supabase = getSupabase();
       
@@ -156,10 +168,10 @@ export const QuestionService = {
       const { count, error } = await supabase
         .from('questions')
         .select('*', { count: 'exact', head: true })
-        .not('module', 'ilike', '%Carta%'); // Excluir preguntas de carta
+        .not('module', 'ilike', '%Carta%');
       
       if (error || !count) {
-          // Fallback de emergencia: traer las primeras 10 si falla el conteo
+          logger.warn('⚠️ Fallback survival: sin conteo');
           return this.getSimpleByTopic('', limit); 
       }
 
@@ -171,11 +183,10 @@ export const QuestionService = {
       const { data } = await supabase
         .from('questions')
         .select('*, exams(region)')
-        .not('module', 'ilike', '%Carta%') // Excluir preguntas de carta
+        .not('module', 'ilike', '%Carta%')
         .range(randomOffset, randomOffset + limit - 1);
 
       if (data && data.length > 0) {
-          // Mezclar el bloque recibido para dar variedad
           return data.sort(() => 0.5 - Math.random());
       }
 

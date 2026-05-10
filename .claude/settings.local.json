@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd \"/c/Users/chanc/Desktop/proyecto claude/titulos de patrones pro\" && find . -name \"*.json\" -not -path \"./node_modules/*\" -not -path \"./.git/*\" | head -20)",
+      "Read(//c/c/Users/chanc/Desktop/proyecto claude/**)"
+    ]
+  }
+}

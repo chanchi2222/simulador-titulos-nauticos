@@ -1,12 +1,19 @@
 /**
  * js/services/userHistory.service.js
- * Carga segura del historial del usuario (NO bloqueante)
+ * Carga segura del historial del usuario (NO bloqueante).
+ *
+ * MEJORAS:
+ * - La racha (streak) se persiste en profiles.streak_count para que no
+ *   se pierda si el usuario borra cookies o LocalStorage.
+ * - Al cargar el perfil se toma el mayor entre el streak calculado
+ *   localmente y el guardado en la nube.
  */
 
 import { getSupabase } from './supabaseClient.js';
 import { mutations } from '../state/mutations.js';
 import { state } from '../state.js';
 import { showToast } from '../ui/toast.ui.js';
+import { logger } from '../utils/logger.js';
 
 // 🧠 Lógica de cálculo de Racha
 function calculateStreak(history) {
@@ -48,31 +55,55 @@ function calculateStreak(history) {
 }
 
 /**
+ * Persiste la racha en Supabase (profiles.streak_count).
+ * Solo se llama si el streak nuevo es mayor que el guardado en BD,
+ * o cuando llega a 0 (racha rota).
+ */
+async function persistStreak(userId, newStreak, cloudStreak) {
+  if (!userId) return;
+  // Solo actualizamos si cambió el valor
+  if (newStreak === cloudStreak) return;
+
+  const supabase = getSupabase();
+  const { error } = await supabase
+    .from('profiles')
+    .update({ streak_count: newStreak })
+    .eq('id', userId);
+
+  if (error) {
+    logger.warn('⚠️ No se pudo guardar la racha en Supabase:', error.message);
+  } else {
+    logger.log(`🔥 Racha guardada en nube: ${newStreak} días`);
+  }
+}
+
+/**
  * Carga el historial del usuario de forma segura.
  * ⚠️ Nunca debe romper la app ni bloquear el arranque.
  */
 export async function loadUserHistorySafe(userId) {
   if (!userId) {
-    console.warn('⚠️ loadUserHistorySafe llamado sin userId');
+    logger.warn('⚠️ loadUserHistorySafe llamado sin userId');
     return;
   }
 
   const supabase = getSupabase();
 
   try {
-    // 1. Perfil (Premium + Favoritos) - Usamos maybeSingle() para evitar error 406
+    // 1. Perfil (Premium + Favoritos + Racha guardada en nube)
     const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('user_favorites, is_premium')
+        .select('user_favorites, is_premium, streak_count')
         .eq('id', userId)
         .maybeSingle();
 
     if (profileError) {
-        console.warn('⚠️ Error cargando perfil:', profileError);
+        logger.warn('⚠️ Error cargando perfil:', profileError);
     }
 
-    const isPremium = profile?.is_premium || false;
-    const userFavorites = profile?.user_favorites || [];
+    const isPremium      = profile?.is_premium    || false;
+    const userFavorites  = profile?.user_favorites || [];
+    const cloudStreak    = profile?.streak_count   || 0;
 
     // 2. Historial de Exámenes
     const { data: examHistory, error: historyError } = await supabase
@@ -81,37 +112,43 @@ export async function loadUserHistorySafe(userId) {
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
 
-    if (historyError) console.warn('⚠️ Error cargando historial:', historyError);
+    if (historyError) logger.warn('⚠️ Error cargando historial:', historyError);
 
     // 3. Fallos acumulados
     const { data: failureAnalysis, error: failureError } = await supabase
         .from('user_failures')
-        .select('*, questions(*)') // ✅ JOIN para obtener el texto y datos de la pregunta
+        .select('*, questions(*)')
         .eq('user_id', userId);
 
-    if (failureError) console.warn('⚠️ Error cargando fallos:', failureError);
+    if (failureError) logger.warn('⚠️ Error cargando fallos:', failureError);
 
-    // Aplanamos la estructura para que sea más fácil de usar en la UI
+    // Aplanamos la estructura
     const flattenedFailures = (failureAnalysis || []).map(f => {
         if (f.questions) {
-            // Combinamos datos del fallo (como la fecha) con los de la pregunta
             return {
-                ...f.questions, // id, question_text, module, etc.
-                question_id: f.question_id, // Mantenemos el ID original del fallo
-                created_at: f.created_at,
-                user_id: f.user_id
+                ...f.questions,
+                question_id: f.question_id,
+                created_at:  f.created_at,
+                user_id:     f.user_id
             };
         }
-        return null; // Si la pregunta ya no existe, la ignoramos
-    }).filter(Boolean); // Limpiamos nulos
+        return null;
+    }).filter(Boolean);
 
     // Guardamos en el estado global
     mutations.setExamHistory(examHistory || []);
     mutations.setFailureAnalysis(flattenedFailures || []);
     
-    // 🔥 Calcular y guardar Racha
-    const streak = calculateStreak(examHistory || []);
-    mutations.setStreak(streak);
+    // 🔥 Calcular racha local
+    const localStreak = calculateStreak(examHistory || []);
+
+    // Tomamos el mayor entre local y nube (la nube puede tener un registro más largo)
+    const finalStreak = Math.max(localStreak, cloudStreak);
+    mutations.setStreak(finalStreak);
+
+    // Si el streak calculado localmente cambió respecto a lo que hay en la nube, actualizar
+    // (incluyendo cuando se rompe la racha: localStreak = 0 < cloudStreak → reseteamos nube)
+    await persistStreak(userId, localStreak, cloudStreak);
 
     // ⭐ Estado Premium
     mutations.setUserPremium(!!isPremium);
@@ -119,21 +156,20 @@ export async function loadUserHistorySafe(userId) {
     // ⭐ Fusión inteligente de favoritos (Local + Nube)
     if (userFavorites && Array.isArray(userFavorites)) {
         const localIds = state.history.vipReview?.starredIds || [];
-        // Unimos y quitamos duplicados
         const mergedIds = [...new Set([...localIds, ...userFavorites])];
         
         state.history.vipReview.starredIds = mergedIds;
-        // Actualizamos localStorage para mantenerlo sincronizado
         localStorage.setItem('per_vip_starred', JSON.stringify(mergedIds));
     }
 
-    console.log('📜 Historial cargado correctamente', {
-      exams: examHistory?.length || 0,
+    logger.log('📜 Historial cargado correctamente', {
+      exams:    examHistory?.length    || 0,
       failures: failureAnalysis?.length || 0,
+      streak:   finalStreak,
     });
   } catch (e) {
     // ⚠️ IMPORTANTE: solo warning, nunca throw
-    console.warn('⚠️ No se pudo cargar el historial del usuario', e);
+    logger.warn('⚠️ No se pudo cargar el historial del usuario', e);
   }
 }
 
@@ -160,7 +196,7 @@ export async function markFailureAsLearned(questionId) {
         .eq('question_id', questionId);
 
     if (error) {
-        console.error("Error eliminando fallo:", error);
+        logger.error("Error eliminando fallo:", error);
         showToast("No se pudo marcar como aprendida.", "error");
         return;
     }
