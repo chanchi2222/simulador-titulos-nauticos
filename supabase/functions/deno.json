@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "lib": ["deno.window"],
+    "strict": true
+  },
+  "imports": {
+    "stripe": "https://esm.sh/stripe@14.11.0?target=deno",
+    "supabase": "https://esm.sh/@supabase/supabase-js@2"
+  }
+}

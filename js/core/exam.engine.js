@@ -1,10 +1,11 @@
 /**
  * js/core/exam.engine.js
- * EL CEREBRO: Lógica pura para el examen PER.
- * Ahora incluye validación de temas eliminatorios (RIPA y Balizamiento).
+ * EL CEREBRO: Lógica pura para exámenes náuticos.
+ * Ahora soporta múltiples licencias (PNB, PER, PY, CY) con validación dinámica.
  */
 
-import { PER_STRUCTURE } from '../config.js';
+import { PER_STRUCTURE, getLicenseConfig } from '../config.js';
+import { state } from '../state.js';
 
 export { PER_STRUCTURE };
 
@@ -63,14 +64,34 @@ export const ExamEngine = {
 
     calculateResults(questions = [], userAnswers = {}) {
         let score = 0;
-        let reasons = []; // Para explicar por qué suspendió
+        let reasons = [];
         let isPass = true;
-        
-        // 1. Contadores por tema (para validar eliminatorios)
-        const topicStats = {}; 
-        PER_STRUCTURE.forEach(t => topicStats[t.name] = { correct: 0, total: 0, min: t.min, isKiller: t.isKiller });
 
-        // 2. Recorremos todas las preguntas
+        // Obtener configuración de la licencia actual
+        const licenseType = state.exam?.licenseType || 'PER';
+        const config = getLicenseConfig(licenseType);
+
+        // 1. Inicializar contadores por tema usando configuración dinámica
+        const topicStats = {};
+        config.topics.forEach(t => {
+            topicStats[t.name] = {
+                correct: 0,
+                total: 0,
+                min: 0,
+                isKiller: false
+            };
+        });
+
+        // Marcar temas críticos
+        config.criticalTopics?.forEach(ct => {
+            const topic = config.topics.find(t => t.id === ct.topicId);
+            if (topic && topicStats[topic.name]) {
+                topicStats[topic.name].min = ct.minCorrect;
+                topicStats[topic.name].isKiller = true;
+            }
+        });
+
+        // 2. Recorrer todas las preguntas
         questions.forEach((q, idx) => {
             const questionNum = idx + 1;
             const correctOpt = _getCorrectOption(q);
@@ -78,17 +99,17 @@ export const ExamEngine = {
 
             if (isCorrect) score++;
 
-            // Detectar tema según el índice (si es un examen oficial ordenado)
-            const topicRule = PER_STRUCTURE.find(t => questionNum >= t.start && questionNum <= t.end);
-            if (topicRule) {
+            // Detectar tema según el índice usando config de licencia
+            const topicRule = config.topics.find(t => questionNum >= t.start && questionNum <= t.end);
+            if (topicRule && topicStats[topicRule.name]) {
                 topicStats[topicRule.name].total++;
                 if (isCorrect) topicStats[topicRule.name].correct++;
             }
         });
 
-        // 3. Validar condiciones eliminatorias (Reglas de Oro del PER)
+        // 3. Validar condiciones eliminatorias (temas críticos)
         Object.entries(topicStats).forEach(([name, stat]) => {
-            if (stat.isKiller && stat.total > 0) { // Solo si el examen tenía esas preguntas
+            if (stat.isKiller && stat.total > 0) {
                 if (stat.correct < stat.min) {
                     isPass = false;
                     reasons.push(`Has fallado en ${name} (${stat.correct}/${stat.total} aciertos. Mínimo necesario: ${stat.min}).`);
@@ -96,9 +117,9 @@ export const ExamEngine = {
             }
         });
 
-        // 4. Validar puntuación global
-        const passMark = questions.length === 45 ? 32 : Math.ceil(questions.length * 0.7);
-        
+        // 4. Validar puntuación global usando configuración de licencia
+        const passMark = config.passingScore;
+
         if (score < passMark) {
             isPass = false;
             reasons.push(`Nota insuficiente (${score}/${questions.length}). Necesitas ${passMark}.`);
@@ -109,7 +130,9 @@ export const ExamEngine = {
             total: questions.length,
             isPass,
             reasons,
-            topicStats // <--- ¡AÑADIDO! Devolvemos las estadísticas detalladas
+            topicStats,
+            licenseType,
+            passMark
         };
     }
 };

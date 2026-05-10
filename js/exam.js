@@ -22,6 +22,12 @@ import { loadUserHistorySafe } from './services/userHistory.service.js';
 import { ProModalUI } from './ui/proModal.ui.js';
 import { renderResultsRadarChart } from './ui/charts.ui.js';
 import { createOptionsGrid } from './ui/question.ui.js';
+import { escapeHtml } from './utils/html.js';
+import confetti from 'canvas-confetti';
+import { logger } from './utils/logger.js';
+import { TimerPickerUI } from './ui/timerPicker.ui.js';
+import { QuestionTimer } from './ui/questionTimer.ui.js';
+import { getLicenseConfig } from './config.js';
 
 // --- LÓGICA PRINCIPAL ---
 
@@ -33,11 +39,24 @@ export async function startExam(examKey) {
       throw new Error("Examen no encontrado");
     }
 
+    // Determinar license_type del examen
+    const licenseType = examData.license_type || 'PER';
+    const config = getLicenseConfig(licenseType);
+
+    // Validar que la licencia esté habilitada
+    if (!config.enabled) {
+      showToast('Este título aún no está disponible', 'info');
+      throw new Error('License type not enabled');
+    }
+
     // 1️⃣ Modo examen
     mutations.setExamMode('exam');
+    mutations.setExamLicenseType(licenseType);
+
     // 2️⃣ Reset limpio
     mutations.resetSurvival();
     mutations.resetExamState();
+
     // 3️⃣ Cargar preguntas si hace falta
     let questions = examData.questions;
     if (!questions || questions.length === 0) {
@@ -47,8 +66,14 @@ export async function startExam(examKey) {
         throw new Error("No se pudieron cargar las preguntas");
       }
     }
+
+    // Validar cantidad de preguntas esperadas
+    if (questions.length !== config.totalQuestions) {
+      logger.warn(`Expected ${config.totalQuestions} questions for ${licenseType}, got ${questions.length}`);
+    }
+
     // 4️⃣ Guardar examen completo
-    mutations.setExamData({ ...examData, questions });
+    mutations.setExamData({ ...examData, questions, licenseType });
     // 5️⃣ Render
     renderExam();
   });
@@ -97,11 +122,16 @@ async function launchExamEngine(examData) {
     mutations.setExamData(examData);
     mutations.setAnswers({});
     mutations.setExamFinished(false);
-    mutations.setStudyMode(false);    
-    stopTimer(); 
-    mutations.setTimer({ interval: null, timeLeft: 5400 });
+    mutations.setStudyMode(false);
+    stopTimer();
 
-    state.exam.activeFilter = 'all'; 
+    // Elegir tiempo antes de lanzar
+    const chosenSeconds = await TimerPickerUI.show();
+    if (chosenSeconds === false) { mutations.resetExamState(); return; }
+    mutations.setTimer({ interval: null, timeLeft: chosenSeconds !== null ? chosenSeconds : 5400 });
+    state.exam._timerEnabled = chosenSeconds !== null;
+
+    state.exam.activeFilter = 'all';
 
     if (!examData.questions || examData.questions.length === 0) {
         const overlay = document.getElementById('loading-overlay');
@@ -310,7 +340,7 @@ async function handleSurvivalAnswer(option) {
 
 
 async function saveSurvivalScore(score) {
-    console.log('🏆 Intentando guardar score:', score, state.user?.data);
+    logger.log('🏆 Intentando guardar score:', score, state.user?.data?.email);
   const supabase = getSupabase();
 
   // Seguridad básica
@@ -327,7 +357,7 @@ async function saveSurvivalScore(score) {
       .maybeSingle();
 
     if (error) {
-      console.error('Error leyendo récord previo', error);
+      logger.error('Error leyendo récord previo', error);
       return;
     }
 
@@ -367,7 +397,7 @@ function endSurvival() {
   // mutations.resetSurvival();
 
 
-document.querySelectorAll('[data-action="startExam"], [data-action="startTopicPracticeExam"], [data-action="startRandomTest"]')
+document.querySelectorAll('[data-action="startTopicPracticeExam"], [data-action="startRandomTest"]')
   .forEach(el => el.classList.remove('hidden'));
 
 document.body.classList.remove('mode-survival');
@@ -407,18 +437,18 @@ function createQuestionCard(q, index) {
 
     card.innerHTML = `
         <div class="flex justify-between items-start mb-3">
-            <span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">${labelText}</span>
+            <span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">${escapeHtml(labelText)}</span>
             <div class="flex items-center gap-3">
                 <button type="button" class="text-slate-300 hover:text-red-500 transition-colors" data-action="openReportModal" data-index="${index}" title="Reportar error">
                     🚩
                 </button>
-                <button type="button" class="vip-star-btn text-2xl leading-none focus:outline-none transition-transform active:scale-125 hover:scale-110 text-yellow-500" data-qid="${q.id}">
+                <button type="button" class="vip-star-btn text-2xl leading-none focus:outline-none transition-transform active:scale-125 hover:scale-110 text-yellow-500" data-qid="${escapeHtml(q.id)}">
                     ${starIcon}
                 </button>
                 <span class="text-slate-400 text-xs">#${index + 1}</span>
             </div>
         </div>
-        <h3 class="text-lg font-bold text-slate-800 mb-4">${index + 1}. ${q.question_text || q.question}</h3>
+        <h3 class="text-lg font-bold text-slate-800 mb-4">${index + 1}. ${escapeHtml(q.question_text || q.question)}</h3>
     `;
 
     // ⭐ EVENTO CLICK ESTRELLA
@@ -442,7 +472,7 @@ function createQuestionCard(q, index) {
     if (showFeedback && (q.explanation || q.rationale)) {
         const feedbackDiv = document.createElement('div');
         feedbackDiv.className = "mt-4 p-4 bg-blue-50 border-l-4 border-blue-500 text-slate-700 text-sm rounded-r-lg shadow-sm";
-        feedbackDiv.innerHTML = `<div class="flex items-start gap-3"><span class="text-xl">💡</span><div><span class="font-bold text-blue-900 block mb-1">Explicación:</span><div class="leading-relaxed">${q.explanation || q.rationale}</div></div></div>`;
+        feedbackDiv.innerHTML = `<div class="flex items-start gap-3"><span class="text-xl">💡</span><div><span class="font-bold text-blue-900 block mb-1">Explicación:</span><div class="leading-relaxed">${escapeHtml(q.explanation || q.rationale)}</div></div></div>`;
         card.appendChild(feedbackDiv);
     }
 
@@ -522,7 +552,7 @@ export async function startTopicPracticeExam() {
   }
 
   AccessService.executeProtectedAction('topic', async () => {
-    console.log('📚 Práctica por tema:', { topic, region, limit, mode });
+    logger.log('📚 Práctica por tema:', { topic, region, limit, mode });
 
     if (!topic) {
       showToast('Selecciona un tema para empezar', 'warning');
@@ -535,7 +565,7 @@ export async function startTopicPracticeExam() {
         f.topic?.toLowerCase().includes(topic.toLowerCase())
       );
       const failureIds = [...new Set(topicFailures.map(f => f.question_id))];
-      console.log('🧩 Fallos detectados:', failureIds);
+      logger.log('🧩 Fallos detectados:', failureIds);
 
       if (mode === 'failures') {
         if (failureIds.length === 0) {
@@ -568,7 +598,7 @@ export async function startTopicPracticeExam() {
       year: new Date().getFullYear(),
       questions,
     };
-    console.log('🚀 Lanzando examen con:', examData);
+    logger.log('🚀 Lanzando examen con:', examData.title);
     await launchExamEngine(examData);
   });
 }
@@ -586,7 +616,7 @@ export async function startSavedQuestionsExam() {
       throw new Error("Error al cargar preguntas VIP");
     }
     const examData = { title: "Repaso VIP ⭐", region: "Tus Favoritas", year: new Date().getFullYear(), questions: questions };
-    console.log('🚀 Lanzando examen con:', examData);
+    logger.log('🚀 Lanzando examen con:', examData.title);
     await launchExamEngine(examData);
   });
 }
@@ -829,9 +859,18 @@ export function checkSavedSession() {
 
 export async function startSurvivalMode() {
   AccessService.executeProtectedAction('survival', async () => {
+    const licenseType = state.app.activeLicense || 'PER';
+    const config = getLicenseConfig(licenseType);
+
+    if (!config.enabled) {
+      showToast('Este título aún no está disponible', 'info');
+      throw new Error('License type not enabled');
+    }
+
     document.body.classList.add('mode-survival');
 
     mutations.setExamMode('survival');
+    mutations.setSurvivalLicenseType(licenseType);
     mutations.resetExamState();
     mutations.resetSurvival();
     SurvivalEngine.reset(); // 🧹 Limpiamos la cola anterior
@@ -876,7 +915,7 @@ export async function startSurvivalMode() {
 async function fetchRandomQuestionsPool(limit = 50) {
     const supabase = getSupabase();
     if (!supabase) {
-        console.warn("Supabase no disponible. Usando preguntas mock.");
+        logger.warn("Supabase no disponible. Usando preguntas mock.");
         return generateMockQuestions(limit); 
     }
 
@@ -885,7 +924,7 @@ async function fetchRandomQuestionsPool(limit = 50) {
         .select('module, question_text, options, correct_index, explanation, image_url')
         .limit(limit * 2);
 
-    if (error) { console.error("Error Supabase:", error); return []; }
+    if (error) { logger.error("Error Supabase:", error); return []; }
     if (!data || data.length === 0) return [];
 
     const questions = data.map(q => ({
@@ -923,9 +962,11 @@ async function saveResultToDB(score, total, examId, examTitle) {
 
   // 🛡️ PROTECCIÓN CONTRA ERROR 400
   // Convertimos a número si es posible. Si es texto (ej: 'random-custom'), enviamos null.
-  const safeExamId = (examId && !isNaN(examId)) 
-    ? parseInt(examId) 
+  const safeExamId = (examId && !isNaN(examId))
+    ? parseInt(examId)
     : null;
+
+  const licenseType = state.exam.licenseType || 'PER';
 
   try {
     const payload = {
@@ -933,6 +974,7 @@ async function saveResultToDB(score, total, examId, examTitle) {
       // exam_title: examTitle || 'Examen', // ⚠️ COMENTADO: Error PGRST204 (Columna no existe en DB)
       score,
       total_questions: total,
+      license_type: licenseType,
       created_at: new Date().toISOString()
     };
 
@@ -942,9 +984,9 @@ async function saveResultToDB(score, total, examId, examTitle) {
     }
 
     const { error } = await supabase.from('exam_results').insert(payload);
-    if (error) console.error('Error saving result:', error);
+    if (error) logger.error('Error saving result:', error);
   } catch (e) {
-    console.error(e);
+    logger.error('Error en saveResultToDB:', e);
   }
 }
 
@@ -956,15 +998,18 @@ async function saveFailuresToDB(questions, answers, examId) {
     if (failures.length === 0) return;
 
     // 🛡️ PROTECCIÓN: Igual que arriba, exam_id debe ser int o null
-    const safeExamId = (examId && !isNaN(examId)) 
-        ? parseInt(examId) 
+    const safeExamId = (examId && !isNaN(examId))
+        ? parseInt(examId)
         : null;
+
+    const licenseType = state.exam.licenseType || 'PER';
 
     const records = failures.map(f => {
         const rec = {
             user_id: state.user.data.id,
             question_id: f.id, // ✅ CORREGIDO: El ID de la pregunta es 'id'
-            topic: f.module || f.topic || 'General' // ✅ CORREGIDO: El tema es 'module'
+            topic: f.module || f.topic || 'General', // ✅ CORREGIDO: El tema es 'module'
+            license_type: licenseType
         };
         if (safeExamId !== null) rec.exam_id = safeExamId;
         return rec;
@@ -1001,7 +1046,7 @@ function renderDetailedResults() {
         }
 
         html += `<div class="${cardClasses}">`;
-        html += `<h4 class="font-bold text-slate-800 mb-3">${index + 1}. ${q.question_text || q.question}</h4>`;
+        html += `<h4 class="font-bold text-slate-800 mb-3">${index + 1}. ${escapeHtml(q.question_text || q.question)}</h4>`;
         
         const letters = ['a', 'b', 'c', 'd'];
         const options = Array.isArray(q.options) && q.options.length > 0 ? q.options : letters.map(l => q[`option_${l}`] || q[l]);
@@ -1022,13 +1067,13 @@ function renderDetailedResults() {
                 optClasses += 'bg-white text-slate-700';
             }
             
-            html += `<div class="${optClasses}"><span class="font-bold uppercase">${letter})</span><span>${optText}</span></div>`;
+            html += `<div class="${optClasses}"><span class="font-bold uppercase">${letter})</span><span>${escapeHtml(optText)}</span></div>`;
         });
         html += '</div>';
 
         if (q.explanation || q.rationale) {
             if (state.user.isPremium || state.user.isTrialActive) {
-                html += `<div class="mt-4 p-3 bg-blue-50 border-l-4 border-blue-500 text-slate-700 text-sm rounded-r-lg"><p class="font-bold text-blue-900 mb-1">💡 Explicación:</p><div class="leading-relaxed">${q.explanation || q.rationale}</div></div>`;
+                html += `<div class="mt-4 p-3 bg-blue-50 border-l-4 border-blue-500 text-slate-700 text-sm rounded-r-lg"><p class="font-bold text-blue-900 mb-1">💡 Explicación:</p><div class="leading-relaxed">${escapeHtml(q.explanation || q.rationale)}</div></div>`;
             } else {
                 html += `<div class="mt-4 p-3 bg-gray-100 text-gray-500 text-sm rounded flex items-center gap-2 cursor-pointer" data-action="showPremiumModal"><span>🔒 Desbloquear explicación</span><span class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">PRO</span></div>`;
             }
@@ -1096,7 +1141,7 @@ export function filterResultsFailures(target) {
 }
 
 export async function correctExam() {
-  console.log('🧹 Correcting exam...');
+  logger.log('🧹 Correcting exam...');
 
   try {
       // 🛡️ COMPROBACIÓN DE SEGURIDAD
@@ -1170,7 +1215,7 @@ export async function correctExam() {
 
       openResultsModal();
   } catch (error) {
-      console.error("❌ Error fatal durante la corrección:", error);
+      logger.error("❌ Error fatal durante la corrección:", error);
       showToast("Hubo un error al corregir el examen.", "error");
   }
 }
@@ -1319,6 +1364,14 @@ export function stopTimer() {
         clearInterval(state.exam.timer.interval);
         mutations.setTimerInterval(null);
     }
+    // Tambi�n para el contrarreloj por pregunta
+    QuestionTimer.stop();
+}
+
+/** Activa el Modo Contrarreloj por Pregunta */
+export function startQuestionTimerMode(secs = 30) {
+    QuestionTimer.start(secs);
+    showToast('Contrarreloj activo: ' + secs + 's por pregunta', 'info');
 }
 
 export function toggleTimer() {
