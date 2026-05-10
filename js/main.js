@@ -3,13 +3,18 @@
  * Arranque estable de la aplicación
  */
 
+/**
+ * js/main.js
+ * Arranque estable de la aplicación
+ */
+
 import { state } from './state.js';
 import { mutations } from './state/mutations.js';
 import { getSupabase } from './services/supabaseClient.js';
 import { AccessService } from './services/access.service.js';
 import { loadUserHistorySafe } from './services/userHistory.service.js';
 
-import { initHomeScreen, updateTrialBannerUI } from './ui/home.ui.js';
+import { initHomeScreen, updateTrialBannerUI, updateDailyGoalBanner } from './ui/home.ui.js';
 import { startExam } from './exam.js';
 import { showToast } from './ui/toast.ui.js';
 import { bindGlobalActions } from './ui/bindActions.js';
@@ -18,6 +23,9 @@ import { openAuthModal } from './ui/modals.ui.js';
 import { populateYearSelect } from './ui/home.ui.js';
 import { openWelcomeModal } from './ui/modals.ui.js';
 import { showHomeScreen } from './ui/navigation.ui.js';
+import { logger } from './utils/logger.js';
+import confetti from 'canvas-confetti';
+import { initLicenseSelector } from './ui/licenseSelector.ui.js';
 
 // ---------------------------------
 // SUPABASE
@@ -33,27 +41,56 @@ function hideLoader() {
 }
 
 /**
+ * Detecta retornos desde Stripe Checkout (?payment=success|cancelled)
+ * y muestra el feedback apropiado limpiando la URL.
+ */
+function handlePaymentRedirect() {
+  const params = new URLSearchParams(window.location.search);
+  const paymentStatus = params.get('payment');
+
+  if (!paymentStatus) return;
+
+  // Limpiar la URL sin recargar la página
+  const cleanUrl = window.location.pathname;
+  window.history.replaceState({}, '', cleanUrl);
+
+  if (paymentStatus === 'success') {
+    // Lanzar confeti y toast de éxito
+    setTimeout(() => {
+      showToast('🎉 ¡Pago completado! Tu cuenta PRO se activará en breves momentos.', 'success', 8000);
+      try {
+        confetti({ particleCount: 200, spread: 80, origin: { y: 0.5 }, zIndex: 9999 });
+      } catch (_) { /* confetti puede no estar disponible en todos los contextos */ }
+    }, 1500);
+  } else if (paymentStatus === 'cancelled') {
+    setTimeout(() => {
+      showToast('Pago cancelado. Puedes intentarlo de nuevo cuando quieras.', 'info', 5000);
+    }, 1000);
+  }
+}
+
+/**
  * Comprueba si el usuario está en su periodo de prueba de 3 días.
  * @param {object} user - El objeto de usuario de Supabase.
  */
 function checkTrialStatus(user) {
-    if (!user || !user.created_at || state.user.isPremium) {
-        mutations.setTrialActive(false);
-        return;
-    }
+  if (!user || !user.created_at || state.user.isPremium) {
+    mutations.setTrialActive(false);
+    return;
+  }
 
-    const TRIAL_DURATION_MS = 24 * 60 * 60 * 1000; // 24 horas
-    const registrationDate = new Date(user.created_at).getTime();
-    const now = Date.now();
-    const trialEndDate = registrationDate + TRIAL_DURATION_MS;
+  const TRIAL_DURATION_MS = 3 * 24 * 60 * 60 * 1000; // 3 días
+  const registrationDate = new Date(user.created_at).getTime();
+  const now = Date.now();
+  const trialEndDate = registrationDate + TRIAL_DURATION_MS;
 
-    if (now < trialEndDate) {
-        const timeLeftMs = trialEndDate - now;
-        const hoursLeft = Math.ceil(timeLeftMs / (1000 * 60 * 60));
-        mutations.setTrialActive(true, hoursLeft);
-    } else {
-        mutations.setTrialActive(false);
-    }
+  if (now < trialEndDate) {
+    const timeLeftMs = trialEndDate - now;
+    const hoursLeft = Math.ceil(timeLeftMs / (1000 * 60 * 60));
+    mutations.setTrialActive(true, hoursLeft);
+  } else {
+    mutations.setTrialActive(false);
+  }
 }
 
 // ---------------------------------
@@ -88,7 +125,7 @@ async function fetchExamsFromSupabase() {
     mutations.setAllExams(exams);
     state.exams.filteredKeys = Object.keys(exams);
 
-    console.log('📚 Exámenes cargados:', Object.keys(exams).length);
+    logger.log('📚 Exámenes cargados:', Object.keys(exams).length);
 
     populateYearSelect();
 
@@ -96,7 +133,7 @@ async function fetchExamsFromSupabase() {
     document.dispatchEvent(new Event('render-exam-grid'));
 
   } catch (err) {
-    console.error('❌ Error cargando exámenes:', err);
+    logger.error('❌ Error cargando exámenes:', err);
   }
 }
 
@@ -105,7 +142,10 @@ async function fetchExamsFromSupabase() {
 // ARRANQUE PRINCIPAL
 // ---------------------------------
 async function initApp() {
-  console.log('🚀 initApp (estable)');
+  logger.log('🚀 initApp (estable)');
+
+  // 💳 Detectar retorno desde Stripe antes de nada
+  handlePaymentRedirect();
 
   // Estado base limpio
   mutations.resetExamState();
@@ -113,6 +153,9 @@ async function initApp() {
   mutations.setExamMode(null);
   mutations.loadVipFromStorage();
   AccessService.loadDailyUsage();
+
+  // Inicializar selector de licencia
+  initLicenseSelector();
 
   // Failsafe loader (nunca bloquea)
   setTimeout(() => {
@@ -125,7 +168,7 @@ async function initApp() {
   // ---------------------------------
   try {
     const { data: { session } } = await supabase.auth.getSession();
-    console.log('🔄 sesión restaurada', session);
+    logger.log('🔄 sesión restaurada', session?.user?.email ?? 'ninguna');
 
     if (session?.user) {
       mutations.setUser({
@@ -135,6 +178,8 @@ async function initApp() {
 
       // Historial SOLO si hay usuario
       await loadUserHistorySafe(session.user.id);
+      // 🔒 Sincronizar uso diario con el servidor para evitar bypass de límites
+      await AccessService.syncServerUsage();
 
       checkTrialStatus(session.user);
       updateTrialBannerUI();
@@ -143,40 +188,52 @@ async function initApp() {
     }
     updateHomeAuthUI();
   } catch (e) {
-    console.warn('⚠️ No se pudo restaurar sesión', e);
+    logger.warn('⚠️ No se pudo restaurar sesión', e);
   }
 
   // ---------------------------------
   // 2️⃣ ESCUCHAR CAMBIOS DE AUTH
   // ---------------------------------
+  let lastUserId = null; // ❤️ Esta pequeña variable salva la app
+
   supabase.auth.onAuthStateChange(async (_event, session) => {
-  console.log('🔔 auth change', _event, session);
+    logger.log('🔔 auth change', _event, session?.user?.email ?? 'sin sesión');
 
-  if (session?.user) {
-    // LOGIN
-    mutations.setUser({
-      id: session.user.id,
-      email: session.user.email,
-    });
-    
-    checkTrialStatus(session.user);
-    updateTrialBannerUI();
-  } else {
-    // LOGOUT
-    mutations.setUser(null);
-    mutations.setUserPremium(false);
-    mutations.setTrialActive(false);
-  }
+    if (session?.user) {
+      // 🔥 LA MAGIA: Solo recargamos la app entera si es un usuario NUEVO o acaba de entrar
+      if (lastUserId !== session.user.id) {
+        lastUserId = session.user.id; // Nos lo guardamos para que no vuelva a molestar
 
-  // 🔑 Actualiza SIEMPRE el header
-  updateHomeAuthUI();
+        mutations.setUser({
+          id: session.user.id,
+          email: session.user.email,
+        });
 
-  // 🔔 SI SE HA CERRADO SESIÓN → ABRIR LOGIN
-  if (_event === 'SIGNED_OUT') {
-    openAuthModal('login');
-  }
-});
+        await loadUserHistorySafe(session.user.id);
+        
+        // 🔒 Sincronizar uso diario con el servidor
+        await AccessService.syncServerUsage();
 
+        checkTrialStatus(session.user);
+        updateTrialBannerUI();
+        
+        // 🔑 Actualiza el header
+        updateHomeAuthUI();
+      }
+    } else {
+      // LOGOUT
+      lastUserId = null; // Reseteamos la memoria
+      mutations.setUser(null);
+      mutations.setUserPremium(false);
+      mutations.setTrialActive(false);
+      updateHomeAuthUI();
+    }
+
+    // 🔔 SI SE HA CERRADO SESIÓN → ABRIR LOGIN
+    if (_event === 'SIGNED_OUT') {
+      openAuthModal('login');
+    }
+  });
 
   // ---------------------------------
   // 3️⃣ CARGAR HOME
@@ -213,12 +270,34 @@ async function initApp() {
 
   // 🆕 BIENVENIDA AUTOMÁTICA
   if (!localStorage.getItem('welcome_seen_v1')) {
-      openWelcomeModal();
-      localStorage.setItem('welcome_seen_v1', 'true');
+    openWelcomeModal();
+    localStorage.setItem('welcome_seen_v1', 'true');
   }
+
+  // 📅 Refrescar banner diario tras completar cualquier examen
+  document.addEventListener('history-updated', () => {
+    updateDailyGoalBanner();
+  });
+
+  // 🎯 Event listener para cambio de licencia
+  document.addEventListener('license-changed', async () => {
+    logger.log('License changed, updating UI...');
+
+    // Refrescar home screen
+    await initHomeScreen();
+
+    // Recargar historial si hay usuario
+    if (state.user.data?.id) {
+      const licenseType = state.app.activeLicense;
+      await loadUserHistorySafe(state.user.data.id);
+    }
+  });
+
 }
 
 // ---------------------------------
 // DOM READY (UNA SOLA VEZ)
 // ---------------------------------
 document.addEventListener('DOMContentLoaded', initApp);
+
+// PWA SW registration moved to index.html

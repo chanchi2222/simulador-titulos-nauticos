@@ -8,9 +8,12 @@ import { mutations } from '../state/mutations.js';
 import { showToast } from './toast.ui.js';
 import { AccessService } from '../services/access.service.js';
 import { DiagnosticService } from '../services/diagnostic.service.js';
-import { PER_TOPICS } from '../config.js';
+import { PER_TOPICS, getTopics } from '../config.js';
 import { getSupabase } from '../services/supabaseClient.js';
 import { openPredictionModal } from './modals.ui.js';
+import { escapeHtml } from '../utils/html.js';
+import { logger } from '../utils/logger.js';
+import { renderLicenseSelector } from './licenseSelector.ui.js';
 
 
 let examsPerPage = 6;
@@ -22,6 +25,32 @@ let currentExamLimit = examsPerPage;
 state.ui = state.ui || {};
 state.ui.selectedYear = 'all';
 state.ui.selectedRegion = 'all';
+
+function bindHomeFiltersOnce() {
+  if (state.ui.filtersInitialized) return;
+
+  const regionSelect = document.getElementById('region-filter');
+  if (regionSelect) {
+    regionSelect.addEventListener('change', (e) => {
+      const region = e.target.value;
+      state.ui.selectedRegion = region;
+      logger.log('📍 Cambio comunidad:', region);
+      applyCombinedFilters();
+    });
+  }
+
+  const yearSelect = document.getElementById('year-filter');
+  if (yearSelect) {
+    yearSelect.addEventListener('change', (e) => {
+      const year = e.target.value;
+      state.ui.selectedYear = year;
+      logger.log('🟢 Cambio año detectado:', year);
+      applyCombinedFilters();
+    });
+  }
+
+  mutations.setFiltersInitialized(true);
+}
 
 // =======================================================
 // COLORES POR COMUNIDAD
@@ -46,19 +75,22 @@ const REGION_COLORS = {
 // RELLENAR SELECTS DE TEMAS
 // =======================================================
 function populateTopicSelects() {
+  const activeLicense = state.app.activeLicense || 'PER';
+  const topics = getTopics(activeLicense);
+
   const topicPractice = document.getElementById('topic-practice-select');
   const topicFilter = document.getElementById('topic-select');
 
   if (topicPractice) {
     topicPractice.innerHTML =
       '<option value="">Elige un tema...</option>' +
-      PER_TOPICS.map(t => `<option value="${t}">${t}</option>`).join('');
+      topics.map(t => `<option value="${t}">${t}</option>`).join('');
   }
 
   if (topicFilter) {
     topicFilter.innerHTML =
       '<option value="all">📚 Todos los Temas</option>' +
-      PER_TOPICS.map(t => `<option value="${t}">${t}</option>`).join('');
+      topics.map(t => `<option value="${t}">${t}</option>`).join('');
   }
 }
 
@@ -210,24 +242,32 @@ function updateGraduateCount() {
   const el = document.getElementById('graduates-count');
   const modalEl = document.getElementById('graduate-modal-count');
   
-  // Base histórica para motivar (simula comunidad)
+  // Base histórica para motivar (simula comunidad activa)
   let total = 1240; 
 
-  const supabase = getSupabase();
-  if (supabase) {
-      supabase.from('exam_results')
-        .select('*', { count: 'exact', head: true })
-        .gte('score', 32) // Aprobados reales
-        .then(({ count }) => {
-            if (count) total += count;
-            if (el) el.textContent = total;
-            if (modalEl) modalEl.textContent = total;
-        });
-  }
-  
-  // Valor inicial
+  // Valor inicial inmediato (evita parpadeo)
   if (el) el.textContent = total;
   if (modalEl) modalEl.textContent = total;
+
+  const supabase = getSupabase();
+  if (!supabase) return;
+
+  // ✅ FIX: la tabla real es exam_history, no exam_results
+  // Contamos exámenes donde score >= 32 (criterio de aprobado PER: 32/45)
+  supabase
+    .from('exam_history')
+    .select('*', { count: 'exact', head: true })
+    .gte('general_correct', 32)
+    .then(({ count, error }) => {
+        if (error) {
+          logger.warn('⚠️ No se pudo obtener el contador de graduados:', error.message);
+          return;
+        }
+        if (count) total += count;
+        if (el) el.textContent = total;
+        if (modalEl) modalEl.textContent = total;
+        logger.log('🎓 Graduados contados:', total);
+    });
 }
 
 // =======================================================
@@ -249,16 +289,55 @@ export function updateStreakUI() {
 }
 
 // =======================================================
+// BANNER OBJETIVO DIARIO
+// =======================================================
+export function updateDailyGoalBanner() {
+  const banner = document.getElementById('daily-goal-banner');
+  const msgEl  = document.getElementById('daily-goal-msg');
+  const iconEl = document.getElementById('daily-goal-icon');
+  if (!banner || !msgEl) return;
+
+  const history = state.history.examHistoryCache || [];
+  const today   = new Date().toDateString();
+
+  const practicedToday = history.some(h => {
+    if (!h.created_at) return false;
+    return new Date(h.created_at).toDateString() === today;
+  });
+
+  if (practicedToday) {
+    banner.className = banner.className.replace(/bg-\S+/g, '').trim();
+    banner.classList.add('bg-emerald-50', 'border-emerald-200');
+    if (iconEl) iconEl.textContent = '✅';
+    msgEl.textContent = '¡Ya practicaste hoy! Sigue así ⚓';
+    msgEl.className = 'text-sm font-semibold text-emerald-700';
+  } else {
+    banner.className = banner.className.replace(/bg-\S+/g, '').trim();
+    banner.classList.add('bg-amber-50', 'border-amber-200');
+    if (iconEl) iconEl.textContent = '⚠️';
+    msgEl.textContent = 'Aún no has practicado hoy. ¡Tu racha te necesita!';
+    msgEl.className = 'text-sm font-semibold text-amber-700';
+  }
+
+  banner.classList.remove('hidden');
+}
+
+// =======================================================
 // INICIALIZAR HOME
 // =======================================================
 export function initHomeScreen() {
 
+  // 0️⃣ Renderizar selector de licencia
+  renderLicenseSelector();
+
   // 1️⃣ Rellenar temas
   populateTopicSelects();
+  bindHomeFiltersOnce();
   updateVipCounter();
   updateDiagnosticUI();
   updateGraduateCount();
-  updateStreakUI(); // 👈 Actualizar racha
+  updateStreakUI();
+  updateDailyGoalBanner(); // 📅 Banner de objetivo diario
 
   // 4️⃣ ONBOARDING INTELIGENTE
   // Si no hay historial, mostramos los pasos iniciales
@@ -352,37 +431,14 @@ setTimeout(() => {
     btn.dataset.examKey = key;
 
     btn.innerHTML = `
-      <div class="font-bold">${exam.title}</div>
+      <div class="font-bold">${escapeHtml(exam.title)}</div>
       <div class="text-xs opacity-80">
-        ${exam.region} · ${exam.year}
+        ${escapeHtml(exam.region)} · ${escapeHtml(exam.year)}
       </div>
     `;
 
     grid.appendChild(btn);
   });
-
-  // 🔗 FILTRO POR COMUNIDAD
-const regionSelect = document.getElementById('region-filter');
-if (regionSelect) {
-  regionSelect.addEventListener('change', (e) => {
-    const region = e.target.value;
-    state.ui.selectedRegion = region;
-    console.log('📍 Cambio comunidad:', region);
-    applyCombinedFilters();
-  });
-}
-
-// 🔗 FILTRO POR AÑO
-const yearSelect = document.getElementById('year-filter');
-if (yearSelect) {
-  yearSelect.addEventListener('change', (e) => {
-    const year = e.target.value;
-    state.ui.selectedYear = year;
-    console.log('🟢 Cambio año detectado:', year);
-    applyCombinedFilters();
-  });
-}
-
 
   // 🔄 Botón "Ver más"
   const loadMore = document.getElementById('load-more-container');
@@ -416,6 +472,7 @@ export function loadMoreExams() {
 function applyCombinedFilters() {
   const year = state.ui?.selectedYear || 'all';
   const region = state.ui?.selectedRegion || 'all';
+  const activeLicense = state.app.activeLicense || 'PER';
 
   const allKeys = Object.keys(state.exams.allExams || {});
 
@@ -423,21 +480,25 @@ function applyCombinedFilters() {
     const exam = state.exams.allExams[key];
     if (!exam) return false;
 
+    const matchLicense =
+      exam.license_type === activeLicense ||
+      (!exam.license_type && activeLicense === 'PER');
+
     const matchYear =
       year === 'all' || String(exam.year) === String(year);
 
     const matchRegion =
       region === 'all' || exam.region === region;
 
-    return matchYear && matchRegion;
+    return matchLicense && matchYear && matchRegion;
   });
 
   // 🔁 reset paginación
   currentExamLimit = examsPerPage;
 
-  console.log(
+  logger.log(
     '🧩 Filtros combinados:',
-    { year, region },
+    { license: activeLicense, year, region },
     state.exams.filteredKeys.length
   );
 
@@ -462,7 +523,7 @@ export function populateYearSelect() {
     '<option value="all">📅 Todos los años</option>' +
     sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
 
-  console.log('📅 Selector años poblado:', sortedYears);
+  logger.log('📅 Selector años poblado:', sortedYears);
 }
 
 export function handleApprovalPrediction() {
@@ -472,7 +533,7 @@ export function handleApprovalPrediction() {
         if (!result.ready) {
             showToast(result.msg, "info");
             // No lanzamos error para no contar como "uso" si no hay datos
-            return;
+            return false;
         }
         
         openPredictionModal(result);

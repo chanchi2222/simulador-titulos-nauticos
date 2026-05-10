@@ -7,6 +7,14 @@
 export const state = {
 
   /* =========================
+   * APP CONFIG
+   * ========================= */
+  app: {
+    activeLicense: 'PER',
+    isLoading: false
+  },
+
+  /* =========================
    * USUARIO
    * ========================= */
   user: {
@@ -32,6 +40,7 @@ export const state = {
    * ========================= */
   exam: {
     mode: null,          // 'exam' | 'survival'
+    licenseType: null,   // Tipo de licencia del examen en curso
     data: null,          // Datos del examen (SOLO modo examen)
     answers: {},         // { [index]: 'a' | 'b' | 'c' | 'd' }
     isFinished: false,
@@ -48,6 +57,7 @@ export const state = {
    * ========================= */
   survival: {
     isActive: false,
+    licenseType: null,   // Tipo de licencia en modo survival
     lives: 3,
     score: 0,
     currentQuestion: null
@@ -57,6 +67,9 @@ export const state = {
    * UI
    * ========================= */
   ui: {
+    currentScreen: 'home',
+    selectedRegion: '',
+    selectedYear: '',
     filteredKeys: [],
     currentExamLimit: 6,
     homeInitialized: false,

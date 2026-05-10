@@ -6,6 +6,8 @@
 
 import { handleAuth, handleLogout, signInWithGoogle } from '../auth.js';
 import { showToast } from './toast.ui.js';
+import { state } from '../state.js';
+import { getSupabase } from '../services/supabaseClient.js';
 
 
 import {
@@ -26,6 +28,7 @@ import { switchTab, renderHistoryCharts } from './charts.ui.js';
 import { openGraduateModal, closeGraduateModal } from './modals.ui.js';
 import { startFailurePracticeExam } from '../exam.js';
 import { showHomeScreen, exitExam } from './navigation.ui.js';
+import { handleLicenseChange } from './licenseSelector.ui.js';
 
 import { resetPassword } from '../auth.js';
 import { loadMoreExams, handleApprovalPrediction } from './home.ui.js';
@@ -55,6 +58,7 @@ import {
   closeCheatsheet,
   openWelcomeModal,
   closeWelcomeModal,
+  closeImageModal,
   closePredictionModal
 } from './modals.ui.js';
 
@@ -107,6 +111,118 @@ function rateApp() {
   showToast("¡Gracias por tu valoración! ⭐⭐⭐⭐⭐", "success");
 }
 
+function hideLoading() {
+  const overlay = document.getElementById('loading-overlay');
+  if (overlay) overlay.classList.add('hidden');
+  showHomeScreen();
+}
+
+function selectPlan(target) {
+  const plan = target?.dataset?.plan;
+  if (!plan) return;
+
+  mutations.setSelectedPlan(plan);
+
+  // Reset todas las tarjetas
+  document.querySelectorAll('.plan-card').forEach(card => {
+    card.classList.remove(
+      'border-blue-500', 'border-yellow-400', 'border-purple-500', 'border-emerald-500',
+      'bg-blue-50', 'bg-yellow-50', 'bg-purple-50', 'bg-emerald-50',
+      'shadow-lg', 'shadow-md', 'ring-2', 'ring-blue-500', 'ring-yellow-400',
+      'ring-purple-500', 'ring-emerald-500'
+    );
+    card.classList.add('border-slate-200');
+  });
+
+  // Estilos por plan
+  const PLAN_STYLES = {
+    monthly:   { border: 'border-blue-500',    bg: 'bg-blue-50',    ring: 'ring-blue-500',    label: 'Mensual — 7,99€/mes' },
+    quarterly: { border: 'border-purple-500',  bg: 'bg-purple-50',  ring: 'ring-purple-500',  label: 'Trimestral — 15,00€' },
+    yearly:    { border: 'border-emerald-500', bg: 'bg-emerald-50', ring: 'ring-emerald-500', label: 'Anual — 50,00€' },
+    lifetime:  { border: 'border-yellow-400',  bg: 'bg-yellow-50',  ring: 'ring-yellow-400',  label: 'Vitalicio — 75,00€' },
+  };
+
+  const style = PLAN_STYLES[plan];
+  if (!style) return;
+
+  target.classList.remove('border-slate-200');
+  target.classList.add(style.border, style.bg, 'shadow-lg', 'ring-2', style.ring);
+
+  const payBtn = document.getElementById('pay-btn');
+  if (payBtn) {
+    payBtn.disabled = false;
+    payBtn.textContent = `Continuar con ${style.label}`;
+    payBtn.className = payBtn.className
+      .replace(/bg-\S+/, '')
+      .replace(/hover:bg-\S+/, '')
+      .trim();
+    payBtn.classList.add(
+      plan === 'lifetime' ? 'bg-yellow-500' : 'bg-slate-900',
+      plan === 'lifetime' ? 'hover:bg-yellow-600' : 'hover:bg-slate-800'
+    );
+  }
+}
+
+async function processPayment() {
+  if (!state.ui.selectedPlan) {
+    showToast('Selecciona un plan antes de continuar', 'warning');
+    return;
+  }
+
+  if (!state.user.data) {
+    showToast('Inicia sesión primero para continuar con el pago', 'warning');
+    return;
+  }
+
+  const payBtn = document.getElementById('pay-btn');
+  const originalText = payBtn?.textContent ?? 'Continuar';
+  if (payBtn) { payBtn.disabled = true; payBtn.textContent = '⏳ Conectando con Stripe...'; }
+
+  try {
+    const supabase = getSupabase();
+    if (!supabase) throw new Error('Supabase no disponible');
+
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://lizdcgchdwoejgvsywnn.supabase.co';
+    const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'literal:SUPABASE_PUBLISHABLE_KEY_REMOVED_FROM_HISTORY';
+
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token || anonKey;
+
+    const response = await fetch(`${supabaseUrl}/functions/v1/stripe-checkout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        plan:      state.ui.selectedPlan,
+        userId:    state.user.data.id,
+        userEmail: state.user.data.email,
+      })
+    });
+
+    const responseData = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(responseData.error || `HTTP Error ${response.status}: Revisa los logs en Supabase`);
+    }
+
+    if (!responseData?.url) {
+      throw new Error('No se recibió la URL de Stripe desde el servidor');
+    }
+
+    // Redirigir al Checkout de Stripe
+    window.location.href = responseData.url;
+
+  } catch (err) {
+    console.error('Error en processPayment:', err);
+    // Mostrar el error real en pantalla para facilitar el debug
+    const errorMsg = err?.message || 'Fallo desconocido';
+    showToast(`Error iniciando pago: ${errorMsg}`, 'error', 6000);
+    if (payBtn) { payBtn.disabled = false; payBtn.textContent = originalText; }
+  }
+}
+
 /**
  * Enlaza todas las acciones globales basadas en data-action
  */
@@ -125,12 +241,16 @@ export function bindGlobalActions() {
       // AUTH
       handleLogout,
       signInWithGoogle,
+      'hide-loading': hideLoading,
       openAuthModal: () => openAuthModal(target.dataset.mode),
       closeAuthModal,
       toggleAuthMode,
       openResetPassword,
     closeResetPassword,
       sendPasswordReset,
+
+      // LICENCIAS
+      selectLicense: (target) => handleLicenseChange(target.dataset.license),
 
       // HISTORIAL / MODALES
       openHistory,
@@ -139,6 +259,8 @@ export function bindGlobalActions() {
       closeResults,
       showPremiumModal,
       closePremiumModal,
+      selectPlan,
+      processPayment,
       switchTab: (target) => switchTab(target.dataset.tab),
   openGraduateModal,
   goProFromLock,
@@ -158,6 +280,7 @@ export function bindGlobalActions() {
       closeCheatsheet,
       openWelcomeModal,
       closeWelcomeModal,
+      closeImageModal,
 
       // EXÁMENES
       startRandomTest,
@@ -203,7 +326,7 @@ export function bindGlobalActions() {
       markFailureLearned: (target) => markFailureAsLearned(target.dataset.qid),
 
 // HOME / UI
-  showHomeScreen
+  showHomeScreen,
 
     };
 
@@ -241,4 +364,8 @@ export function bindGlobalActions() {
 
   // Escuchar evento para actualizar el modal de historial
   document.addEventListener('history-updated', renderHistoryCharts);
+
+  // Pre-seleccionar el plan vitalicio por defecto al abrir el modal
+  const defaultPlanCard = document.querySelector('.plan-card[data-plan="lifetime"]');
+  if (defaultPlanCard) selectPlan(defaultPlanCard);
 }

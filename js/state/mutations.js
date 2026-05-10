@@ -212,6 +212,34 @@ export const mutations = {
         state.history.vipReview.starredIds = JSON.parse(saved);
       }
     } catch (e) { console.error("Error cargando VIPs", e); }
+  },
+
+  /* =========================
+   * LICENCIAS
+   * ========================= */
+  setActiveLicense(licenseType) {
+    console.log('[MUTATION] setActiveLicense:', licenseType);
+    state.app.activeLicense = licenseType;
+
+    try {
+      localStorage.setItem('preferred_license', licenseType);
+    } catch (e) {
+      console.error('Error saving license preference:', e);
+    }
+
+    document.dispatchEvent(new CustomEvent('license-changed', {
+      detail: { licenseType }
+    }));
+  },
+
+  setExamLicenseType(licenseType) {
+    console.log('[MUTATION] setExamLicenseType:', licenseType);
+    state.exam.licenseType = licenseType;
+  },
+
+  setSurvivalLicenseType(licenseType) {
+    console.log('[MUTATION] setSurvivalLicenseType:', licenseType);
+    state.survival.licenseType = licenseType;
   }
 
 };
