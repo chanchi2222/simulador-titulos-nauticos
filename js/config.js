@@ -32,22 +32,37 @@ export const LICENSE_CONFIGS = {
         name: 'PNB - Patrón de Navegación Básica',
         shortName: 'PNB',
         description: 'Navegación hasta 5 millas de la costa',
-        totalQuestions: 20,
-        passingScore: 13,
-        passingPercentage: 0.65,
-        timeLimit: 40 * 60,
+        totalQuestions: 27,
+        passingScore: 17,
+        passingPercentage: 0.6296,
+        timeLimit: 45 * 60,
         color: '#10b981',
         icon: '⛵',
         topics: [
-            { id: 1, name: 'Nomenclatura náutica', start: 1, end: 5 },
-            { id: 2, name: 'Elementos de amarre', start: 6, end: 8 },
-            { id: 3, name: 'Seguridad', start: 9, end: 12 },
-            { id: 4, name: 'Legislación', start: 13, end: 14 },
-            { id: 5, name: 'Balizamiento', start: 15, end: 17 },
-            { id: 6, name: 'Reglamento básico', start: 18, end: 20 }
+            { id: 1, name: 'Nomenclatura náutica', start: 1, end: 4 },
+            { id: 2, name: 'Elementos de amarre y fondeo', start: 5, end: 6 },
+            { id: 3, name: 'Seguridad', start: 7, end: 10 },
+            { id: 4, name: 'Legislación', start: 11, end: 12 },
+            { id: 5, name: 'Balizamiento', start: 13, end: 17 },
+            { id: 6, name: 'Reglamento (RIPA)', start: 18, end: 27 }
         ],
-        criticalTopics: [],
-        enabled: false
+        criticalTopics: [
+            {
+                name: 'Balizamiento',
+                topicId: 5,
+                questionRange: [13, 17],
+                minCorrect: 3,
+                total: 5
+            },
+            {
+                name: 'Reglamento (RIPA)',
+                topicId: 6,
+                questionRange: [18, 27],
+                minCorrect: 5,
+                total: 10
+            }
+        ],
+        enabled: true
     },
 
     PER: {
@@ -98,26 +113,49 @@ export const LICENSE_CONFIGS = {
         name: 'Patrón de Yate',
         shortName: 'PY',
         description: 'Navegación hasta 150 millas de la costa',
-        totalQuestions: 48,
-        passingScore: 33,
-        passingPercentage: 0.6875,
+        totalQuestions: 40,
+        passingScore: 28,
+        passingPercentage: 0.70,
         timeLimit: 120 * 60,
         color: '#8b5cf6',
         icon: '⛴️',
         topics: [
-            { id: 1, name: 'Seguridad y Legislación', start: 1, end: 5 },
-            { id: 2, name: 'Navegación', start: 6, end: 20 }
+            { id: 1, name: 'Seguridad en la mar', start: 1, end: 10 },
+            { id: 2, name: 'Meteorología', start: 11, end: 20 },
+            { id: 3, name: 'Teoría de navegación', start: 21, end: 30 },
+            { id: 4, name: 'Navegación carta', start: 31, end: 40 }
         ],
         criticalTopics: [
             {
-                name: 'Navegación',
+                name: 'Seguridad en la mar',
+                topicId: 1,
+                questionRange: [1, 10],
+                minCorrect: 5,
+                total: 10
+            },
+            {
+                name: 'Meteorología',
                 topicId: 2,
-                questionRange: [6, 20],
-                minCorrect: 10,
-                total: 15
+                questionRange: [11, 20],
+                minCorrect: 5,
+                total: 10
+            },
+            {
+                name: 'Teoría de navegación',
+                topicId: 3,
+                questionRange: [21, 30],
+                minCorrect: 5,
+                total: 10
+            },
+            {
+                name: 'Navegación carta',
+                topicId: 4,
+                questionRange: [31, 40],
+                minCorrect: 7,
+                total: 10
             }
         ],
-        enabled: false
+        enabled: true
     },
 
     CY: {
@@ -125,17 +163,49 @@ export const LICENSE_CONFIGS = {
         name: 'Capitán de Yate',
         shortName: 'CY',
         description: 'Navegación sin límite de distancia',
-        totalQuestions: 48,
-        passingScore: 33,
-        passingPercentage: 0.6875,
-        timeLimit: 120 * 60,
+        totalQuestions: 40,
+        passingScore: 28,
+        passingPercentage: 0.70,
+        timeLimit: 150 * 60,
         color: '#ef4444',
         icon: '🛳️',
         topics: [
-            { id: 1, name: 'Navegación avanzada', start: 1, end: 15 }
+            { id: 1, name: 'Teoría de navegación', start: 1, end: 10 },
+            { id: 2, name: 'Cálculo de navegación', start: 11, end: 20 },
+            { id: 3, name: 'Meteorología', start: 21, end: 30 },
+            { id: 4, name: 'Inglés', start: 31, end: 40 }
         ],
-        criticalTopics: [],
-        enabled: false
+        criticalTopics: [
+            {
+                name: 'Teoría de navegación',
+                topicId: 1,
+                questionRange: [1, 10],
+                minCorrect: 5,
+                total: 10
+            },
+            {
+                name: 'Cálculo de navegación',
+                topicId: 2,
+                questionRange: [11, 20],
+                minCorrect: 6,
+                total: 10
+            },
+            {
+                name: 'Meteorología',
+                topicId: 3,
+                questionRange: [21, 30],
+                minCorrect: 5,
+                total: 10
+            },
+            {
+                name: 'Inglés',
+                topicId: 4,
+                questionRange: [31, 40],
+                minCorrect: 5,
+                total: 10
+            }
+        ],
+        enabled: true
     }
 };
 

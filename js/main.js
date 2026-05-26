@@ -26,6 +26,7 @@ import { showHomeScreen } from './ui/navigation.ui.js';
 import { logger } from './utils/logger.js';
 import confetti from 'canvas-confetti';
 import { initLicenseSelector } from './ui/licenseSelector.ui.js';
+import { initButtonEnhancer, addShakeAnimation } from './ui/interactions.ui.js';
 
 // ---------------------------------
 // SUPABASE
@@ -102,7 +103,7 @@ async function fetchExamsFromSupabase() {
   try {
     const { data, error } = await supabase
       .from('exams')
-      .select('id, title, region, year, month, pdf_url')
+      .select('id, title, region, year, month, pdf_url, pdf_url_navigation')
       .eq('is_active', true);
 
     if (error) throw error;
@@ -117,6 +118,7 @@ async function fetchExamsFromSupabase() {
         region: ex.region,
         year: ex.year,
         pdfUrl: ex.pdf_url,
+        pdfUrlNavigation: ex.pdf_url_navigation,
         questions: [],
       };
     });
@@ -255,6 +257,10 @@ async function initApp() {
 
   // Acciones globales (data-action)
   bindGlobalActions();
+
+  // Inicializar mejoras de UX
+  addShakeAnimation();
+  initButtonEnhancer();
 
   // 🔄 Scroll Listener para botón "Volver arriba"
   const backToTop = document.getElementById('back-to-top');

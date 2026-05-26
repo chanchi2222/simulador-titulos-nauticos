@@ -22,13 +22,15 @@ ALTER TABLE profiles
 --    Parámetros:
 --      p_limit  integer  – Número de preguntas a devolver (ej: 30)
 --      p_region text     – Región a filtrar, o 'all' para todo España
+--      p_license_type text – Licencia a filtrar: PNB, PER, PY o CY
 --
 --    Uso desde JS:
---      supabase.rpc('get_random_questions', { p_limit: 30, p_region: 'all' })
+--      supabase.rpc('get_random_questions', { p_limit: 30, p_region: 'all', p_license_type: 'PER' })
 -- ────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION get_random_questions(
   p_limit  integer DEFAULT 30,
-  p_region text    DEFAULT 'all'
+  p_region text    DEFAULT 'all',
+  p_license_type text DEFAULT 'PER'
 )
 RETURNS SETOF questions
 LANGUAGE sql
@@ -39,12 +41,13 @@ AS $$
   LEFT JOIN exams e ON e.id = q.exam_id
   WHERE  q.module NOT ILIKE '%Carta%'                          -- excluir carta de navegación
     AND  (p_region = 'all' OR e.region = p_region)            -- filtro de región
+    AND  q.license_type::text = p_license_type                 -- filtro de licencia
   ORDER  BY RANDOM()
   LIMIT  p_limit;
 $$;
 
 -- Permisos: cualquier usuario autenticado o anónimo puede llamar a la función
-GRANT EXECUTE ON FUNCTION get_random_questions(integer, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION get_random_questions(integer, text, text) TO anon, authenticated;
 
 
 -- ────────────────────────────────────────────────────────────
@@ -75,7 +78,7 @@ CREATE INDEX IF NOT EXISTS idx_exam_history_score
 -- WHERE table_name = 'profiles' AND column_name = 'streak_count';
 
 -- Probar la función RPC:
--- SELECT * FROM get_random_questions(5, 'all');
+-- SELECT * FROM get_random_questions(5, 'all', 'PER');
 
 -- Ver los índices creados:
 -- SELECT indexname FROM pg_indexes WHERE tablename = 'exam_history';

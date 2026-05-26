@@ -22,11 +22,11 @@ export const SurvivalEngine = {
    * (Usa sistema de cola para evitar latencia)
    * @returns {Object|null}
    */
-  async nextQuestion() {
+  async nextQuestion(licenseType = 'PER') {
     // Estrategia de carga inteligente:
     // Si quedan pocas preguntas, lanzamos petición.
     if (questionQueue.length <= 2) {
-      const fetchPromise = this.fetchBatch();
+      const fetchPromise = this.fetchBatch(licenseType);
       // Si la cola está VACÍA, nos vemos obligados a esperar a que termine
       if (questionQueue.length === 0) await fetchPromise;
     }
@@ -34,12 +34,12 @@ export const SurvivalEngine = {
     return questionQueue.pop() || null;
   },
 
-  async fetchBatch() {
+  async fetchBatch(licenseType = 'PER') {
     if (isFetching) return;
     isFetching = true;
     try {
       // Usamos el nuevo método optimizado getSurvivalRandom
-      const questions = await QuestionService.getSurvivalRandom(10);
+      const questions = await QuestionService.getSurvivalRandom(10, licenseType);
       if (questions && questions.length > 0) {
         questionQueue.push(...questions);
       } else {

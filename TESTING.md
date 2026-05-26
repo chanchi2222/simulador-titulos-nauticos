@@ -17,15 +17,14 @@
 
 - [ ] ✅ El selector de licencias es visible
 - [ ] ✅ Muestra 4 botones: ⛵ PNB, 🚤 PER, ⛴️ PY, 🛳️ CY
-- [ ] ✅ PER está activo (fondo azul)
-- [ ] ✅ PNB, PY, CY muestran candado 🔒
-- [ ] ✅ Al hacer hover en PER funciona
-- [ ] ✅ Al hacer hover en licencias bloqueadas muestra cursor "not-allowed"
+- [ ] ✅ PER está activo por defecto (fondo azul)
+- [ ] ✅ PNB, PY, CY son seleccionables si hay datos cargados para esas licencias
+- [ ] ✅ Al hacer hover en cualquier licencia habilitada funciona
 
 **Prueba de Interacción:**
-- [ ] Click en PNB → Toast: "Este título aún no está disponible. Próximamente."
-- [ ] Click en PY → Toast: "Este título aún no está disponible. Próximamente."
-- [ ] Click en CY → Toast: "Este título aún no está disponible. Próximamente."
+- [ ] Click en PNB → cambia el selector activo a PNB y filtra exámenes/preguntas PNB
+- [ ] Click en PY → cambia el selector activo a PY y filtra exámenes/preguntas PY
+- [ ] Click en CY → cambia el selector activo a CY y filtra exámenes/preguntas CY
 - [ ] Click en PER (ya activo) → No hace nada
 
 **Prueba de Persistencia:**

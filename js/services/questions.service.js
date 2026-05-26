@@ -12,7 +12,7 @@ import { logger } from '../utils/logger.js';
 export const QuestionService = {
 
   // Obtener preguntas específicas por sus IDs
-  async getByIds(ids = []) {
+  async getByIds(ids = [], licenseType = null) {
       if (!ids.length) return [];
 
       // 🛡️ SANITIZACIÓN: Eliminar nulos o undefined para evitar error 400 de Supabase
@@ -21,10 +21,16 @@ export const QuestionService = {
       
       const supabase = getSupabase();
       
-      const { data, error } = await supabase
+      let query = supabase
           .from('questions')
           .select('*, exams(region)') 
           .in('id', validIds);
+
+      if (licenseType) {
+          query = query.eq('license_type', licenseType);
+      }
+
+      const { data, error } = await query;
 
       if (error) {
           logger.error("Error en getByIds:", error);
@@ -36,10 +42,10 @@ export const QuestionService = {
   // Obtener preguntas por ID de examen (DB)
   async getByExamId(dbId) {
     const supabase = getSupabase();
-    
+
     const { data, error } = await supabase
       .from('questions')
-      .select('*')
+      .select('*, exams(pdf_url, pdf_url_navigation)')
       .eq('exam_id', dbId);
 
     if (error) {
@@ -50,14 +56,15 @@ export const QuestionService = {
   },
 
   // Práctica por Temas
-  async getByTopic(topic, limit = 20, region = 'all') {
+  async getByTopic(topic, limit = 20, region = 'all', licenseType = 'PER') {
     const supabase = getSupabase();
     
     // 1. Consulta base
     let query = supabase
       .from('questions')
       .select('*, exams!inner(region)') 
-      .ilike('module', `%${topic}%`);
+      .ilike('module', `%${topic}%`)
+      .eq('license_type', licenseType);
 
     // 2. Filtro de región
     if (region !== 'all') {
@@ -69,7 +76,7 @@ export const QuestionService = {
 
     if (error) {
       logger.error('Error fetching by topic:', error);
-      return await this.getSimpleByTopic(topic, limit);
+      return await this.getSimpleByTopic(topic, limit, licenseType);
     }
     
     if (data && data.length > 0) {
@@ -80,12 +87,13 @@ export const QuestionService = {
   },
 
   // Fallback simple
-  async getSimpleByTopic(topic, limit) {
+  async getSimpleByTopic(topic, limit, licenseType = 'PER') {
       const supabase = getSupabase();
       const { data } = await supabase
         .from('questions')
         .select('*')
         .ilike('module', `%${topic}%`)
+        .eq('license_type', licenseType)
         .limit(limit);
       
       return data || [];
@@ -101,21 +109,25 @@ export const QuestionService = {
    *
    * Para crear la RPC en Supabase, ejecuta el SQL de `supabase/improvements.sql`.
    */
-  async getRandom(limit = 30, region = 'all') {
+  async getRandom(limit = 30, region = 'all', licenseType = 'PER') {
     const supabase = getSupabase();
 
     // ── INTENTO 1: RPC server-side (rápido) ──────────────────────────────
     try {
       const { data: rpcData, error: rpcError } = await supabase
-        .rpc('get_random_questions', { p_limit: limit, p_region: region });
+        .rpc('get_random_questions', {
+          p_limit: limit,
+          p_region: region,
+          p_license_type: licenseType
+        });
 
       if (!rpcError && rpcData && rpcData.length > 0) {
         logger.log(`🎯 getRandom via RPC: ${rpcData.length} preguntas`);
         return rpcData;
       }
 
-      // Si el error NO es "función no existe", lo propagamos
-      if (rpcError && rpcError.code !== 'PGRST202') {
+      // Si el error NO es "función no existe/firma antigua", lo propagamos
+      if (rpcError && !['PGRST202', 'PGRST203'].includes(rpcError.code)) {
         logger.error('Error en RPC get_random_questions:', rpcError);
       }
     } catch (e) {
@@ -132,6 +144,7 @@ export const QuestionService = {
         .from('questions')
         .select(selectStr)
         .not('module', 'ilike', '%Carta%')
+        .eq('license_type', licenseType)
         .range(0, pageSize - 1);
 
       if (region !== 'all') {
@@ -149,7 +162,7 @@ export const QuestionService = {
 
       const shuffled = data.sort(() => 0.5 - Math.random());
       const selectedIds = shuffled.slice(0, limit).map(item => item.id);
-      return await this.getByIds(selectedIds);
+      return await this.getByIds(selectedIds, licenseType);
 
     } catch (e) {
       logger.error("Error en getRandom fallback:", e);
@@ -161,18 +174,19 @@ export const QuestionService = {
    * MODO SUPERVIVENCIA — Usa offset aleatorio en lugar de descargar IDs.
    * Mucho más rápido y ligero.
    */
-  async getSurvivalRandom(limit = 10) {
+  async getSurvivalRandom(limit = 10, licenseType = 'PER') {
       const supabase = getSupabase();
       
       // 1. Obtener total aproximado de preguntas
       const { count, error } = await supabase
         .from('questions')
         .select('*', { count: 'exact', head: true })
-        .not('module', 'ilike', '%Carta%');
+        .not('module', 'ilike', '%Carta%')
+        .eq('license_type', licenseType);
       
       if (error || !count) {
           logger.warn('⚠️ Fallback survival: sin conteo');
-          return this.getSimpleByTopic('', limit); 
+          return this.getSimpleByTopic('', limit, licenseType); 
       }
 
       // 2. Calcular un punto de inicio aleatorio
@@ -184,6 +198,7 @@ export const QuestionService = {
         .from('questions')
         .select('*, exams(region)')
         .not('module', 'ilike', '%Carta%')
+        .eq('license_type', licenseType)
         .range(randomOffset, randomOffset + limit - 1);
 
       if (data && data.length > 0) {

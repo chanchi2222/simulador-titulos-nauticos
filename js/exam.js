@@ -8,11 +8,13 @@ import { showToast } from './ui/toast.ui.js';
 import { openResultsModal, closeResults } from './ui/modals.ui.js';
 import { QuestionService } from './services/questions.service.js';
 import { AudioService } from './services/audio.service.js';
-import { ExamEngine, extractFailures, PER_STRUCTURE } from './core/exam.engine.js';
+import { ExamEngine, extractFailures } from './core/exam.engine.js';
 import { SurvivalEngine } from './core/survival.engine.js';
 import { renderSurvivalQuestion } from './ui/survival.ui.js';
 import { updateRestoreBanner } from './ui/home.ui.js';
 import { getSupabase } from './services/supabaseClient.js';
+import { showExamScreen } from './ui/navigation.ui.js';
+import { showExamCorrectionProgress, hideProgressOverlay } from './ui/progress.ui.js';
 import { saveUserState, clearUserState } from './services/userState.service.js';
 import { AccessService } from './services/access.service.js';
 import { renderSurvivalSummary } from './ui/survival.ui.js';
@@ -79,9 +81,9 @@ export async function startExam(examKey) {
   });
 }
 
-function renderExam() {
-  document.getElementById('exam-selection')?.classList.add('hidden');
-  document.getElementById('exam-container')?.classList.remove('hidden');
+async function renderExam() {
+  // Usar transición suave en lugar de toggle brusco
+  await showExamScreen();
 
   // 🛠️ FIX: Actualizar título del examen oficial (evita que se quede el anterior)
   if (state.exam.data) {
@@ -91,11 +93,34 @@ function renderExam() {
       if (subtitleEl) subtitleEl.textContent = `${state.exam.data.region} · ${state.exam.data.year}`;
   }
 
-  // 📄 GESTIÓN PDF OFICIAL
+  // 📄 GESTIÓN PDF OFICIAL (con soporte para dos PDFs)
   const pdfContainer = document.getElementById('official-source-container');
   if (pdfContainer && state.exam.data) {
-      if (state.exam.data.pdfUrl) {
+      const hasPrimaryPdf = state.exam.data.pdfUrl;
+      const hasNavigationPdf = state.exam.data.pdfUrlNavigation;
+
+      if (hasPrimaryPdf || hasNavigationPdf) {
           pdfContainer.classList.remove('hidden');
+
+          // Actualizar botones según PDFs disponibles
+          const primaryBtn = document.getElementById('pdf-primary-btn');
+          const navigationBtn = document.getElementById('pdf-navigation-btn');
+          const singleBtn = document.getElementById('pdf-single-btn');
+          const doubleContainer = document.getElementById('pdf-double-container');
+
+          if (hasPrimaryPdf && hasNavigationPdf) {
+              // Dos PDFs: mostrar dos botones
+              if (primaryBtn) primaryBtn.classList.remove('hidden');
+              if (navigationBtn) navigationBtn.classList.remove('hidden');
+              if (doubleContainer) doubleContainer.classList.remove('hidden');
+              if (singleBtn) singleBtn.classList.add('hidden');
+          } else {
+              // Un solo PDF: mostrar botón único
+              if (primaryBtn) primaryBtn.classList.add('hidden');
+              if (navigationBtn) navigationBtn.classList.add('hidden');
+              if (doubleContainer) doubleContainer.classList.add('hidden');
+              if (singleBtn) singleBtn.classList.remove('hidden');
+          }
       } else {
           pdfContainer.classList.add('hidden');
       }
@@ -118,8 +143,23 @@ async function launchExamEngine(examData) {
     const homeScreen = document.getElementById('exam-selection');
     const examScreen = document.getElementById('exam-container');
     if (!homeScreen || !examScreen) return;
+
+    const licenseType = examData.license_type || examData.licenseType || state.app.activeLicense || 'PER';
+    const config = getLicenseConfig(licenseType);
+
+    if (!config.enabled) {
+      showToast('Este título aún no está disponible', 'info');
+      throw new Error('License type not enabled');
+    }
+
+    mutations.setExamLicenseType(licenseType);
+    const normalizedExamData = {
+      ...examData,
+      license_type: licenseType,
+      licenseType
+    };
     
-    mutations.setExamData(examData);
+    mutations.setExamData(normalizedExamData);
     mutations.setAnswers({});
     mutations.setExamFinished(false);
     mutations.setStudyMode(false);
@@ -137,10 +177,10 @@ async function launchExamEngine(examData) {
         const overlay = document.getElementById('loading-overlay');
         if (overlay) overlay.classList.remove('hidden');
         
-        if (examData.db_id) {
-            const questions = await QuestionService.getByExamId(examData.db_id);
+        if (normalizedExamData.db_id) {
+            const questions = await QuestionService.getByExamId(normalizedExamData.db_id);
             if (questions && questions.length > 0) {
-                const examDataWithQuestions = { ...examData, questions: questions };
+                const examDataWithQuestions = { ...normalizedExamData, questions: questions };
                 mutations.setExamData(examDataWithQuestions);
             } else {
                 if (overlay) overlay.classList.add('hidden');
@@ -156,13 +196,13 @@ async function launchExamEngine(examData) {
     
     const titleEl = document.getElementById('main-exam-title');
     const subtitleEl = document.getElementById('main-exam-subtitle');
-    if (titleEl) titleEl.textContent = examData.title;
-    if (subtitleEl) subtitleEl.textContent = examData.region || 'Modo Práctica';
+    if (titleEl) titleEl.textContent = normalizedExamData.title;
+    if (subtitleEl) subtitleEl.textContent = normalizedExamData.region || 'Modo Práctica';
 
     // 📄 GESTIÓN PDF OFICIAL
     const pdfContainer = document.getElementById('official-source-container');
     if (pdfContainer) {
-        if (examData.pdfUrl) {
+        if (normalizedExamData.pdfUrl) {
             pdfContainer.classList.remove('hidden');
         } else {
             pdfContainer.classList.add('hidden');
@@ -217,9 +257,11 @@ export function renderAllQuestions() {
         let topic = q.module || q.module_name || q.topic || q.modulo;
 
         if (!topic || topic === 'General' || topic === 'Examen Oficial') {
-            if (state.exam.data?.questions?.length === 45) {
+            const licenseType = state.exam.licenseType || state.exam.data?.license_type || 'PER';
+            const config = getLicenseConfig(licenseType);
+            if (state.exam.data?.questions?.length === config.totalQuestions) {
                 const questionNum = idx + 1;
-                const foundTopic = PER_STRUCTURE.find(t => questionNum >= t.start && questionNum <= t.end);
+                const foundTopic = config.topics.find(t => questionNum >= t.start && questionNum <= t.end);
                 if (foundTopic) topic = foundTopic.name;
             } else if (state.exam.data?.title) {
                 topic = state.exam.data.title.replace(/^(Práctica|Repaso|Test):\s*/i, '');
@@ -326,7 +368,7 @@ async function handleSurvivalAnswer(option) {
   }
 
   // 👉 NUEVA PREGUNTA
-  const next = await SurvivalEngine.nextQuestion();
+  const next = await SurvivalEngine.nextQuestion(state.survival.licenseType || 'PER');
   if (!next) {
     state.survival.isResolving = false;
     endSurvival();
@@ -414,9 +456,11 @@ function createQuestionCard(q, index) {
     let topic = q.module || q.module_name || q.topic || q.modulo;
 
     if (!topic || topic === 'General' || topic === 'Examen Oficial') {
-        if (state.exam.data?.questions?.length === 45) {
+        const licenseType = state.exam.licenseType || state.exam.data?.license_type || 'PER';
+        const config = getLicenseConfig(licenseType);
+        if (state.exam.data?.questions?.length === config.totalQuestions) {
             const questionNum = index + 1;
-            const foundTopic = PER_STRUCTURE.find(t => questionNum >= t.start && questionNum <= t.end);
+            const foundTopic = config.topics.find(t => questionNum >= t.start && questionNum <= t.end);
             if (foundTopic) topic = foundTopic.name;
         } else if (state.exam.data?.title) {
             topic = state.exam.data.title.replace(/^(Práctica|Repaso|Test):\s*/i, '');
@@ -504,17 +548,19 @@ export async function startRandomTest() {
 
   AccessService.executeProtectedAction('simulacro', async () => {
 
+    const licenseType = state.app.activeLicense || 'PER';
     const regionName = region === 'all' ? 'Toda España' : region;
     showToast(`Generando test: ${count} pregs. (${regionName})...`, "info");
-    const questions = await QuestionService.getRandom(count, region);
+    const questions = await QuestionService.getRandom(count, region, licenseType);
 
     if (questions && questions.length > 0) {
       const randomExam = {
-        title: `Aleatorio: ${regionName}`,
+        title: `Aleatorio ${licenseType}: ${regionName}`,
         region: regionName,
         year: new Date().getFullYear(),
         questions: questions,
-        db_id: 'random-custom'
+        db_id: 'random-custom',
+        license_type: licenseType
       };
       await launchExamEngine(randomExam);
     } else {
@@ -552,7 +598,8 @@ export async function startTopicPracticeExam() {
   }
 
   AccessService.executeProtectedAction('topic', async () => {
-    logger.log('📚 Práctica por tema:', { topic, region, limit, mode });
+    const licenseType = state.app.activeLicense || 'PER';
+    logger.log('📚 Práctica por tema:', { topic, region, limit, mode, licenseType });
 
     if (!topic) {
       showToast('Selecciona un tema para empezar', 'warning');
@@ -562,7 +609,8 @@ export async function startTopicPracticeExam() {
     if (mode === 'failures' || mode === 'mix') {
       const allFailures = state.history?.allHistoricalFailures || [];
       const topicFailures = allFailures.filter(f =>
-        f.topic?.toLowerCase().includes(topic.toLowerCase())
+        f.topic?.toLowerCase().includes(topic.toLowerCase()) &&
+        ((f.license_type || f.licenseType || 'PER') === licenseType)
       );
       const failureIds = [...new Set(topicFailures.map(f => f.question_id))];
       logger.log('🧩 Fallos detectados:', failureIds);
@@ -570,20 +618,20 @@ export async function startTopicPracticeExam() {
       if (mode === 'failures') {
         if (failureIds.length === 0) {
           showToast(`No tienes fallos en ${topic}. ¡Perfecto!`, 'success');
-          questions = await QuestionService.getByTopic(topic, limit, region);
+          questions = await QuestionService.getByTopic(topic, limit, region, licenseType);
         } else {
-          questions = await QuestionService.getByIds(failureIds.slice(0, limit));
+          questions = await QuestionService.getByIds(failureIds.slice(0, limit), licenseType);
         }
       } else { // mode === 'mix'
         const failLimit = Math.floor(limit / 2);
-        const failuresList = failureIds.length > 0 ? await QuestionService.getByIds(failureIds.slice(0, failLimit)) : [];
+        const failuresList = failureIds.length > 0 ? await QuestionService.getByIds(failureIds.slice(0, failLimit), licenseType) : [];
         // ✅ CORREGIDO: El límite de preguntas de la DB se ajusta para completar el total.
         const dbLimit = limit - failuresList.length;
-        const dbQuestions = await QuestionService.getByTopic(topic, dbLimit, region);
+        const dbQuestions = await QuestionService.getByTopic(topic, dbLimit, region, licenseType);
         questions = [...failuresList, ...dbQuestions].sort(() => Math.random() - 0.5);
       }
     } else { // mode === 'all'
-      questions = await QuestionService.getByTopic(topic, limit, region);
+      questions = await QuestionService.getByTopic(topic, limit, region, licenseType);
     }
 
     if (!questions || questions.length === 0) {
@@ -597,6 +645,7 @@ export async function startTopicPracticeExam() {
       region: region === 'all' ? 'Nacional' : region,
       year: new Date().getFullYear(),
       questions,
+      license_type: licenseType
     };
     logger.log('🚀 Lanzando examen con:', examData.title);
     await launchExamEngine(examData);
@@ -605,17 +654,18 @@ export async function startTopicPracticeExam() {
 
 export async function startSavedQuestionsExam() {
   AccessService.executeProtectedAction('vip_review', async () => {
+    const licenseType = state.app.activeLicense || 'PER';
     const ids = state.history.vipReview?.starredIds || [];
     if (ids.length === 0) {
       showToast("No tienes preguntas marcadas ⭐", "info");
       return; // No es un error, no se cobra uso.
     }
-    const questions = await QuestionService.getByIds(ids);
+    const questions = await QuestionService.getByIds(ids, licenseType);
     if (!questions || questions.length === 0) {
       showToast("Error cargando preguntas VIP", "error");
       throw new Error("Error al cargar preguntas VIP");
     }
-    const examData = { title: "Repaso VIP ⭐", region: "Tus Favoritas", year: new Date().getFullYear(), questions: questions };
+    const examData = { title: `Repaso VIP ${licenseType} ⭐`, region: "Tus Favoritas", year: new Date().getFullYear(), questions: questions, license_type: licenseType };
     logger.log('🚀 Lanzando examen con:', examData.title);
     await launchExamEngine(examData);
   });
@@ -634,13 +684,14 @@ export function clearVipReview() {
 
 export async function startNationalMixExam() {
     AccessService.executeProtectedAction('national_mix', async () => {
+        const licenseType = state.app.activeLicense || 'PER';
         const countSelect = document.getElementById('random-test-select');
         const count = countSelect ? parseInt(countSelect.value) : 45;
-        showToast(`Generando Mix Nacional (${count} pregs.)...`, "info");
-        const questions = await QuestionService.getRandom(count, 'all');
+        showToast(`Generando Mix Nacional ${licenseType} (${count} pregs.)...`, "info");
+        const questions = await QuestionService.getRandom(count, 'all', licenseType);
 
         if (questions && questions.length > 0) {
-            const randomExam = { title: "Mix Nacional", region: "Todas las CC.AA.", year: new Date().getFullYear(), questions: questions, db_id: 'mix-national' };
+            const randomExam = { title: `Mix Nacional ${licenseType}`, region: "Todas las CC.AA.", year: new Date().getFullYear(), questions: questions, db_id: 'mix-national', license_type: licenseType };
             await launchExamEngine(randomExam);
         } else {
             showToast("Error conectando con la base de datos", "error");
@@ -651,8 +702,9 @@ export async function startNationalMixExam() {
 
 export async function startFailurePracticeExam() {
     AccessService.executeProtectedAction('diagnostic', async () => {
+        const licenseType = state.app.activeLicense || 'PER';
         closeResults(); // 1️⃣ Cerrar modal de resultados para ver el examen
-        const failures = state.history.allHistoricalFailures;
+        const failures = (state.history.allHistoricalFailures || []).filter(f => (f.license_type || f.licenseType || 'PER') === licenseType);
         if (!failures || failures.length === 0) { 
             showToast("Aún no tienes fallos registrados 👍", "info"); 
             return; 
@@ -663,12 +715,12 @@ export async function startFailurePracticeExam() {
             showToast("No hay preguntas válidas para practicar", "warning"); 
             return; 
         }
-        const questions = await QuestionService.getByIds(ids);
+        const questions = await QuestionService.getByIds(ids, licenseType);
         if (!questions || questions.length === 0) { 
             showToast("No se pudieron cargar las preguntas", "error"); 
             throw new Error("No se pudieron cargar las preguntas de fallos");
         }
-        const examData = { title: "Repaso Inteligente", region: "Tus Puntos Débiles", year: new Date().getFullYear(), questions };
+        const examData = { title: `Repaso Inteligente ${licenseType}`, region: "Tus Puntos Débiles", year: new Date().getFullYear(), questions, license_type: licenseType };
         await launchExamEngine(examData);
     });
 }
@@ -697,14 +749,16 @@ export async function retryCurrentExamFailures() {
             return failedIds.has(id);
         });
 
-        const examData = { title: "Repaso: Fallos Recientes", region: "Tus Errores", year: new Date().getFullYear(), questions: questionsToRetry };
+        const licenseType = state.exam.licenseType || state.exam.data?.license_type || 'PER';
+        const examData = { title: "Repaso: Fallos Recientes", region: "Tus Errores", year: new Date().getFullYear(), questions: questionsToRetry, license_type: licenseType };
         await launchExamEngine(examData);
     });
 }
 
 export async function startSmartRepetition() {
     AccessService.executeProtectedAction('smart_repetition', async () => {
-        const failures = state.history.allHistoricalFailures;
+        const licenseType = state.app.activeLicense || 'PER';
+        const failures = (state.history.allHistoricalFailures || []).filter(f => (f.license_type || f.licenseType || 'PER') === licenseType);
         if (!failures || failures.length === 0) { 
             showToast("No hay datos suficientes para el algoritmo SRS", "info"); 
             return; 
@@ -713,27 +767,28 @@ export async function startSmartRepetition() {
         showToast("🧠 Calculando ruta de aprendizaje óptima...", "info");
         const ids = DiagnosticService.getSmartRepetitionIds(failures);
         
-        const questions = await QuestionService.getByIds(ids);
+        const questions = await QuestionService.getByIds(ids, licenseType);
         if (!questions || questions.length === 0) { 
             showToast("Error cargando preguntas inteligentes", "error"); 
             throw new Error("No se pudieron cargar las preguntas para repetición inteligente");
         }
-        const examData = { title: "Repetición Inteligente", region: "Algoritmo SRS", year: new Date().getFullYear(), questions };
+        const examData = { title: `Repetición Inteligente ${licenseType}`, region: "Algoritmo SRS", year: new Date().getFullYear(), questions, license_type: licenseType };
         await launchExamEngine(examData);
     });
 }
 
 export async function startLastWeekMode() {
     AccessService.executeProtectedAction('last_week', async () => {
+        const licenseType = state.app.activeLicense || 'PER';
         showToast("🔥 Iniciando protocolo de Recta Final...", "warning");
 
         // ESTRATEGIA: Cargar preguntas de temas "Killer" (Eliminatorios + Carta)
         // RIPA (10), Balizamiento (5), Carta (5), Maniobra (5), Seguridad (5) = 30 preguntas intensas
-        const p1 = QuestionService.getByTopic("Reglamento", 10);
-        const p2 = QuestionService.getByTopic("Balizamiento", 5);
-        const p3 = QuestionService.getByTopic("Carta", 5);
-        const p4 = QuestionService.getByTopic("Maniobra", 5);
-        const p5 = QuestionService.getByTopic("Seguridad", 5);
+        const p1 = QuestionService.getByTopic("Reglamento", 10, 'all', licenseType);
+        const p2 = QuestionService.getByTopic("Balizamiento", 5, 'all', licenseType);
+        const p3 = QuestionService.getByTopic("Carta", 5, 'all', licenseType);
+        const p4 = QuestionService.getByTopic("Maniobra", 5, 'all', licenseType);
+        const p5 = QuestionService.getByTopic("Seguridad", 5, 'all', licenseType);
         const results = await Promise.all([p1, p2, p3, p4, p5]);
         const questions = results.flat().sort(() => Math.random() - 0.5);
         if (questions.length === 0) {
@@ -744,7 +799,8 @@ export async function startLastWeekMode() {
             title: "🔥 Recta Final", 
             region: "Alta Intensidad", 
             year: new Date().getFullYear(), 
-            questions 
+            questions,
+            license_type: licenseType
         };
         await launchExamEngine(examData);
         // ⏱️ PRESIÓN EXTRA: Reducir tiempo (30 mins para 30 preguntas = 1 min/preg)
@@ -824,12 +880,10 @@ export function restoreExamSession() {
       timeLeft: session.timeLeft || 5400
     });
 
-    const home = document.getElementById('exam-selection');
-    const exam = document.getElementById('exam-container');
-    const banner = document.getElementById('restore-banner');
+    // Transición suave a pantalla de examen
+    await showExamScreen();
 
-    if (home) home.classList.add('hidden');
-    if (exam) exam.classList.remove('hidden');
+    const banner = document.getElementById('restore-banner');
     if (banner) banner.classList.add('hidden');
 
     const titleEl = document.getElementById('main-exam-title');
@@ -884,7 +938,7 @@ export async function startSurvivalMode() {
     const overlay = document.getElementById('loading-overlay');
     if(overlay) overlay.classList.remove('hidden');
     
-    const question = await SurvivalEngine.nextQuestion();
+    const question = await SurvivalEngine.nextQuestion(licenseType);
     
     if(overlay) overlay.classList.add('hidden');
 
@@ -897,8 +951,8 @@ export async function startSurvivalMode() {
 
     mutations.setSurvivalQuestion(question);
 
-    document.getElementById('exam-selection')?.classList.add('hidden');
-    document.getElementById('exam-container')?.classList.remove('hidden');
+    // Transición suave a pantalla de examen
+    await showExamScreen();
 
     const titleEl = document.getElementById('main-exam-title');
     const subtitleEl = document.getElementById('main-exam-subtitle');
@@ -1143,15 +1197,20 @@ export function filterResultsFailures(target) {
 export async function correctExam() {
   logger.log('🧹 Correcting exam...');
 
+  // Mostrar progress overlay con steps
+  const progress = showExamCorrectionProgress();
+
   try {
       // 🛡️ COMPROBACIÓN DE SEGURIDAD
       if (!state.exam.data || !state.exam.data.questions) {
+          hideProgressOverlay();
           showToast("No hay datos de examen para corregir.", "warning");
           return;
       }
 
       // 1️⃣ Solo exámenes normales
       if (state.exam.mode !== 'exam' || !state.exam.data?.questions) {
+          hideProgressOverlay();
           showToast("No hay ningún examen activo", "warning");
           return;
       }
@@ -1161,16 +1220,29 @@ export async function correctExam() {
       mutations.setExamFinished(true);
 
       // 3️⃣ Calcular resultado
+      progress.updateStep('Analizando respuestas', 'done');
+      progress.updateStep('Calculando puntuación', 'active');
+
+      await new Promise(resolve => setTimeout(resolve, 300)); // Breve delay para feedback visual
+
       const { score, total, isPass, reasons, topicStats } = ExamEngine.calculateResults(
           state.exam.data.questions,
           state.exam.answers
       );
 
+      progress.updateStep('Calculando puntuación', 'done');
+      progress.updateStep('Identificando temas fallados', 'active');
+
+      await new Promise(resolve => setTimeout(resolve, 300));
+
       // 4️⃣ Guardar resultado
+      progress.updateStep('Identificando temas fallados', 'done');
+      progress.updateStep('Guardando resultados', 'active');
+
       if (state.exam.data.db_id) {
           await saveResultToDB(score, total, state.exam.data.db_id, state.exam.data.title);
       }
-      
+
       // 5️⃣ Guardar fallos (ANTES de recargar historial)
       if (state.user.data) {
           await saveFailuresToDB(state.exam.data.questions, state.exam.answers, state.exam.data.db_id);
@@ -1180,6 +1252,8 @@ export async function correctExam() {
       if (state.user.data) {
           await loadUserHistorySafe(state.user.data.id);
       }
+
+      progress.updateStep('Guardando resultados', 'done');
 
       // 5️⃣ UI de resultados (NUEVO MODAL)
       const titleEl = document.getElementById('result-title');
@@ -1220,9 +1294,16 @@ export async function correctExam() {
         clearUserState(state.user.data.id);
       }
 
+      // Breve pausa para ver el último step completado
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      // Ocultar progress overlay
+      hideProgressOverlay();
+
       openResultsModal();
   } catch (error) {
       logger.error("❌ Error fatal durante la corrección:", error);
+      hideProgressOverlay();
       showToast("Hubo un error al corregir el examen.", "error");
   }
 }
@@ -1253,8 +1334,11 @@ if (state.user?.data) {
     showToast("Sesión anterior descartada.", "info");
 }
 
-export function openOfficialPdf() {
-    const url = state.exam.data?.pdfUrl;
+export function openOfficialPdf(type = 'primary') {
+    const url = type === 'navigation'
+        ? state.exam.data?.pdfUrlNavigation
+        : state.exam.data?.pdfUrl;
+
     if (url) {
         window.open(url, '_blank', 'noopener');
     } else {
@@ -1404,3 +1488,6 @@ function updateProgress() {
         el.textContent = `${answered}/${total}`;
     }
 }
+
+// Exponer para uso en HTML onclick
+window.openOfficialPdf = openOfficialPdf;
