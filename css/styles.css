@@ -20,6 +20,145 @@
           --border-color: #334155;
         }
 
+        /* 🌙 DARK MODE GLOBAL - Aplica a TODO */
+        .dark {
+          color-scheme: dark;
+        }
+
+        /* Fondos blancos → oscuros */
+        .dark .bg-white,
+        .dark [class*="bg-white"] {
+          background-color: #1e293b !important;
+        }
+
+        .dark .bg-slate-50,
+        .dark .bg-slate-100,
+        .dark .bg-gray-50,
+        .dark .bg-gray-100 {
+          background-color: #1e293b !important;
+        }
+
+        .dark .bg-slate-200 {
+          background-color: #334155 !important;
+        }
+
+        /* Textos oscuros → claros */
+        .dark .text-slate-900,
+        .dark .text-slate-800,
+        .dark .text-gray-900,
+        .dark .text-gray-800 {
+          color: #f1f5f9 !important;
+        }
+
+        .dark .text-slate-700,
+        .dark .text-slate-600,
+        .dark .text-gray-700,
+        .dark .text-gray-600 {
+          color: #cbd5e1 !important;
+        }
+
+        .dark .text-slate-500,
+        .dark .text-gray-500 {
+          color: #94a3b8 !important;
+        }
+
+        .dark .text-slate-400 {
+          color: #94a3b8 !important;
+        }
+
+        /* Borders */
+        .dark .border-slate-100,
+        .dark .border-slate-200,
+        .dark .border-slate-300,
+        .dark .border-gray-200,
+        .dark .border-gray-300 {
+          border-color: #475569 !important;
+        }
+
+        /* Inputs, selects, textareas */
+        .dark select,
+        .dark input[type="text"],
+        .dark input[type="email"],
+        .dark input[type="password"],
+        .dark input[type="number"],
+        .dark textarea {
+          background-color: #334155 !important;
+          color: #f1f5f9 !important;
+          border-color: #475569 !important;
+        }
+
+        .dark select option {
+          background-color: #334155;
+          color: #f1f5f9;
+        }
+
+        /* Botones primarios */
+        .dark button:not(.bg-blue-500):not(.bg-red-500):not(.bg-green-500):not(.bg-yellow-500):not([class*="bg-gradient"]) {
+          border-color: #475569;
+        }
+
+        /* Modales */
+        .dark [id*="modal"] .bg-white {
+          background-color: #1e293b !important;
+        }
+
+        .dark [id*="modal"] .bg-slate-50 {
+          background-color: #0f172a !important;
+        }
+
+        /* Cards */
+        .dark .exam-button,
+        .dark .question-card,
+        .dark .nav-bubble {
+          background-color: #1e293b !important;
+          border-color: #475569 !important;
+          color: #f1f5f9 !important;
+        }
+
+        /* Navegación */
+        .dark .nav-drawer {
+          background-color: #1e293b !important;
+        }
+
+        /* Gradientes - ajustar opacidad */
+        .dark [class*="from-blue-50"] {
+          --tw-gradient-from: rgb(30 41 59 / 0.5) !important;
+        }
+
+        .dark [class*="from-purple-50"] {
+          --tw-gradient-from: rgb(30 41 59 / 0.5) !important;
+        }
+
+        .dark [class*="from-red-50"] {
+          --tw-gradient-from: rgb(30 41 59 / 0.5) !important;
+        }
+
+        .dark [class*="to-white"] {
+          --tw-gradient-to: rgb(30 41 59) !important;
+        }
+
+        /* Placeholders */
+        .dark input::placeholder,
+        .dark textarea::placeholder {
+          color: #64748b !important;
+        }
+
+        /* Hover states */
+        .dark .hover\:bg-slate-50:hover {
+          background-color: #334155 !important;
+        }
+
+        .dark .hover\:bg-slate-100:hover {
+          background-color: #334155 !important;
+        }
+
+        /* Shadows suaves en dark mode */
+        .dark .shadow-lg,
+        .dark .shadow-xl,
+        .dark .shadow-2xl {
+          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5) !important;
+        }
+
         /* --- ESTILOS GENERALES Y UTILIDADES --- */
         body {
           font-family: 'Inter', sans-serif;
