@@ -1,6 +1,21 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="">
 <head>
+    <!-- Script para aplicar tema antes de render (evita flash) -->
+    <script>
+      (function() {
+        const savedTheme = localStorage.getItem('preferred_theme') || 'auto';
+        let effectiveTheme = savedTheme;
+
+        if (savedTheme === 'auto') {
+          effectiveTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+
+        if (effectiveTheme === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     
@@ -13,17 +28,23 @@
     <title>Simulador Exámenes PER - Nacional Pro</title>
 
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚓</text></svg>">
-    
+
+    <!-- Tailwind CDN con configuración de dark mode -->
+    <script>
+      tailwind = { config: { darkMode: 'class' } };
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- CSS personalizado (después de Tailwind) -->
+    <link rel="stylesheet" href="/css/styles.css">
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    
-    <link rel="stylesheet" href="css/styles.css">
 </head>
-<body class="bg-slate-50 text-slate-900 font-sans pb-16 relative">
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-sans pb-16 relative transition-colors duration-300">
     
     <!-- PANTALLA DE CARGA -->
     <div id="loading-overlay">
@@ -121,7 +142,7 @@
         </div>
     </header>
 
-    <div class="max-w-6xl mx-auto bg-white shadow-lg rounded-xl p-4 sm:p-6 border border-slate-100"> 
+    <div class="max-w-6xl mx-auto bg-white dark:bg-slate-800 shadow-lg rounded-xl p-4 sm:p-6 border border-slate-100 dark:border-slate-700 transition-colors duration-300"> 
         
         <div id="exam-selection">
             
