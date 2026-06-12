@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>🔍 Debug Dark Mode</title>
+    <script>
+        // Log TODO
+        console.log('=== INICIO DEBUG DARK MODE ===');
+
+        // 1. Configuración de Tailwind
+        console.log('1️⃣ Configurando Tailwind...');
+        tailwind = { config: { darkMode: 'class' } };
+        console.log('   tailwind.config:', tailwind.config);
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        console.log('2️⃣ Tailwind cargado');
+        console.log('   typeof tailwind:', typeof tailwind);
+        console.log('   tailwind.config:', window.tailwind?.config);
+    </script>
+</head>
+<body class="min-h-screen bg-white dark:bg-slate-900 text-black dark:text-white p-8">
+
+    <h1 class="text-4xl font-bold mb-4">🔍 Debug Dark Mode</h1>
+
+    <div class="mb-4 space-x-2">
+        <button id="btn-add" class="bg-blue-500 text-white px-4 py-2 rounded font-bold">
+            ➕ Añadir 'dark'
+        </button>
+        <button id="btn-remove" class="bg-red-500 text-white px-4 py-2 rounded font-bold">
+            ➖ Quitar 'dark'
+        </button>
+    </div>
+
+    <div class="bg-slate-100 dark:bg-slate-800 p-4 rounded mb-4 font-mono text-sm">
+        <div class="mb-2"><strong>Estado actual:</strong></div>
+        <div id="debug-info" class="space-y-1"></div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 mb-4">
+        <div class="bg-white dark:bg-slate-800 p-4 rounded shadow border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">Card Test 1</h3>
+            <p class="text-slate-600 dark:text-slate-400">
+                Si esto cambia de color, funciona ✅
+            </p>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 p-4 rounded shadow">
+            <h3 class="font-bold mb-2">Card Test 2</h3>
+            <p class="text-slate-500 dark:text-slate-300">
+                Otro test de colores
+            </p>
+        </div>
+    </div>
+
+    <div class="bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 p-4 rounded">
+        <h3 class="font-bold mb-2">⚠️ Instrucciones:</h3>
+        <ol class="list-decimal list-inside space-y-1 text-sm">
+            <li>Haz click en "➕ Añadir 'dark'"</li>
+            <li>El fondo DEBE cambiar de blanco a casi negro</li>
+            <li>Las cards deben cambiar de color</li>
+            <li>Este cuadro amarillo debe volverse amarillo oscuro</li>
+        </ol>
+        <p class="mt-2 text-sm"><strong>Si NO cambia:</strong> Abre DevTools y mira la consola</p>
+    </div>
+
+    <script>
+        console.log('3️⃣ Iniciando scripts...');
+
+        function updateDebugInfo() {
+            const html = document.documentElement;
+            const info = document.getElementById('debug-info');
+
+            const checks = [
+                { label: 'typeof tailwind', value: typeof tailwind },
+                { label: 'tailwind.config', value: JSON.stringify(window.tailwind?.config || 'undefined') },
+                { label: 'html.className', value: html.className || '(vacío)' },
+                { label: 'html.classList.contains("dark")', value: html.classList.contains('dark') ? '✅ true' : '❌ false' },
+                { label: 'Computed bg-color (body)', value: window.getComputedStyle(document.body).backgroundColor },
+            ];
+
+            info.innerHTML = checks.map(c => `
+                <div><span class="text-slate-500">${c.label}:</span> <span class="font-bold">${c.value}</span></div>
+            `).join('');
+        }
+
+        document.getElementById('btn-add').addEventListener('click', () => {
+            console.log('4️⃣ Añadiendo clase dark...');
+            document.documentElement.classList.add('dark');
+            console.log('   html.className:', document.documentElement.className);
+            console.log('   classList.contains("dark"):', document.documentElement.classList.contains('dark'));
+
+            // Forzar reflow
+            document.body.offsetHeight;
+
+            updateDebugInfo();
+        });
+
+        document.getElementById('btn-remove').addEventListener('click', () => {
+            console.log('5️⃣ Quitando clase dark...');
+            document.documentElement.classList.remove('dark');
+            console.log('   html.className:', document.documentElement.className);
+            updateDebugInfo();
+        });
+
+        // Update inicial
+        updateDebugInfo();
+        setInterval(updateDebugInfo, 2000);
+
+        console.log('=== FIN CARGA ===');
+    </script>
+</body>
+</html>
