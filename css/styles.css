@@ -75,6 +75,20 @@
           border-color: #475569 !important;
         }
 
+        /* 🎨 EXCEPCIÓN: Mantener colores de región (border-top) */
+        .dark .region-border-andalucia { border-top-color: #22c55e !important; }
+        .dark .region-border-asturias { border-top-color: #6366f1 !important; }
+        .dark .region-border-cantabria { border-top-color: #ec4899 !important; }
+        .dark .region-border-cataluna { border-top-color: #eab308 !important; }
+        .dark .region-border-comunidad-valenciana { border-top-color: #f97316 !important; }
+        .dark .region-border-galicia { border-top-color: #3b82f6 !important; }
+        .dark .region-border-islas-baleares { border-top-color: #06b6d4 !important; }
+        .dark .region-border-islas-canarias { border-top-color: #f59e0b !important; }
+        .dark .region-border-madrid { border-top-color: #ef4444 !important; }
+        .dark .region-border-murcia { border-top-color: #a855f7 !important; }
+        .dark .region-border-pais-vasco { border-top-color: #10b981 !important; }
+        .dark .region-border-default { border-top-color: #64748b !important; }
+
         /* Inputs, selects, textareas */
         .dark select,
         .dark input[type="text"],
@@ -217,6 +231,13 @@
         .region-border-pais-vasco { border-top-color: #10b981; }
         .region-border-default { border-top-color: #64748b; }
         .exam-region-badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; margin-bottom: 0.5rem; }
+
+        /* 🎨 Badges de región visibles en dark mode */
+        .dark .exam-region-badge {
+          background-color: rgba(255, 255, 255, 0.1) !important;
+          color: #f1f5f9 !important;
+          border: 1px solid rgba(255, 255, 255, 0.2);
+        }
         .history-tab { padding: 0.75rem; font-weight: 600; color: #64748b; border-bottom: 2px solid transparent; transition: all 0.2s; font-size: 0.9rem; }
         .history-tab.active { color: #2563eb; border-bottom-color: #2563eb; }
         .status-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.75rem; border-radius: 9999px; font-weight: 600; font-size: 0.875rem; }
