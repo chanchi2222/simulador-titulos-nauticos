@@ -8,7 +8,10 @@ import { AccessService } from '../services/access.service.js';
 import { renderLicenseSelector } from './licenseSelector.ui.js';
 import {
   bindHomeFiltersOnce,
-  populateTopicSelects,
+  applyCombinedFilters,
+  refreshHomeForActiveLicense,
+  populateRegionSelect,
+  populateYearSelect,
 } from './home.grid.ui.js';
 import {
   updateDiagnosticUI,
@@ -17,7 +20,7 @@ import {
 } from './home.diagnostic.ui.js';
 
 // Re-exportar para compatibilidad con importadores externos
-export { loadMoreExams, populateYearSelect, applyCombinedFilters } from './home.grid.ui.js';
+export { loadMoreExams, populateYearSelect, populateRegionSelect, applyCombinedFilters } from './home.grid.ui.js';
 export { handleApprovalPrediction, updateDailyGoalBanner } from './home.diagnostic.ui.js';
 
 // =======================================================
@@ -129,7 +132,7 @@ export function updateStreakUI() {
 // =======================================================
 export function initHomeScreen() {
   renderLicenseSelector();
-  populateTopicSelects();
+  refreshHomeForActiveLicense();
   bindHomeFiltersOnce();
   updateVipCounter();
   updateDiagnosticUI();
@@ -149,8 +152,8 @@ export function initHomeScreen() {
 
   if (topicSelect && topicBtn) {
     topicBtn.disabled = topicSelect.value === '';
-    topicSelect.addEventListener('change', (e) => {
+    topicSelect.onchange = (e) => {
       topicBtn.disabled = e.target.value === '';
-    });
+    };
   }
 }

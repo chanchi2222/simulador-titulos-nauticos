@@ -32,6 +32,7 @@ import { handleLicenseChange } from './licenseSelector.ui.js';
 
 import { resetPassword } from '../auth.js';
 import { loadMoreExams, handleApprovalPrediction } from './home.ui.js';
+import { resetHomeFilters, refreshHomeForActiveLicense } from './home.grid.ui.js';
 import { switchRankingTab } from './ranking.ui.js';
 import { goProFromLock, closeLockedModal } from './proModal.ui.js';
 import { markFailureAsLearned } from '../services/userHistory.service.js';
@@ -68,6 +69,7 @@ import { initHomeScreen } from './home.ui.js';
 // Exámenes
 import {
   startRandomTest,
+  startExam,
   startNationalMixExam,
   startTopicPracticeExam,
   startSavedQuestionsExam,
@@ -115,6 +117,28 @@ function hideLoading() {
   const overlay = document.getElementById('loading-overlay');
   if (overlay) overlay.classList.add('hidden');
   showHomeScreen();
+}
+
+function resetFilters() {
+  resetHomeFilters();
+  refreshHomeForActiveLicense();
+}
+
+function clearSearch() {
+  resetFilters();
+}
+
+function retryLoad() {
+  initHomeScreen();
+}
+
+function notifyMe() {
+  showToast('Te avisaremos cuando esté disponible.', 'info');
+}
+
+function startExamFromAction(target) {
+  const examKey = target?.dataset?.examKey;
+  if (examKey) startExam(examKey);
 }
 
 function selectPlan(target) {
@@ -280,16 +304,19 @@ export function bindGlobalActions() {
       closeCheatsheet,
       openWelcomeModal,
       closeWelcomeModal,
+      closeWelcome: showHomeScreen,
       closeImageModal,
 
       // EXÁMENES
       startRandomTest,
+      startExam: startExamFromAction,
       startNationalMixExam,
       startTopicPracticeExam,
       startSavedQuestionsExam,
       clearVipReview,
       retryCurrentExamFailures,
       startSurvivalMode,
+      startSurvival: startSurvivalMode,
       startSmartRepetition,
       startLastWeekMode,
       exitExam,
@@ -323,6 +350,10 @@ export function bindGlobalActions() {
 
       // HOME
       initHomeScreen,
+      resetFilters,
+      clearSearch,
+      retryLoad,
+      notifyMe,
       markFailureLearned: (target) => markFailureAsLearned(target.dataset.qid),
 
 // HOME / UI

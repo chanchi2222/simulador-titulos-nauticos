@@ -1,0 +1,102 @@
+📋 Analizando estructura del JSON original...
+
+═══ Metadata ═══
+{
+  "generated_at": "2026-06-11T11:54:51.151Z",
+  "comunidad": "Madrid",
+  "total_exams": 140,
+  "total_questions": 5583
+}
+
+═══ Primeros 10 exámenes (PER) ═══
+
+📝 PER Madrid Abril 2026 - Modelo A
+   Total preguntas: 45
+   URLs de soluciones:
+     - Test 01
+
+📝 PER Madrid Abril 2026 - Modelo B
+   Total preguntas: 45
+   URLs de soluciones:
+     - Test 02
+
+📝 PER Madrid Noviembre 2016 - Modelo A
+   Total preguntas: 45
+   URLs de soluciones:
+     - Test 01
+
+📝 PER Madrid Noviembre 2016 - Modelo C
+   Total preguntas: 45
+   URLs de soluciones:
+     - Test 03
+
+📝 PER Madrid Octubre 2017 - Modelo A
+   Total preguntas: 45
+   URLs de soluciones:
+     - Test 01
+
+📝 PER Madrid Octubre 2017 - Modelo C
+   Total preguntas: 45
+   URLs de soluciones:
+     - Test 03
+
+📝 PER Madrid Abril 2018 - Modelo A
+   Total preguntas: 45
+   URLs de soluciones:
+     - Test 01
+
+📝 PER Madrid Abril 2018 - Modelo B
+   Total preguntas: 45
+   URLs de soluciones:
+     - Test 02
+
+📝 PER Madrid Abril 2018 - Modelo C
+   Total preguntas: 45
+   URLs de soluciones:
+     - Test 03
+
+📝 PER Madrid Diciembre 2018 - Modelo A
+   Total preguntas: 45
+   URLs de soluciones:
+     - Test 01
+
+
+═══ Buscando exámenes con test_04 ═══
+
+Total exámenes con test_04 en URL: 18
+
+- PNB Madrid Abril 2026 (PNB)
+- PNB Madrid Octubre 2017 (PNB)
+- PNB Madrid Junio 2018 (PNB)
+- PNB Madrid Abril 2019 (PNB)
+- PNB Madrid Marzo 2017 (PNB)
+
+═══ Correspondencia Título vs URL ═══
+
+| Título | Modelo | Test URL |
+|--------|--------|----------|
+| PER Madrid Abril 2026 - Modelo A         |      A |       01 |
+| PER Madrid Abril 2026 - Modelo B         |      B |       02 |
+| PER Madrid Noviembre 2016 - Modelo A     |      A |       01 |
+| PER Madrid Noviembre 2016 - Modelo C     |      C |       03 |
+| PER Madrid Octubre 2017 - Modelo A       |      A |       01 |
+| PER Madrid Octubre 2017 - Modelo C       |      C |       03 |
+| PER Madrid Abril 2018 - Modelo A         |      A |       01 |
+| PER Madrid Abril 2018 - Modelo B         |      B |       02 |
+| PER Madrid Abril 2018 - Modelo C         |      C |       03 |
+| PER Madrid Diciembre 2018 - Modelo A     |      A |       01 |
+| PER Madrid Diciembre 2018 - Modelo C     |      C |       03 |
+| PER Madrid Octubre 2018 - Modelo A       |      A |       01 |
+| PER Madrid Octubre 2018 - Modelo B       |      B |       02 |
+| PER Madrid Octubre 2018 - Modelo C       |      C |       03 |
+| PER Madrid Abril 2016 - Modelo A         |      A |       01 |
+| PER Madrid Abril 2016 - Modelo B         |      B |       02 |
+| PER Madrid Abril 2016 - Modelo C         |      C |       03 |
+| PER Madrid Junio 2016 - Modelo A         |      A |       01 |
+| PER Madrid Junio 2016 - Modelo B         |      B |       02 |
+| PER Madrid Junio 2016 - Modelo C         |      C |       03 |
+
+═══ Estadísticas de Mapeo ═══
+
+Correspondencias encontradas:
+

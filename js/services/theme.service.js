@@ -73,6 +73,9 @@ export class ThemeService {
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#3b82f6');
     }
 
+    // 🔧 FIX: Forzar reflow para que Tailwind aplique los estilos
+    void root.offsetHeight;
+
     logger.log('[Theme] Applied:', theme);
   }
 

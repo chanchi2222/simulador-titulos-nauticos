@@ -10,6 +10,7 @@ import { getSupabase } from '../services/supabaseClient.js';
 import { openPredictionModal } from './modals.ui.js';
 import { showToast } from './toast.ui.js';
 import { logger } from '../utils/logger.js';
+import { getLicenseConfig } from '../config.js';
 
 export function updateDiagnosticUI() {
   const textEl = document.getElementById('home-diagnostic-text');
@@ -63,10 +64,14 @@ export function updateGraduateCount() {
   const supabase = getSupabase();
   if (!supabase) return;
 
+  const activeLicense = state.app.activeLicense || 'PER';
+  const passMark = getLicenseConfig(activeLicense).passingScore;
+
   supabase
     .from('exam_history')
     .select('*', { count: 'exact', head: true })
-    .gte('general_correct', 32)
+    .eq('license_type', activeLicense)
+    .gte('general_correct', passMark)
     .then(({ count, error }) => {
       if (error) {
         logger.warn('⚠️ No se pudo obtener el contador de graduados:', error.message);

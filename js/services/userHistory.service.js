@@ -2,11 +2,8 @@
  * js/services/userHistory.service.js
  * Carga segura del historial del usuario (NO bloqueante).
  *
- * MEJORAS:
- * - La racha (streak) se persiste en profiles.streak_count para que no
- *   se pierda si el usuario borra cookies o LocalStorage.
- * - Al cargar el perfil se toma el mayor entre el streak calculado
- *   localmente y el guardado en la nube.
+ * En modo multi-título, historial, fallos y racha se calculan para
+ * la licencia activa.
  */
 
 import { getSupabase } from './supabaseClient.js';
@@ -55,29 +52,6 @@ function calculateStreak(history) {
 }
 
 /**
- * Persiste la racha en Supabase (profiles.streak_count).
- * Solo se llama si el streak nuevo es mayor que el guardado en BD,
- * o cuando llega a 0 (racha rota).
- */
-async function persistStreak(userId, newStreak, cloudStreak) {
-  if (!userId) return;
-  // Solo actualizamos si cambió el valor
-  if (newStreak === cloudStreak) return;
-
-  const supabase = getSupabase();
-  const { error } = await supabase
-    .from('profiles')
-    .update({ streak_count: newStreak })
-    .eq('id', userId);
-
-  if (error) {
-    logger.warn('⚠️ No se pudo guardar la racha en Supabase:', error.message);
-  } else {
-    logger.log(`🔥 Racha guardada en nube: ${newStreak} días`);
-  }
-}
-
-/**
  * Carga el historial del usuario de forma segura.
  * ⚠️ Nunca debe romper la app ni bloquear el arranque.
  */
@@ -88,12 +62,13 @@ export async function loadUserHistorySafe(userId) {
   }
 
   const supabase = getSupabase();
+  const activeLicense = state.app.activeLicense || 'PER';
 
   try {
     // 1. Perfil (Premium + Favoritos + Racha guardada en nube)
     const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('user_favorites, is_premium, streak_count')
+        .select('user_favorites, is_premium')
         .eq('id', userId)
         .maybeSingle();
 
@@ -103,13 +78,13 @@ export async function loadUserHistorySafe(userId) {
 
     const isPremium      = profile?.is_premium    || false;
     const userFavorites  = profile?.user_favorites || [];
-    const cloudStreak    = profile?.streak_count   || 0;
 
     // 2. Historial de Exámenes
     const { data: examHistory, error: historyError } = await supabase
         .from('exam_history')
         .select('*')
         .eq('user_id', userId)
+        .eq('license_type', activeLicense)
         .order('created_at', { ascending: false });
 
     if (historyError) logger.warn('⚠️ Error cargando historial:', historyError);
@@ -118,7 +93,8 @@ export async function loadUserHistorySafe(userId) {
     const { data: failureAnalysis, error: failureError } = await supabase
         .from('user_failures')
         .select('*, questions(*)')
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .eq('license_type', activeLicense);
 
     if (failureError) logger.warn('⚠️ Error cargando fallos:', failureError);
 
@@ -129,7 +105,8 @@ export async function loadUserHistorySafe(userId) {
                 ...f.questions,
                 question_id: f.question_id,
                 created_at:  f.created_at,
-                user_id:     f.user_id
+                user_id:     f.user_id,
+                license_type: f.license_type || activeLicense
             };
         }
         return null;
@@ -142,13 +119,10 @@ export async function loadUserHistorySafe(userId) {
     // 🔥 Calcular racha local
     const localStreak = calculateStreak(examHistory || []);
 
-    // Tomamos el mayor entre local y nube (la nube puede tener un registro más largo)
-    const finalStreak = Math.max(localStreak, cloudStreak);
+    // En modo multi-título, la racha visible pertenece al título activo.
+    // No persistimos este valor en profiles.streak_count porque esa columna es global.
+    const finalStreak = localStreak;
     mutations.setStreak(finalStreak);
-
-    // Si el streak calculado localmente cambió respecto a lo que hay en la nube, actualizar
-    // (incluyendo cuando se rompe la racha: localStreak = 0 < cloudStreak → reseteamos nube)
-    await persistStreak(userId, localStreak, cloudStreak);
 
     // ⭐ Estado Premium
     mutations.setUserPremium(!!isPremium);
@@ -163,6 +137,7 @@ export async function loadUserHistorySafe(userId) {
     }
 
     logger.log('📜 Historial cargado correctamente', {
+      license:  activeLicense,
       exams:    examHistory?.length    || 0,
       failures: failureAnalysis?.length || 0,
       streak:   finalStreak,

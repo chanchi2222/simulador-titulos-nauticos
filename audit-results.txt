@@ -1,0 +1,823 @@
+
+╔═══════════════════════════════════════════════════════════════╗
+║   AUDITORÍA DE DUPLICADOS - EXÁMENES PER MADRID               ║
+╚═══════════════════════════════════════════════════════════════╝
+
+✅ Encontrados 35 grupos de exámenes
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Abril 2026
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Abril 2025
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Junio 2025
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Noviembre 2025
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Abril 2024
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Junio 2024
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Noviembre 2024
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Abril 2023
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Junio 2023
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Noviembre 2023
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Abril 2022
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Diciembre 2022
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Junio 2022
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Octubre 2022
+─────────────────────────────────────────────────────────────────
+  Modelo A: 0 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/0 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 0/0 coincidencias (0%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Abril 2021
+─────────────────────────────────────────────────────────────────
+  Modelo A: 0 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/0 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 0/0 coincidencias (0%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Diciembre 2021
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Febrero 2021
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 0 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/0 coincidencias (0%)
+    A vs B: 0/45 coincidencias (0%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Julio 2021
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Octubre 2021
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 0 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/0 coincidencias (0%)
+    A vs B: 0/45 coincidencias (0%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Diciembre 2020
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 0 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/0 coincidencias (0%)
+    A vs B: 0/45 coincidencias (0%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Abril 2019
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Diciembre 2019
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 0 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/0 coincidencias (0%)
+    A vs B: 0/45 coincidencias (0%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Junio 2019
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Octubre 2019
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 0 preguntas
+  Modelo C: 0 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/45 coincidencias (0%)
+    B vs D: 0/0 coincidencias (0%)
+    A vs B: 0/45 coincidencias (0%)
+    C vs D: 0/0 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Abril 2018
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Diciembre 2018
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 0 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/0 coincidencias (0%)
+    A vs B: 0/45 coincidencias (0%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Junio 2018
+─────────────────────────────────────────────────────────────────
+  Modelo A: 0 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 0/0 coincidencias (0%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 0/0 coincidencias (0%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Octubre 2018
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Diciembre 2017
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 0 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/0 coincidencias (0%)
+    A vs B: 0/45 coincidencias (0%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Junio 2017
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 0 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/0 coincidencias (0%)
+    A vs B: 0/45 coincidencias (0%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Marzo 2017
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 0 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/0 coincidencias (0%)
+    A vs B: 0/45 coincidencias (0%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Octubre 2017
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 0 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/0 coincidencias (0%)
+    A vs B: 0/45 coincidencias (0%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Abril 2016
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Junio 2016
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 45 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/45 coincidencias (0%)
+    A vs B: 45/45 coincidencias (100%)
+    C vs D: 0/45 coincidencias (0%)
+
+─────────────────────────────────────────────────────────────────
+📝 PER Madrid Noviembre 2016
+─────────────────────────────────────────────────────────────────
+  Modelo A: 45 preguntas
+  Modelo B: 0 preguntas
+  Modelo C: 45 preguntas
+  Modelo D: 0 preguntas
+
+  Comparaciones:
+    A vs C: 45/45 coincidencias (100%)
+    B vs D: 0/0 coincidencias (0%)
+    A vs B: 0/45 coincidencias (0%)
+    C vs D: 0/45 coincidencias (0%)
+
+
+╔═══════════════════════════════════════════════════════════════╗
+║                       TABLA RESUMEN                            ║
+╚═══════════════════════════════════════════════════════════════╝
+
+| Convocatoria                         | A vs C          | B vs D          | A vs B          |
+|--------------------------------------|-----------------|-----------------|-----------------|
+| PER Madrid Abril 2026                | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Abril 2025                | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Junio 2025                | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Noviembre 2025            | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Abril 2024                | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Junio 2024                | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Noviembre 2024            | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Abril 2023                | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Junio 2023                | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Noviembre 2023            | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Abril 2022                | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Diciembre 2022            | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Junio 2022                | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Octubre 2022              | distintos ✗     | distintos ✗     | distintos ✗     |
+| PER Madrid Abril 2021                | distintos ✗     | distintos ✗     | distintos ✗     |
+| PER Madrid Diciembre 2021            | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Febrero 2021              | distintos ✗     | distintos ✗     | distintos ✗     |
+| PER Madrid Julio 2021                | 100% iguales ✓  | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Octubre 2021              | 100% iguales ✓  | distintos ✗     | distintos ✗     |
+| PER Madrid Diciembre 2020            | distintos ✗     | distintos ✗     | distintos ✗     |
+| PER Madrid Abril 2019                | distintos ✗     | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Diciembre 2019            | 100% iguales ✓  | distintos ✗     | distintos ✗     |
+| PER Madrid Junio 2019                | 100% iguales ✓  | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Octubre 2019              | distintos ✗     | distintos ✗     | distintos ✗     |
+| PER Madrid Abril 2018                | 100% iguales ✓  | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Diciembre 2018            | 100% iguales ✓  | distintos ✗     | distintos ✗     |
+| PER Madrid Junio 2018                | distintos ✗     | distintos ✗     | distintos ✗     |
+| PER Madrid Octubre 2018              | 100% iguales ✓  | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Diciembre 2017            | 100% iguales ✓  | distintos ✗     | distintos ✗     |
+| PER Madrid Junio 2017                | 100% iguales ✓  | distintos ✗     | distintos ✗     |
+| PER Madrid Marzo 2017                | 100% iguales ✓  | distintos ✗     | distintos ✗     |
+| PER Madrid Octubre 2017              | 100% iguales ✓  | distintos ✗     | distintos ✗     |
+| PER Madrid Abril 2016                | 100% iguales ✓  | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Junio 2016                | 100% iguales ✓  | distintos ✗     | 100% iguales ✓  |
+| PER Madrid Noviembre 2016            | 100% iguales ✓  | distintos ✗     | distintos ✗     |
+
+
+╔═══════════════════════════════════════════════════════════════╗
+║                    ESTADÍSTICAS GLOBALES                       ║
+╚═══════════════════════════════════════════════════════════════╝
+
+Total de preguntas en Modelos A: 1440
+Total de preguntas en Modelos B: 1080
+Total de preguntas en Modelos C: 720
+Total de preguntas en Modelos D: 0
+
+Convocatorias con Modelo C: 16
+Convocatorias con Modelo D: 0
+
+Casos con Modelo A ≈ Modelo C (≥99.5%): 14/16
+Casos con Modelo B ≈ Modelo D (≥99.5%): 0/0
+
+
+╔═══════════════════════════════════════════════════════════════╗
+║              CORRESPONDENCIAS DE REORDENACIÓN                  ║
+╚═══════════════════════════════════════════════════════════════╝
+
+
+📋 PER Madrid Julio 2021 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | Se conoce como roda:...
+| P 2 | P 2 | El francobordo es:...
+| P 3 | P 3 | El cabo, cadena o cable que trasmite los
+| P 4 | P 4 | Se conoce como calado medio a:...
+| P 5 | P 5 | El nudo ballestrinque se emplea para:...
+| P 6 | P 6 | Cuando un barco está fondeado y gira tom
+| P 7 | P 7 | ¿Qué parámetro varía de forma más signif
+| P 8 | P 8 | ¿Cuál de las siguientes maniobras se deb
+| P 9 | P 9 | Señale la afirmación VERDADERA:...
+| P10 | P10 | ¿Qué es un reflector RADAR?...
+... y 35 coincidencias más
+
+📋 PER Madrid Octubre 2021 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | Seleccione la afirmación CORRECTA acerca
+| P 2 | P 2 | La obra muerta de una embarcación es:...
+| P 3 | P 3 | Señale la afirmación CORRECTA respecto a
+| P 4 | P 4 | Señale la afirmación CORRECTA con respec
+| P 5 | P 5 | Si queremos afirmar el chicote de un cab
+| P 6 | P 6 | ¿Qué es un bichero?...
+| P 7 | P 7 | ¿Cuál de las siguientes NO es una medida
+| P 8 | P 8 | ¿A partir de que temperatura corporal se
+| P 9 | P 9 | ¿Es obligatoria la instalación de un ref
+| P10 | P10 | En aguas someras:...
+... y 35 coincidencias más
+
+📋 PER Madrid Diciembre 2019 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | ¿Cuál de las siguientes afirmaciones es 
+| P 2 | P 2 | ¿Cuál de las siguientes afirmaciones es 
+| P 3 | P 3 | La parte curvada del costado que hay ent
+| P 4 | P 4 | ¿Qué es la bocina?...
+| P 5 | P 5 | El nudo que utilizamos para unir dos cab
+| P 6 | P 6 | ¿Cuál de las siguientes afirmaciones rel
+| P 7 | P 7 | En caso de MOB (Man Over Board), con el 
+| P 8 | P 8 | El número de extintores obligatorio a bo
+| P 9 | P 9 | ¿Qué dos maniobras de búsqueda pueden se
+| P10 | P10 | Entre dos barcos, se dice que un barco e
+... y 35 coincidencias más
+
+📋 PER Madrid Junio 2019 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | Se define como regala:...
+| P 2 | P 2 | El francobordo es:...
+| P 3 | P 3 | El puntal metálico para formar barandill
+| P 4 | P 4 | ¿Cómo se denomina la operación de arriar
+| P 5 | P 5 | ¿Cuál de las siguientes afirmaciones rel
+| P 6 | P 6 | Se define como seno:...
+| P 7 | P 7 | Para dar remolque a una embarcación con 
+| P 8 | P 8 | La incapacidad del cuerpo para producir 
+| P 9 | P 9 | ¿Qué se entiende por correr un temporal?
+| P10 | P10 | Cuando navegando atravesados al mar, el 
+... y 35 coincidencias más
+
+📋 PER Madrid Abril 2018 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | La sentina es:...
+| P 2 | P 2 | De forma general, cuando una embarcación
+| P 3 | P 3 | En general, si el asiento de un buque es
+| P 4 | P 4 | ¿Cuál es la pieza cónica que recubre el 
+| P 5 | P 5 | ¿Cuál de las siguientes afirmaciones NO 
+| P 6 | P 6 | ¿Qué es el chicote?...
+| P 7 | P 7 | Cuando el período natural de balance de 
+| P 8 | P 8 | Señale la respuesta incorrecta. El perío
+| P 9 | P 9 | Por lo general, ¿qué margen de tiempo ap
+| P10 | P10 | ¿Qué puede indicarnos un aumento del niv
+... y 35 coincidencias más
+
+📋 PER Madrid Diciembre 2018 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | Cuando el ancla zarpa del fondo y queda 
+| P 2 | P 2 | ¿Qué elementos forman parte de la hélice
+| P 3 | P 3 | El puntal define la:...
+| P 4 | P 4 | El término adrizal significa:...
+| P 5 | P 5 | El nudo que utilizamos para unir dos cab
+| P 6 | P 6 | Al fondear en condiciones normales, sobr
+| P 7 | P 7 | En caso de hombre al agua, ¿cuál de las 
+| P 8 | P 8 | ¿Cuál de las siguientes comprobaciones N
+| P 9 | P 9 | ¿Cuál de los siguientes materiales pirot
+| P10 | P10 | ¿Qué se entiende por correr un temporal?
+... y 35 coincidencias más
+
+📋 PER Madrid Octubre 2018 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | Entre dos barcos, se dice que un barco e
+| P 2 | P 2 | La hélice dextrógira se define como:...
+| P 3 | P 3 | La roda y el codaste están unidos por:..
+| P 4 | P 4 | Las aperturas practicadas en el casco pa
+| P 5 | P 5 | ¿Para qué se emplea el nudo llano?...
+| P 6 | P 6 | ¿Qué es el chicote?...
+| P 7 | P 7 | ¿Cuál de los siguientes NO es un síntoma
+| P 8 | P 8 | Señale la respuesta INCORRECTA respecto 
+| P 9 | P 9 | De las siguientes señales pirotécnicas, 
+| P10 | P10 | Si cada vez que el buque levanta la proa
+... y 35 coincidencias más
+
+📋 PER Madrid Diciembre 2017 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | ¿Qué es el puntal?...
+| P 2 | P 2 | ¿Cuál de las siguientes afirmaciones NO 
+| P 3 | P 3 | ¿Qué es la limera?...
+| P 4 | P 4 | Los imbornales son aberturas u orificios
+| P 5 | P 5 | ¿Cuál de las siguientes afirmaciones NO 
+| P 6 | P 6 | ¿Cuál de las siguientes afirmaciones NO 
+| P 7 | P 7 | Respecto a su estiba y conservación, las
+| P 8 | P 8 | Definición de capear:...
+| P 9 | P 9 | Hombre al agua, ¿qué ayudas lanzaremos a
+| P10 | P10 | El elemento metálico que tiene como obje
+... y 35 coincidencias más
+
+📋 PER Madrid Junio 2017 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | ¿Cuál de las siguientes afirmaciones es 
+| P 2 | P 2 | ¿Qué es el calado?...
+| P 3 | P 3 | ¿Qué es un portillo?...
+| P 4 | P 4 | ¿Qué son los guardines?...
+| P 5 | P 5 | Los peores tenederos son de:...
+| P 6 | P 6 | Para balizar el ancla cuando se fondea p
+| P 7 | P 7 | El movimiento de balance:...
+| P 8 | P 8 | Antes de hacernos a la mar con una embar
+| P 9 | P 9 | En aguas someras se debe:...
+| P10 | P10 | El sincronismo transversal:...
+... y 35 coincidencias más
+
+📋 PER Madrid Marzo 2017 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | ¿Cuál de las siguientes afirmaciones es 
+| P 2 | P 2 | La bocina de una embarcación es el orifi
+| P 3 | P 3 | La pieza longitudinal situada en la part
+| P 4 | P 4 | ¿Cuáles de las siguientes partes pertene
+| P 5 | P 5 | ¿Qué elemento de amarre, en caso de esta
+| P 6 | P 6 | Para unir cabos de la misma mena utiliza
+| P 7 | P 7 | Respecto a su estiba y conservación, las
+| P 8 | P 8 | Cuando un tripulante caiga por la borda,
+| P 9 | P 9 | Los efectos de navegar en aguas someras 
+| P10 | P10 | Si nuestra embarcación se ha visto afect
+... y 35 coincidencias más
+
+📋 PER Madrid Octubre 2017 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | ¿Cuál es el elemento estructural del bar
+| P 2 | P 2 | ¿Cuál de las siguientes partes NO perten
+| P 3 | P 3 | ¿Cuál de las siguientes afirmaciones es 
+| P 4 | P 4 | ¿Cuál de las siguientes afirmaciones es 
+| P 5 | P 5 | ¿Cuál de los siguientes elementos NO est
+| P 6 | P 6 | Si queremos unir el ancla a un cabo, nor
+| P 7 | P 7 | Queda excluida de la lista de comprobaci
+| P 8 | P 8 | Precauciones a tomar en la navegación en
+| P 9 | P 9 | Respecto al material pirotécnico, se rec
+| P10 | P10 | Definición de capeár:...
+... y 35 coincidencias más
+
+📋 PER Madrid Abril 2016 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | ¿Qué es el barbotén?...
+| P 2 | P 2 | En los barcos con hélices gemelas, la hé
+| P 3 | P 3 | ¿Qué es el arganeo?...
+| P 4 | P 4 | ¿Qué es la regala?...
+| P 5 | P 5 | ¿Cuándo se dice que una embarcación fond
+| P 6 | P 6 | ¿Para qué se emplea el nudo llano?...
+| P 7 | P 7 | ¿Cómo se pueden evitar los tirones que s
+| P 8 | P 8 | Al instante del grito de "hombre al agua
+| P 9 | P 9 | En condiciones normales, la fijación del
+| P10 | P10 | De las siguientes señales pirotécnicas, 
+... y 35 coincidencias más
+
+📋 PER Madrid Junio 2016 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | ¿Qué es el codaste?...
+| P 2 | P 2 | ¿Qué son los grifos de fondo?...
+| P 3 | P 3 | ¿Qué es el capacete?...
+| P 4 | P 4 | ¿Qué es la bocina de la hélice?...
+| P 5 | P 5 | El nudo "vuelta de rezón" se utiliza par
+| P 6 | P 6 | ¿Qué es el tenedero?...
+| P 7 | P 7 | En caso de cambiar de rumbo durante un r
+| P 8 | P 8 | Las aguas someras son:...
+| P 9 | P 9 | Las maniobras de aproximación más habitu
+| P10 | P10 | Se podrá evitar o reducir el balanceo de
+... y 35 coincidencias más
+
+📋 PER Madrid Noviembre 2016 - Modelo A vs Modelo C
+─────────────────────────────────────────────────────────────────
+| Modelo A | Modelo C | Fragmento del enunciado
+|----------|----------|----------------------------------------
+| P 1 | P 1 | Para asegurme de que el motor intraborda
+| P 2 | P 2 | El barbotén, el embrague y el freno son 
+| P 3 | P 3 | Me encuentro a bordo de mi embarcación y
+| P 4 | P 4 | Los imbornales de una embarcación son:..
+| P 5 | P 5 | El nudo "as de guía":...
+| P 6 | P 6 | Como práctica habitual, se fondeará:...
+| P 8 | P 8 | Si, tras una gran escora producida por u
+| P 9 | P 9 | La maniobra de aproximación al náufrago 
+| P 7 | P10 | Si se da una situación de sincronismo lo
+| P10 | P10 | Si se da una situación de sincronismo lo
+... y 35 coincidencias más
+
+
+╔═══════════════════════════════════════════════════════════════╗
+║                  CONSULTAS SQL UTILIZADAS                      ║
+╚═══════════════════════════════════════════════════════════════╝
+
+-- Listar todos los modelos de una convocatoria
+SELECT id, title, license_type
+FROM exams
+WHERE region = 'Madrid'
+  AND title LIKE 'PER Madrid Abril 2024%'
+ORDER BY title;
+
+-- Contar preguntas por modelo
+SELECT e.title, COUNT(q.id) as total_preguntas
+FROM exams e
+LEFT JOIN questions q ON e.id = q.exam_id
+WHERE e.region = 'Madrid' AND e.title LIKE 'PER Madrid Abril 2024%'
+GROUP BY e.title
+ORDER BY e.title;
+
+
+╔═══════════════════════════════════════════════════════════════╗
+║                     RECOMENDACIÓN FINAL                        ║
+╚═══════════════════════════════════════════════════════════════╝
+
+⚠️  PRECAUCIÓN - No es seguro eliminar todo
+
+Se encontraron diferencias significativas:
+
+  - PER Madrid Abril 2021: Modelo A vs C solo 0% iguales
+  - PER Madrid Junio 2018: Modelo A vs C solo 0% iguales
+
+Recomendación: Revisar manualmente los casos problemáticos
+
+
+✅ Auditoría completada exitosamente
+

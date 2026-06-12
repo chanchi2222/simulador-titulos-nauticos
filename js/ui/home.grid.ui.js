@@ -18,6 +18,22 @@ state.ui = state.ui || {};
 state.ui.selectedYear = 'all';
 state.ui.selectedRegion = 'all';
 
+function isExamForActiveLicense(exam, activeLicense = state.app.activeLicense || 'PER') {
+  return exam?.license_type === activeLicense || (!exam?.license_type && activeLicense === 'PER');
+}
+
+export function resetHomeFilters() {
+  state.ui.selectedYear = 'all';
+  state.ui.selectedRegion = 'all';
+  currentExamLimit = examsPerPage;
+
+  const yearSelect = document.getElementById('year-filter');
+  if (yearSelect) yearSelect.value = 'all';
+
+  const regionSelect = document.getElementById('region-filter');
+  if (regionSelect) regionSelect.value = 'all';
+}
+
 const REGION_COLORS = {
   'Andalucía': 'bg-green-100 text-green-700 border-green-200',
   'Cataluña': 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -41,6 +57,7 @@ export function bindHomeFiltersOnce() {
     regionSelect.addEventListener('change', (e) => {
       state.ui.selectedRegion = e.target.value;
       logger.log('📍 Cambio comunidad:', e.target.value);
+      currentExamLimit = examsPerPage; // Reset paginación
       applyCombinedFilters();
     });
   }
@@ -50,6 +67,7 @@ export function bindHomeFiltersOnce() {
     yearSelect.addEventListener('change', (e) => {
       state.ui.selectedYear = e.target.value;
       logger.log('🟢 Cambio año detectado:', e.target.value);
+      currentExamLimit = examsPerPage; // Reset paginación
       applyCombinedFilters();
     });
   }
@@ -88,12 +106,11 @@ export function applyCombinedFilters() {
     const exam = state.exams.allExams[key];
     if (!exam) return false;
 
-    const matchLicense =
-      exam.license_type === activeLicense ||
-      (!exam.license_type && activeLicense === 'PER');
-
+    const matchLicense = isExamForActiveLicense(exam, activeLicense);
     const matchYear = year === 'all' || String(exam.year) === String(year);
-    const matchRegion = region === 'all' || exam.region === region;
+    const normalizedExamRegion = exam.region?.trim() || '';
+    const normalizedFilterRegion = region?.trim() || 'all';
+    const matchRegion = normalizedFilterRegion === 'all' || normalizedExamRegion === normalizedFilterRegion;
 
     return matchLicense && matchYear && matchRegion;
   });
@@ -113,9 +130,14 @@ export function populateYearSelect() {
   const yearSelect = document.getElementById('year-filter');
   if (!yearSelect) return;
 
+  const activeLicense = state.app.activeLicense || 'PER';
   const years = new Set();
+
+  // Solo incluir años de la licencia activa
   Object.values(state.exams.allExams || {}).forEach(exam => {
-    if (exam.year) years.add(exam.year);
+    if (isExamForActiveLicense(exam, activeLicense) && exam.year) {
+      years.add(exam.year);
+    }
   });
 
   const sortedYears = Array.from(years).sort((a, b) => b - a);
@@ -123,8 +145,43 @@ export function populateYearSelect() {
   yearSelect.innerHTML =
     '<option value="all">📅 Todos los años</option>' +
     sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
+  yearSelect.value = state.ui.selectedYear || 'all';
 
-  logger.log('📅 Selector años poblado:', sortedYears);
+  logger.log('📅 Selector años poblado para', activeLicense, ':', sortedYears);
+}
+
+export function populateRegionSelect() {
+  const regionSelect = document.getElementById('region-filter');
+  if (!regionSelect) return;
+
+  const activeLicense = state.app.activeLicense || 'PER';
+  const regions = new Set();
+
+  Object.values(state.exams.allExams || {}).forEach(exam => {
+    if (isExamForActiveLicense(exam, activeLicense) && exam.region) {
+      regions.add(exam.region);
+    }
+  });
+
+  const sortedRegions = Array.from(regions).sort();
+
+  regionSelect.innerHTML =
+    '<option value="all">🗺️ Todas las comunidades</option>' +
+    sortedRegions.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+  regionSelect.value = state.ui.selectedRegion || 'all';
+
+  logger.log('🗺️ Selector regiones poblado para', activeLicense, ':', sortedRegions);
+}
+
+export function refreshHomeForActiveLicense({ resetFilters = false } = {}) {
+  if (resetFilters) {
+    resetHomeFilters();
+  }
+
+  populateTopicSelects();
+  populateYearSelect();
+  populateRegionSelect();
+  applyCombinedFilters();
 }
 
 function renderExamGrid() {

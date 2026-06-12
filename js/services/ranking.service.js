@@ -3,18 +3,21 @@
  * Servicio para gestionar las puntuaciones de Supervivencia
  */
 import { getSupabase } from './supabaseClient.js';
+import { state } from '../state.js';
 
 export const RankingService = {
   
   // Ranking Global (Top 50)
   async getGlobalRanking(limit = 50) {
     const supabase = getSupabase();
+    const licenseType = state.app.activeLicense || 'PER';
     
     // 1. Intentamos la consulta optimizada (JOIN)
     // Requiere Foreign Key: survival_scores.user_id -> profiles.id
     const { data, error } = await supabase
       .from('survival_scores')
       .select('score, created_at, user_id, profiles(nick)')
+      .eq('license_type', licenseType)
       .order('score', { ascending: false })
       .limit(limit);
 
@@ -29,6 +32,7 @@ export const RankingService = {
         const { data: scores } = await supabase
             .from('survival_scores')
             .select('score, created_at, user_id')
+            .eq('license_type', licenseType)
             .order('score', { ascending: false })
             .limit(limit);
             
@@ -58,10 +62,12 @@ export const RankingService = {
   // Ranking Personal (Mis mejores puntuaciones)
   async getUserRanking(userId) {
     const supabase = getSupabase();
+    const licenseType = state.app.activeLicense || 'PER';
     const { data, error } = await supabase
       .from('survival_scores')
       .select('score, created_at')
       .eq('user_id', userId)
+      .eq('license_type', licenseType)
       .order('score', { ascending: false })
       .limit(20);
 

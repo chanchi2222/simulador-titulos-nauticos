@@ -29,14 +29,41 @@
 
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚓</text></svg>">
 
-    <!-- Tailwind CDN con configuración de dark mode -->
+    <!-- ⚠️ IMPORTANTE: Configuración ANTES de cargar Tailwind -->
     <script>
-      tailwind = { config: { darkMode: 'class' } };
+      window.tailwind = {
+        config: {
+          darkMode: 'class'
+        }
+      };
     </script>
+
+    <!-- Tailwind CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
 
-    <!-- CSS personalizado (después de Tailwind) -->
+    <!-- Verificación de configuración -->
+    <script>
+      if (window.tailwind && window.tailwind.config) {
+        console.log('✅ Tailwind config aplicada:', window.tailwind.config);
+      } else {
+        console.warn('⚠️ Tailwind config NO detectada');
+      }
+    </script>
+
+    <!-- CSS personalizado -->
     <link rel="stylesheet" href="/css/styles.css">
+
+    <!-- 🔧 FIX: Estilos críticos dark mode inline -->
+    <style>
+      .dark body {
+        background-color: #0f172a !important;
+        color: #f1f5f9 !important;
+      }
+      .dark .max-w-6xl {
+        background-color: #1e293b !important;
+        border-color: #334155 !important;
+      }
+    </style>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">

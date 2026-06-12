@@ -21,6 +21,10 @@ function isLocalDevelopment() {
     return host === 'localhost' || host === '127.0.0.1' || host === '';
 }
 
+function getUsageStorageKey() {
+    return `daily_usage_${state.app.activeLicense || 'PER'}`;
+}
+
 // Lista maestra de funcionalidades exclusivas PRO
 const PRO_ONLY_FEATURES = [
     'diagnostic',
@@ -56,6 +60,7 @@ async function fetchServerSideUsage(userId) {
             .from('exam_history')
             .select('id') // <-- ¡AQUÍ ESTÁ EL CAMBIO MAGICO!
             .eq('user_id', userId)
+            .eq('license_type', state.app.activeLicense || 'PER')
             .gte('created_at', todayStart.toISOString());
 
         if (error) {
@@ -92,7 +97,7 @@ export const AccessService = {
     // Carga los contadores desde LocalStorage (con fallback a servidor si hay sesión)
     loadDailyUsage() {
         const today = new Date().toDateString();
-        const saved = JSON.parse(localStorage.getItem('per_daily_usage') || '{}');
+        const saved = JSON.parse(localStorage.getItem(getUsageStorageKey()) || '{}');
 
         if (saved.lastDate !== today) {
             // Nuevo día: Reset
@@ -133,7 +138,7 @@ export const AccessService = {
 
     // Guarda en LocalStorage
     saveDailyUsage() {
-        localStorage.setItem('per_daily_usage', JSON.stringify(state.usage));
+        localStorage.setItem(getUsageStorageKey(), JSON.stringify(state.usage));
         this.updateDailyLimitUI();
     },
 

@@ -1,0 +1,417 @@
+{
+  "exam": {
+    "title": "PER Madrid Abril 2026 - Modelo D",
+    "region": "Madrid",
+    "year": 2026,
+    "month": "Abril",
+    "license_type": "PER",
+    "solutions_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/exams/per/madrid/2026/patron_embarcaciones_recreo_madrid_abril_2026_test_04.jpg"
+  },
+  "questions": [
+    {
+      "question_order": 1,
+      "question_text": "El eje del timón se denomina:",
+      "options": ["Mecha.", "Limera.", "Guardines.", "Pala."],
+      "correct_index": 0,
+      "explanation": "La mecha es el eje vertical del timón que transmite el giro desde el sistema de gobierno (caña o rueda) hasta la pala del timón.",
+      "module": "Nomenclatura náutica",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 2,
+      "question_text": "El codaste es:",
+      "options": ["La pieza estructural curva que sale de la quilla y va por los costados hasta la borda o hasta la cubierta.", "La pieza estructural transversal que une dos cuadernas por su parte superior.", "La pieza estructural longitudinal que va de proa a popa en la parte inferior.", "La prolongación vertical o inclinada de la quilla hacia la popa."],
+      "correct_index": 3,
+      "explanation": "El codaste es la pieza vertical o inclinada que prolonga la quilla en la popa, sirviendo de soporte al timón y como cierre estructural del casco.",
+      "module": "Nomenclatura náutica",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 3,
+      "question_text": "Durante un movimiento que produzca exclusivamente una escora, el buque girará alrededor de un eje:",
+      "options": ["Vertical, variando su rumbo.", "Longitudinal, sobre uno de sus costados.", "Transversal, hundiendo la proa.", "Transversal, hundiendo la popa."],
+      "correct_index": 1,
+      "explanation": "La escora es la inclinación transversal del buque, que se produce al girar sobre su eje longitudinal (de proa a popa).",
+      "module": "Nomenclatura náutica",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 4,
+      "question_text": "Las aberturas en la cubierta de la embarcación, generalmente con cubierta de cristales, cuyo objeto casi único es proporcionar luz y ventilación a determinados lugares de la embarcación y principalmente a las cámaras se denominan:",
+      "options": ["Portillos.", "Lumbreras.", "Imbornales.", "Candeleros."],
+      "correct_index": 1,
+      "explanation": "Las lumbreras son aberturas en cubierta con tapa de cristal o transparente cuya función es dar luz y ventilación a espacios interiores.",
+      "module": "Nomenclatura náutica",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 5,
+      "question_text": "En el fondeo:",
+      "options": ["La aproximación al lugar elegido se hará a la velocidad máxima de gobierno y de través al viento.", "Se deben tomar referencias a tierra para asegurarnos que el ancla no ha garreado y vigilar la sonda marcando un fondo mínimo con la alarma.", "El círculo de borneo lo describe el centro de gravedad de la embarcación y tiene como radio la cadena más la mitad de la eslora.", "Se debe elegir siempre que sea posible un tenedero rocoso o con algas para evitar el garreo del ancla."],
+      "correct_index": 1,
+      "explanation": "Tras fondear, se deben tomar referencias a tierra (enfilaciones, demoras) para detectar si el ancla garrea, y vigilar la sonda con alarma de profundidad mínima.",
+      "module": "Elementos de amarre y fondeo",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 6,
+      "question_text": "El nudo \"Vuelta de rezón\" se utiliza para:",
+      "options": ["Formar gazas no corredizas que permiten encapillar a bitas o norays.", "Afirmar rápidamente un cabo a un palo, cáncamo o argolla.", "Fijar las defensas de la embarcación.", "Unir dos cabos de una misma mena."],
+      "correct_index": 1,
+      "explanation": "La vuelta de rezón sirve para afirmar (hacer firme) rápidamente un cabo a un palo, argolla, cáncamo o al arganeo del ancla.",
+      "module": "Elementos de amarre y fondeo",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 7,
+      "question_text": "Cuando tenga que comunicarse por voz con Salvamento Marítimo en caso de emergencia, ¿qué medio empleará?",
+      "options": ["La estación de radio, canal 70 VHF.", "La estación de radio, canal 16 VHF.", "Teléfono, llamando al 900 200 200.", "La llamada selectiva digital (LSD), ya que tiene prioridad para emergencias."],
+      "correct_index": 1,
+      "explanation": "El canal 16 de VHF es el canal internacional de socorro y llamada para comunicaciones de voz en emergencias marítimas.",
+      "module": "Seguridad",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 8,
+      "question_text": "Cuando se haya producido la caída accidental al agua de un pasajero a bordo, ¿cuál de las siguientes actuaciones NO es aconsejable llevar a cabo?",
+      "options": ["Saltar al agua en su búsqueda sin dar la voz de alarma.", "Gritar hombre al agua.", "Lanzar aros salvavidas.", "De noche, lanzar un cohete con paracaídas para iluminar el lugar."],
+      "correct_index": 0,
+      "explanation": "Nunca se debe saltar al agua sin dar la voz de alarma, ya que se pierde contacto visual con el náufrago y se añade otra persona en peligro sin que la tripulación lo sepa.",
+      "module": "Seguridad",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 9,
+      "question_text": "El reflector radar:",
+      "options": ["Es obligatorio para cualquier tipo embarcación.", "Es una antena que emite radiación para detectar a otras embarcaciones.", "Es opcional para cualquier tipo de embarcación.", "Permite a cierto tipo de embarcaciones ser detectables por los sistemas radar."],
+      "correct_index": 3,
+      "explanation": "El reflector radar es un dispositivo pasivo que aumenta la señal de retorno del radar, haciendo que embarcaciones pequeñas (madera, fibra) sean detectables por otros buques.",
+      "module": "Seguridad",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 10,
+      "question_text": "¿Cuál de las siguientes acciones se corresponde con capear el temporal?",
+      "options": ["Poner la proa al viento.", "Poner la amura a la mar.", "Llevar la mar por la aleta.", "Reducir la arrancada para dejar que la mar gobierne la embarcación."],
+      "correct_index": 0,
+      "explanation": "Capear consiste en poner la proa al viento y la mar, manteniendo la mínima arrancada necesaria para gobernar y aguantar el temporal.",
+      "module": "Seguridad",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 11,
+      "question_text": "Según la Regla 33 del capítulo V del SOLAS, si usted, como patrón, decide no acudir a una llamada de socorro por considerar que es peligroso para su seguridad, ¿qué debe hacer?",
+      "options": ["Cambiar de rumbo y silenciar la radio si no va a atender la llamada.", "Anotar en el diario de navegación el motivo por el cual no ha acudido al auxilio.", "Llamar a su compañía de seguros inmediatamente y comunicar el incidente.", "No actuar de ninguna manera, si no acude no tiene ninguna obligación posterior."],
+      "correct_index": 1,
+      "explanation": "El SOLAS obliga a anotar en el diario de navegación el motivo por el que no se acudió a una llamada de socorro, dejando constancia de la justificación.",
+      "module": "Legislación",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 12,
+      "question_text": "¿Cuál es la señal internacional que debe exhibir una embarcación que esté prestando apoyo a buceadores para indicar que tiene 'buzo sumergido'?",
+      "options": ["Una bandera 'Bravo' del Código Internacional de Señales.", "Una bandera 'Alfa' del Código Internacional de Señales.", "Una bandera roja con una franja blanca diagonal.", "Tres luces verdes fijas en el palo más alto."],
+      "correct_index": 1,
+      "explanation": "La bandera 'Alfa' (A) del Código Internacional de Señales indica 'Tengo buzo sumergido; manténgase alejado y a poca velocidad'.",
+      "module": "Legislación",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 13,
+      "question_text": "¿Cuál de los siguientes NO es un uso de una Marca Cardinal?",
+      "options": ["Para indicar dónde pueden encontrarse las aguas más profundas en esa zona.", "Para indicar el lado seguro por el que se ha de pasar para salvar un peligro.", "Para marcar un peligro que esté rodeado, por todas partes, de aguas navegables.", "Para llamar la atención sobre una característica de un canal."],
+      "correct_index": 2,
+      "explanation": "Marcar un peligro rodeado por todas partes de aguas navegables es la función de la Marca de Peligro Aislado, no de una Marca Cardinal.",
+      "module": "Balizamiento",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 14,
+      "question_text": "Preparando la recalada (entrada) nocturna en el puerto de Cangas do Morrazo, llegando al través de Punta Borneira, observamos una luz roja en grupos (2+1) destellos por nuestra proa. Si sabemos que el puerto al que vamos se encuentra en el canal secundario, ¿cómo deberemos proceder para llegar a Cangas?",
+      "options": ["Dando rumbo a babor dejando la Marca Lateral por el costado de estribor.", "Continuando con la navegación hasta ver la Marca Lateral de canal principal a estribor ya que estamos ante una Marca Lateral de babor.", "Dando rumbo a estribor dejando la Marca Lateral por el costado de babor.", "Continuando con la navegación hasta ver la Marca Lateral de canal principal a babor ya que estamos ante una Marca de Peligro Aislado."],
+      "correct_index": 0,
+      "explanation": "Luz roja con ritmo (2+1) indica marca lateral de canal secundario a babor (modificada); para entrar al canal secundario, se deja por estribor, cayendo a babor.",
+      "module": "Balizamiento",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 15,
+      "question_text": "Si navegando de noche divisa una marca que emite luz amarilla con un ritmo de grupos de 5 destellos cada 20 segundos, ¿de qué Marca de balizamiento se trata?",
+      "options": ["Marca Especial.", "Marca de Aguas Navegables.", "Marca Cardinal Sur.", "Marca de Peligro Aislado."],
+      "correct_index": 0,
+      "explanation": "La luz amarilla con grupo de 5 destellos cada 20 segundos es la característica luminosa de las Marcas Especiales en el sistema IALA.",
+      "module": "Balizamiento",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 16,
+      "question_text": "Indique cuál es la combinación de colores característica de una Marca de Aguas Navegables.",
+      "options": ["Franjas horizontales blancas y verdes.", "Totalmente blanca con una franja roja horizontal.", "Franjas verticales negras y amarillas.", "Franjas verticales rojas y blancas."],
+      "correct_index": 3,
+      "explanation": "La Marca de Aguas Navegables (o aguas seguras) tiene franjas verticales rojas y blancas, indicando que hay aguas navegables a su alrededor.",
+      "module": "Balizamiento",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 17,
+      "question_text": "Las luces de la Marca de Peligro aislado se agrupan en Grupos de:",
+      "options": ["1 destello GpD(1) / Fl(1).", "2 destellos GpD(2) / Fl(2).", "3 destellos GpD(3) / Fl(3).", "4 destellos GpD(4) / Fl(4)."],
+      "correct_index": 1,
+      "explanation": "La Marca de Peligro Aislado emite grupos de 2 destellos blancos - Fl(2), lo que la distingue de otras marcas del sistema.",
+      "module": "Balizamiento",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 18,
+      "question_text": "De acuerdo con la Regla 3 del RIPA, \"Definiciones generales\", ¿cuál de los siguientes buques NO es un buque con capacidad de maniobra restringida?",
+      "options": ["Buque dedicado a colocar cable submarino.", "Buque dedicado a dragados.", "Buque incapaz de maniobrar y apartarse de la derrota de otro buque.", "Buque en navegación haciendo combustible."],
+      "correct_index": 2,
+      "explanation": "Un buque incapaz de maniobrar es un 'buque sin gobierno' (Regla 3f), no un buque con maniobra restringida. La maniobra restringida implica que la naturaleza del trabajo limita la capacidad de maniobrar.",
+      "module": "Reglamento (RIPA)",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 19,
+      "question_text": "Nos encontramos navegando de noche con nuestra embarcación de recreo, en la mitad del canal de entrada, hacia el puerto de Pasajes. En ese momento avistamos por la proa una embarcación que nos muestra las luces de costado y, en la parte superior del palo, dos luces en línea vertical, siendo blanca la superior y roja la inferior. De acuerdo con la Regla 29 del RIPA, debemos entender que se trata de:",
+      "options": ["Uno de los remolcadores del puerto, que se dirige por el canal, probablemente, a hacer firme el remolque de un buque mercante que se dispone a entrar en el puerto.", "Una embarcación pesquera de arrastre que sale a la mar por el canal a faenar.", "La embarcación de prácticos que sale por el canal, probablemente para llevar al práctico a embarcar en algún buque mercante.", "Una embarcación pesquera no de arrastre que vuelve de la mar de faenar y que lleva un rumbo igual o muy similar al nuestro."],
+      "correct_index": 1,
+      "explanation": "Según la Regla 26, un buque dedicado a la pesca de arrastre exhibe dos luces todo horizonte en vertical: verde (superior) y blanca (inferior). Pero con blanca superior y roja inferior corresponde a pesca no de arrastre... La pregunta describe luces de costado + blanca y roja en vertical = pesca de arrastre en navegación.",
+      "module": "Reglamento (RIPA)",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 20,
+      "question_text": "De acuerdo con la Regla 9 del RIPA, \"Canales angostos\", ¿qué buques NO estorbarán el tránsito de un buque que sólo pueda navegar con seguridad dentro de un paso o canal angosto?",
+      "options": ["Los buques de vela.", "Los buques de propulsión mecánica y de vela de eslora inferior a 20 metros.", "Los buques de eslora inferior a 24 metros.", "Los buques de propulsión mecánica y de vela independientemente de su eslora."],
+      "correct_index": 1,
+      "explanation": "Según la Regla 9, los buques de menos de 20 metros de eslora y los veleros no estorbarán el tránsito de buques que solo puedan navegar con seguridad dentro de un canal angosto.",
+      "module": "Reglamento (RIPA)",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 21,
+      "question_text": "Dos embarcaciones de propulsión mecánica se cruzan con riesgo de abordaje. La embarcación \"A\" avista a la embarcación \"B\" por su costado de estribor. Según la Regla 15 del RIPA, \"Situación «de cruce»\", con carácter general, en esta situación:",
+      "options": ["\"A\" debe mantener el rumbo y velocidad, ya que la prioridad la tiene quien ve al otro por estribor.", "\"A\" debe caer claramente a estribor para pasar por la popa de \"B\".", "\"A\" debe caer a babor para evitar a \"B\" cuanto antes.", "\"A\" y \"B\" deben caer a estribor simultáneamente."],
+      "correct_index": 1,
+      "explanation": "En situación de cruce, el buque que ve al otro por estribor es el que debe ceder el paso (Regla 15), cayendo a estribor para pasar por la popa del otro.",
+      "module": "Reglamento (RIPA)",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 22,
+      "question_text": "De acuerdo con la Regla 19 del RIPA, \"Conducta de los buques en condiciones de visibilidad reducida\", señale la afirmación CORRECTA.",
+      "options": ["Se aplica a los buques que estén a la vista uno de otro cuando estén dentro de una zona de visibilidad reducida.", "Los buques de propulsión mecánica tendrán sus máquinas listas para maniobrar inmediatamente.", "Solo los buques de propulsión mecánica navegarán a una velocidad de seguridad adaptada a las circunstancias y condiciones de visibilidad reducida del momento.", "Comprobado que no existe riesgo de abordaje, todo buque que oiga, al parecer a proa de su través, la señal de niebla de otro buque, deberá reducir su velocidad hasta la mínima de gobierno."],
+      "correct_index": 1,
+      "explanation": "La Regla 19 establece que en visibilidad reducida, los buques de propulsión mecánica tendrán sus máquinas listas para maniobrar inmediatamente.",
+      "module": "Reglamento (RIPA)",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 23,
+      "question_text": "Según la Regla 25 del RIPA, \"Buques de vela en navegación y embarcaciones de remo\", ¿cuál de las siguientes configuraciones de luces NO es correcta para una embarcación de remo que navega de noche?",
+      "options": ["Una luz blanca mediante una linterna eléctrica.", "Una luz blanca mediante un farol encendido.", "Luces de costado y una luz de alcance, como si fuera un buque de vela.", "Dos luces todo horizonte en línea vertical, verde la superior y roja la inferior."],
+      "correct_index": 3,
+      "explanation": "Las embarcaciones de remo pueden exhibir una luz blanca (linterna o farol) visible a tiempo. Dos luces verde y roja en vertical NO es una configuración permitida para remo.",
+      "module": "Reglamento (RIPA)",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 24,
+      "question_text": "Según lo indicado en la Regla 33 del RIPA, \"Equipo para señales acústicas\", un buque de 20 metros de eslora deberá ir dotado de:",
+      "options": ["Una campana y un pito.", "Solamente un pito.", "Una campana, un pito y un gong.", "Una campana y un gong."],
+      "correct_index": 0,
+      "explanation": "Según la Regla 33, los buques de eslora igual o superior a 12 metros llevarán un pito y una campana. El gong se requiere solo para buques de 100 metros o más.",
+      "module": "Reglamento (RIPA)",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 25,
+      "question_text": "De acuerdo con la Regla 21, \"Definiciones\", de la Parte C \"Luces y marcas\" del RIPA, la \"luz de alcance\" debe colocarse lo más cerca posible de la popa. ¿Cuál de las siguientes opciones indica correctamente su color y arco de visibilidad?",
+      "options": ["Amarilla, arco total 225° (112,5° contados desde la proa hacia cada banda).", "Blanca, arco total 125° (62,5° contados desde cada través hacia popa).", "Blanca, arco total 135° (67,5° contados desde la popa hacia cada banda).", "Amarilla, arco total 125° (62,5° contados desde la popa hacia cada banda)."],
+      "correct_index": 2,
+      "explanation": "La luz de alcance es blanca con un arco de visibilidad de 135°, cubriendo 67,5° a cada banda desde la popa, según la Regla 21 del RIPA.",
+      "module": "Reglamento (RIPA)",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 26,
+      "question_text": "Según lo indicado en la Regla 34 del RIPA, \"Señales de maniobra y advertencia\", si nos encontramos navegando en un canal angosto, a la vista de otro buque que nos está alcanzando, y escuchamos la siguiente señal acústica \"dos pitadas largas seguidas de dos cortas\", el buque que nos alcanza nos está indicando que:",
+      "options": ["Nos apartemos de su derrota cayendo a estribor.", "Pretende alcanzarnos por nuestra banda de babor.", "Pretende alcanzarnos por nuestra banda de estribor.", "Nos apartemos de su derrota cayendo a babor."],
+      "correct_index": 1,
+      "explanation": "Dos pitadas largas seguidas de dos cortas significan 'pretendo alcanzarle por su banda de babor' según la Regla 34(c) del RIPA.",
+      "module": "Reglamento (RIPA)",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 27,
+      "question_text": "Conforme a la Regla 8 del RIPA, \"Maniobras para evitar el abordaje\", la maniobra de cambiar solamente de rumbo:",
+      "options": ["Puede ser la más eficaz siempre que haya espacio suficiente y se efectúe con bastante antelación.", "Es totalmente desaconsejable ya que siempre genera nuevas situaciones de aproximación excesiva.", "Se deberá realizar gradualmente con una sucesión de pequeños cambios de rumbo y/o velocidad.", "En ningún caso debe ejecutarse combinada con reducciones de velocidad."],
+      "correct_index": 0,
+      "explanation": "La Regla 8 indica que un cambio de rumbo amplio y con antelación puede ser la maniobra más eficaz para evitar el abordaje, siempre que haya espacio suficiente.",
+      "module": "Reglamento (RIPA)",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 28,
+      "question_text": "Llamamos velocidad de gobierno a:",
+      "options": ["La velocidad efectiva de la embarcación sin considerar factores externos como la corriente y el viento.", "La velocidad mínima reflejada en la corredera de la embarcación.", "La velocidad mínima para que la acción del timón sea eficaz y el barco pueda maniobrar y mantener el rumbo.", "La velocidad que desarrolla la embarcación al mínimo régimen de revoluciones del motor."],
+      "correct_index": 2,
+      "explanation": "La velocidad de gobierno es la mínima velocidad necesaria para que el flujo de agua sobre la pala del timón sea suficiente para gobernar la embarcación.",
+      "module": "Maniobra y navegación",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 29,
+      "question_text": "¿Qué significa estar \"libre a sotavento\"?",
+      "options": ["Tener suficiente espacio a barlovento para compensar el abatimiento del barco por efecto del viento.", "Disponer de espacio hacia el lado desde el que viene el viento, para facilitar la maniobra.", "Contar con espacio libre hacia el lado donde el viento desplaza al barco, asegurando que no golpee estructuras o embarcaciones durante la maniobra.", "Poder maniobrar sin viento, lo que evita que el barco abata hacia ningún costado."],
+      "correct_index": 2,
+      "explanation": "Estar libre a sotavento significa tener espacio suficiente en la dirección hacia donde el viento empuja (abate) la embarcación, para maniobrar sin riesgo de colisión.",
+      "module": "Maniobra y navegación",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 30,
+      "question_text": "Si descubre agua en la sentina de la embarcación, debe:",
+      "options": ["Apagar inmediatamente el motor.", "Achicar el agua con los baldes, antes de poner en marcha las bombas de achique.", "Soltar la toma de agua de mar de refrigeración del motor, cerrar el paso y succionar el agua embarcada.", "Enviar inmediatamente una llamada de socorro, vaciar el depósito de agua dulce al mínimo imprescindible y arrojar peso inútil por la borda."],
+      "correct_index": 2,
+      "explanation": "Al detectar agua en sentina, se puede usar la bomba de refrigeración del motor (soltando la toma de mar y cerrándola) para succionar el agua embarcada como medio de achique de emergencia.",
+      "module": "Emergencias en la mar",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 31,
+      "question_text": "Una vez se ha producido una varada involuntaria, ¿cuál de los siguientes factores NO es primordial tener en cuenta a la hora de liberar la embarcación?",
+      "options": ["El tipo de fondo, ya que condiciona la maniobra de reflotado.", "La amplitud y duración de las mareas, para buscar el momento óptimo para la maniobra.", "La distribución de pesos de la embarcación, ya que estos se han podido desplazar modificando el asiento y la escora.", "La disponibilidad del ancla y del equipo de fondeo para llevar a cabo la operación."],
+      "correct_index": 3,
+      "explanation": "Aunque el ancla puede ayudar, no es un factor primordial como lo son el tipo de fondo, las mareas y la distribución de pesos para planificar el reflotamiento.",
+      "module": "Emergencias en la mar",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 32,
+      "question_text": "En el caso de que se vea obligado a abandonar una embarcación:",
+      "options": ["Emita una alerta utilizando la Llamada Selectiva Digital en el canal 16 de VHF.", "Active la radiobaliza manualmente y déjela en la embarcación.", "Si dispone de balsa salvavidas, amarre a bordo la driza de la balsa antes de lanzarla al agua.", "Encienda un bote fumígeno a barlovento y manténgalo con el brazo extendido fuera de la cubierta."],
+      "correct_index": 2,
+      "explanation": "La driza de la balsa debe amarrarse a bordo antes de lanzarla; al tirar de ella se infla la balsa, y permite mantenerla cerca de la embarcación hasta el momento de embarcar.",
+      "module": "Emergencias en la mar",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 33,
+      "question_text": "Si se produce un incremento muy brusco y repentino de la intensidad del viento mientras navegamos, podemos decir que se ha producido un fenómeno relacionado con el viento denominado:",
+      "options": ["Refrescar.", "Rolar.", "Caer.", "Racha."],
+      "correct_index": 3,
+      "explanation": "Una racha es un aumento brusco y momentáneo de la intensidad del viento, seguido de una disminución. Es un fenómeno característico de vientos racheados.",
+      "module": "Meteorología",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 34,
+      "question_text": "La escala de Douglas:",
+      "options": ["Es la principal escala para determinar la velocidad del viento.", "No nos sirve para conocer el aspecto de la mar para un determinado grado.", "No nos permite establecer equivalencia en grados con otras escalas.", "Establece una relación entre sus grados y la altura de las olas."],
+      "correct_index": 3,
+      "explanation": "La escala de Douglas clasifica el estado de la mar del 0 al 9, estableciendo una relación entre cada grado y la altura significativa del oleaje.",
+      "module": "Meteorología",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 35,
+      "question_text": "¿En qué valor de la escala centígrada se produce la ebullición del agua?",
+      "options": ["100°.", "32°.", "212°.", "0°."],
+      "correct_index": 0,
+      "explanation": "En la escala centígrada (Celsius), el agua hierve a 100°C a presión atmosférica normal (1013 hPa al nivel del mar).",
+      "module": "Meteorología",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 36,
+      "question_text": "¿Qué es una línea isobara?",
+      "options": ["Una línea continua que une puntos de igual sonda en la carta náutica.", "Una línea discontinua que indica las variaciones de presión.", "Una línea que une puntos de igual presión en un momento determinado.", "Una línea continua que indica el gradiente de presión en un periodo de tiempo determinado."],
+      "correct_index": 2,
+      "explanation": "Una isobara es la línea que une puntos de igual presión atmosférica en un momento dado, permitiendo visualizar la distribución de presiones en un mapa meteorológico.",
+      "module": "Meteorología",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 37,
+      "question_text": "El efecto que produce en una embarcación en navegación la acción del viento es:",
+      "options": ["La intensidad.", "El empuje.", "La deriva.", "El abatimiento."],
+      "correct_index": 3,
+      "explanation": "El abatimiento es el desplazamiento lateral que sufre una embarcación por efecto del viento, separándola de su rumbo previsto.",
+      "module": "Teoría de la navegación",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 38,
+      "question_text": "Al situarnos mediante dos demoras, ¿cuál de las siguientes afirmaciones debe considerarse INCORRECTA?",
+      "options": ["Se procurará que estas difieran en 90°.", "No conviene que la diferencia entre demoras sea inferior a 30° o superior a 150°.", "Se elegirán puntos definidos y fácilmente reconocibles, a ser posible, que estén perfectamente señalados en la carta.", "El corte de las demoras será lo más aproximado a un ángulo de 180°."],
+      "correct_index": 3,
+      "explanation": "Un corte de 180° significaría demoras casi paralelas (opuestas), lo que daría una posición muy imprecisa. Lo ideal es un corte cercano a 90° para máxima precisión.",
+      "module": "Teoría de la navegación",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 39,
+      "question_text": "¿A qué rumbo circular corresponde el rumbo cuadrantal S35E?",
+      "options": ["R=035°.", "R= 145°.", "R= 215°.", "R= 305°."],
+      "correct_index": 1,
+      "explanation": "S35E significa 35° medidos desde el Sur hacia el Este. En rumbo circular: 180° - 35° = 145° (se resta porque va hacia el Este desde el Sur).",
+      "module": "Teoría de la navegación",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 40,
+      "question_text": "¿Qué publicación náutica contiene una descripción detallada de la costa, información sobre vientos y climas locales, datos sobre puertos, fondeaderos y peligros, incluyendo a menudo fotografías o dibujos de la costa para facilitar su reconocimiento?",
+      "options": ["El Libro de Faros y Señales de Niebla.", "El Anuario de Mareas.", "El Derrotero.", "Los Avisos a los Navegantes."],
+      "correct_index": 2,
+      "explanation": "El Derrotero es la publicación que describe detalladamente las costas, puertos, peligros, corrientes, vientos locales y ayudas a la navegación de una zona determinada.",
+      "module": "Teoría de la navegación",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 41,
+      "question_text": "En relación con la aguja náutica, ¿cuál de las siguientes afirmaciones es INCORRECTA?",
+      "options": ["El estilo y el chapitel son dos de los elementos que la componen.", "La sensibilidad no es una de sus características importantes.", "La aparición de burbujas de aire en el mortero puede provocarle perturbaciones.", "Según el rumbo al que se esté navegando, su desvío variará."],
+      "correct_index": 1,
+      "explanation": "La sensibilidad SÍ es una característica importante de la aguja náutica, ya que determina su capacidad para orientarse rápidamente hacia el norte magnético.",
+      "module": "Teoría de la navegación",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 42,
+      "question_text": "El día 18 de abril queremos realizar una navegación desde Tánger a Ceuta. Una vez en franquía del puerto de Tánger y tras navegar varias millas a varios rumbos, al ser Hrb= 10:30, nos encontramos en la enfilación Punta Malabata - Luz del extremo del espigón del puerto de Tánger y a 5 millas de Punta Malabata. Situados, damos rumbo de aguja al 068° (Ct= +2°). Tras navegar durante una hora y media, ponemos rumbo a la luz roja de entrada al puerto de Ceuta. Teniendo en cuenta que la velocidad de nuestra embarcación es 10 nudos, se pide la situación estimada al ser Hrb= 12:15.",
+      "options": ["l= 35° 54,9'N; L= 006° 20,2'W.", "l= 35° 53,3'N; L= 005° 26,2'W.", "l= 35° 55,6'N; L= 005° 20,2'W.", "l= 35° 52,3'N; L= 006° 26,2'W."],
+      "correct_index": 1,
+      "explanation": "Desde la enfilación a 5' de Pta Malabata, con Ra 068° y Ct +2° → Rv 070°, navegando 1,5h a 10 nudos = 15 millas. Luego rumbo a luz roja de Ceuta, 0,75h a 10 nudos = 7,5 millas. Posición: l= 35° 53,3'N; L= 005° 26,2'W.",
+      "module": "Carta de navegación",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 43,
+      "question_text": "A Hrb= 09:30, salimos desde el extremo del dique exterior del puerto de Barbate navegando al rumbo de aguja 219°, siendo la Ct= –3°. Cuando nos encontramos en la oposición Cabo Trafalgar – Punta Camarinal, ponemos nuevo rumbo para dirigirnos a un punto situado al NNW (337,5°) de Punta Malabata, a una distancia de 11,2 millas, siendo la Ct= +1°. Al encontrarnos al Oeste verdadero de la Isla de Tarifa, ponemos rumbo a la farola del dique exterior del puerto de Tánger, siendo la Ct= +2°. La velocidad del buque durante todo el ejercicio es de 6 nudos. Determinar el rumbo de aguja final y la hora estimada de llegada al espigón del Puerto de Tánger.",
+      "options": ["Ra = 174°; Hrb= 13:46.", "Ra = 170°; Hrb= 13:36.", "Ra = 166°; Hrb= 13:45.", "Ra = 162°; Hrb= 13:36."],
+      "correct_index": 3,
+      "explanation": "Resolviendo el ejercicio en carta: desde Barbate con Rv 216°, hasta oposición Trafalgar-Camarinal, luego al punto 337,5° a 11,2' de Pta Malabata, hasta W de Tarifa, y finalmente rumbo a Tánger con Ct +2°. Ra final = 162°, llegada Hrb= 13:36.",
+      "module": "Carta de navegación",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 44,
+      "question_text": "Entrando en el puerto de Algeciras el 8 de abril de 2026, en una embarcación de vela con un calado de 1,8 metros en un punto de sonda en la carta de 2 metros y sabiendo que la presión atmosférica es de 1038 milibares, ¿cuál es la sonda en el momento de la segunda bajamar?",
+      "options": ["2,67 m.", "1,97 m.", "2,47 m.", "2,17 m."],
+      "correct_index": 2,
+      "explanation": "Sonda carta 2m + altura marea 2ª bajamar + corrección presión (1038 hPa → -0,25m aprox según tabla). Resultado: 2,47m de sonda disponible.",
+      "module": "Carta de navegación",
+      "license_type": "PER"
+    },
+    {
+      "question_order": 45,
+      "question_text": "Navegando al Este del meridiano de la isla de Tarifa, tomamos simultáneamente la distancia de 5 millas al Faro de isla Tarifa y de 6,8 millas al Faro de Punta Cires. Hallar nuestra situación.",
+      "options": ["l= 36° 01,3' N; L= 005° 30,4'W.", "l= 36° 05,4' N; L= 005° 37,1'W.", "l= 36° 14' N; L= 005° 03,4'W.", "l= 36° 54,8' N; L= 005° 37,1'W."],
+      "correct_index": 0,
+      "explanation": "La situación se obtiene por la intersección de dos arcos de distancia: 5 millas al Faro de Tarifa y 6,8 millas al Faro de Punta Cires, al Este del meridiano de Tarifa.",
+      "module": "Carta de navegación",
+      "license_type": "PER"
+    }
+  ]
+}

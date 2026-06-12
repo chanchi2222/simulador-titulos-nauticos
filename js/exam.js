@@ -384,6 +384,7 @@ async function handleSurvivalAnswer(option) {
 async function saveSurvivalScore(score) {
     logger.log('🏆 Intentando guardar score:', score, state.user?.data?.email);
   const supabase = getSupabase();
+  const licenseType = state.survival.licenseType || state.app.activeLicense || 'PER';
 
   // Seguridad básica
   if (!supabase || !state.user?.data || score <= 0) return;
@@ -394,6 +395,7 @@ async function saveSurvivalScore(score) {
       .from('survival_scores')
       .select('score')
       .eq('user_id', state.user.data.id)
+      .eq('license_type', licenseType)
       .order('score', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -409,7 +411,8 @@ async function saveSurvivalScore(score) {
     // Guardamos nuevo récord
     await supabase.from('survival_scores').insert({
       user_id: state.user.data.id,
-      score: score
+      score: score,
+      license_type: licenseType
     });
 
   } catch (e) {
@@ -845,7 +848,7 @@ function persistExamState() {
 
 
 
-export function restoreExamSession() {
+export async function restoreExamSession() {
   const saved = localStorage.getItem('per_exam_session');
   if (!saved) return;
 

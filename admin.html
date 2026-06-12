@@ -20,7 +20,13 @@
                 <h2 class="text-primary mb-4">⚓ Cargador de Exámenes Oficiales</h2>
                 
                 <div class="alert alert-info">
-                    <strong>Formato esperado:</strong> Un objeto JSON con <code>title</code>, <code>region</code>, <code>year</code> y un array de <code>questions</code>.
+                    <strong>Formato esperado:</strong> Un objeto JSON con <code>title</code>, <code>region</code>, <code>year</code>, <code>license_type</code> opcional y un array de <code>questions</code>.
+                </div>
+
+                <div class="mb-3">
+                    <label for="licenseType" class="form-label">Título náutico</label>
+                    <select class="form-select" id="licenseType"></select>
+                    <div class="form-text">El examen y todas sus preguntas se guardarán solo dentro de este título.</div>
                 </div>
 
                 <div class="mb-3">
@@ -56,12 +62,13 @@
 <script type="module">
     import 'bootstrap/dist/css/bootstrap.min.css';
     import { getSupabase } from './js/services/supabaseClient.js';
-    import { PER_TOPICS } from './js/config.js';
+    import { LICENSE_CONFIGS, getTopics, inferLicenseType } from './js/config.js';
 
     const btnUpload = document.getElementById('btnUpload');
     const jsonInput = document.getElementById('jsonInput');
     const statusDiv = document.getElementById('status');
     const moduleList = document.getElementById('moduleList');
+    const licenseTypeSelect = document.getElementById('licenseType');
     const btnValidate = document.getElementById('btnValidate');
     const allowDuplicates = document.getElementById('allowDuplicates');
     const preview = document.getElementById('preview');
@@ -69,8 +76,12 @@
     let isAdmin = false;
     let lastPrepared = null;
 
-    // Mostrar los módulos válidos según tu config.js
-    moduleList.textContent = PER_TOPICS.join(' | ');
+    licenseTypeSelect.innerHTML = Object.values(LICENSE_CONFIGS)
+        .map(license => `<option value="${license.id}">${license.shortName} - ${license.name}</option>`)
+        .join('');
+    licenseTypeSelect.value = 'PER';
+    updateModuleList();
+    licenseTypeSelect.addEventListener('change', updateModuleList);
     btnUpload.disabled = true;
     btnValidate.disabled = true;
 
@@ -176,6 +187,15 @@
         const title = String(data?.title || '').trim();
         if (!title) errors.push("Falta title.");
 
+        const licenseType = data?.license_type || inferLicenseType(title, licenseTypeSelect.value || 'PER');
+        if (!LICENSE_CONFIGS[licenseType]) {
+            errors.push(`license_type inválido: ${licenseType}. Usa PNB, PER, PY o CY.`);
+        }
+        if (LICENSE_CONFIGS[licenseType]) {
+            licenseTypeSelect.value = licenseType;
+            updateModuleList();
+        }
+
         const region = String(data?.region || 'Desconocida').trim();
         const year = parseInt(data?.year, 10) || new Date().getFullYear();
         if (year < 2000 || year > new Date().getFullYear() + 1) {
@@ -189,7 +209,7 @@
         const seen = new Map();
 
         sourceQuestions.forEach((q, index) => {
-            const normalized = normalizeQuestion(q, index, errors, warnings);
+            const normalized = normalizeQuestion(q, index, errors, warnings, licenseType);
             if (!normalized) return;
 
             const key = normalizeText(normalized.question_text);
@@ -211,14 +231,15 @@
                 region,
                 year,
                 month: data?.month || null,
-                pdf_url: data?.pdf_url || null
+                pdf_url: data?.pdf_url || null,
+                license_type: licenseType
             },
             questions,
             rawCount: sourceQuestions.length
         };
     }
 
-    function normalizeQuestion(q, index, errors, warnings) {
+    function normalizeQuestion(q, index, errors, warnings, licenseType) {
         if (!q || typeof q !== 'object' || Array.isArray(q)) {
             errors.push(`Pregunta #${index + 1}: debe ser un objeto.`);
             return null;
@@ -230,10 +251,11 @@
         }
 
         const module = String(q.module || q.topic || q.modulo || '').trim();
+        const allowedTopics = getTopics(licenseType);
         if (!module) {
             errors.push(`Pregunta #${index + 1}: falta module.`);
-        } else if (!PER_TOPICS.includes(module)) {
-            warnings.push(`Pregunta #${index + 1}: módulo no reconocido: "${module}".`);
+        } else if (!allowedTopics.includes(module)) {
+            warnings.push(`Pregunta #${index + 1}: módulo no reconocido para ${licenseType}: "${module}".`);
         }
 
         const options = normalizeOptions(q);
@@ -248,6 +270,7 @@
 
         return {
             module,
+            license_type: licenseType,
             question_text: questionText,
             options,
             correct_index: correctIndex,
@@ -303,6 +326,7 @@
             const { data, error } = await supabase
                 .from('questions')
                 .select('id, question_text')
+                .eq('license_type', lastPrepared?.exam?.license_type || licenseTypeSelect.value || 'PER')
                 .in('question_text', chunk);
 
             if (error) {
@@ -328,6 +352,7 @@
                 year: prepared.exam.year,
                 month: prepared.exam.month,
                 pdf_url: prepared.exam.pdf_url,
+                license_type: prepared.exam.license_type,
                 is_active: true
             }])
             .select()
@@ -339,6 +364,7 @@
         const examId = examRow.id;
         const questionsToInsert = prepared.questions.map(q => ({
             exam_id: examId,
+            license_type: prepared.exam.license_type,
             ...q
         }));
 
@@ -392,7 +418,7 @@
         if (result.exam) {
             const meta = document.createElement('p');
             meta.className = 'mb-2';
-            meta.textContent = `${result.exam.title || '(sin título)'} · ${result.exam.region || 'Sin región'} · ${result.exam.year || 'Sin año'} · ${result.questions.length} preguntas normalizadas`;
+            meta.textContent = `${result.exam.license_type || 'PER'} · ${result.exam.title || '(sin título)'} · ${result.exam.region || 'Sin región'} · ${result.exam.year || 'Sin año'} · ${result.questions.length} preguntas normalizadas`;
             wrapper.appendChild(meta);
         }
 
@@ -434,6 +460,11 @@
         statusDiv.innerText = msg;
         statusDiv.className = `alert status-msg alert-${type}`;
         statusDiv.style.display = 'block';
+    }
+
+    function updateModuleList() {
+        const licenseType = licenseTypeSelect.value || 'PER';
+        moduleList.textContent = getTopics(licenseType).join(' | ');
     }
 </script>
 

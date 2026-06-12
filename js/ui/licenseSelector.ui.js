@@ -63,13 +63,12 @@ export function handleLicenseChange(licenseType) {
 
   // Mostrar toast si está deshabilitado
   if (!config.enabled) {
-    console.log(`Attempted to select disabled license: ${licenseType}`);
     showToast('Este título aún no está disponible. Próximamente.', 'info');
     return;
   }
 
-  // Solo cambiar si está habilitado
-  console.log('Changing license to:', licenseType);
+  if (state.app.activeLicense === licenseType) return;
+
   mutations.setActiveLicense(licenseType);
 }
 
@@ -81,9 +80,13 @@ export function initLicenseSelector() {
     const saved = localStorage.getItem('preferred_license');
     if (saved && LICENSE_CONFIGS[saved]?.enabled) {
       mutations.setActiveLicense(saved);
+    } else {
+      mutations.setActiveLicense('PER');
+      localStorage.setItem('preferred_license', 'PER');
     }
   } catch (e) {
     console.error('Error loading license preference:', e);
+    mutations.setActiveLicense('PER');
   }
 
   renderLicenseSelector();

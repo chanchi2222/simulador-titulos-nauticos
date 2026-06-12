@@ -213,6 +213,30 @@ export function getLicenseConfig(licenseType) {
     return LICENSE_CONFIGS[licenseType] || LICENSE_CONFIGS.PER;
 }
 
+export function inferLicenseType(value, fallback = 'PER') {
+    const text = String(value || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+
+    if (/\bcapitan(?:\s+de)?\s+yate\b|\bcy\b/.test(text)) return LICENSE_TYPES.CY;
+    if (/\bpatron(?:\s+de)?\s+yate\b|\bpy\b/.test(text)) return LICENSE_TYPES.PY;
+    if (/\bpatron(?:\s+de)?\s+navegacion\s+basica\b|\bpnb\b/.test(text)) return LICENSE_TYPES.PNB;
+    if (/\bper\b|embarcaciones?\s+de\s+recreo/.test(text)) return LICENSE_TYPES.PER;
+
+    return LICENSE_CONFIGS[fallback] ? fallback : LICENSE_TYPES.PER;
+}
+
+export function resolveExamLicenseType(exam = {}) {
+    const explicit = exam.license_type || exam.licenseType;
+    const inferred = inferLicenseType(`${exam.title || ''} ${exam.shortName || ''}`, explicit || 'PER');
+
+    if (!explicit || explicit === 'PER') {
+        return inferred;
+    }
+
+    return LICENSE_CONFIGS[explicit] ? explicit : inferred;
+}
+
 export function getTopics(licenseType) {
     const config = getLicenseConfig(licenseType);
     return config.topics.map(t => t.name);

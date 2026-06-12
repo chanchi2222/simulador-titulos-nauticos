@@ -3,3 +3,13 @@ dist/
 .env
 .env.local
 .vite/
+
+# Scripts de administración y mantenimiento (no incluir en producción)
+admin-scripts/
+
+# Archivos temporales
+*.tmp
+*.log
+*.bak
+temp/
+incompletos/
