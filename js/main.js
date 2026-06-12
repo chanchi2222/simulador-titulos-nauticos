@@ -15,18 +15,21 @@ import { AccessService } from './services/access.service.js';
 import { loadUserHistorySafe } from './services/userHistory.service.js';
 
 import { initHomeScreen, updateTrialBannerUI, updateDailyGoalBanner } from './ui/home.ui.js';
+import { refreshHomeForActiveLicense } from './ui/home.grid.ui.js';
 import { startExam } from './exam.js';
 import { showToast } from './ui/toast.ui.js';
 import { bindGlobalActions } from './ui/bindActions.js';
 import { updateHomeAuthUI } from './ui/home.ui.js';
 import { openAuthModal } from './ui/modals.ui.js';
-import { populateYearSelect } from './ui/home.ui.js';
 import { openWelcomeModal } from './ui/modals.ui.js';
 import { showHomeScreen } from './ui/navigation.ui.js';
 import { logger } from './utils/logger.js';
+import { resolveExamLicenseType } from './config.js';
 import confetti from 'canvas-confetti';
-import { initLicenseSelector } from './ui/licenseSelector.ui.js';
+import { initLicenseSelector, renderLicenseSelector } from './ui/licenseSelector.ui.js';
 import { initButtonEnhancer, addShakeAnimation } from './ui/interactions.ui.js';
+import { PWAService } from './services/pwa.service.js';
+import { ThemeService } from './services/theme.service.js';
 
 // ---------------------------------
 // SUPABASE
@@ -98,25 +101,31 @@ function checkTrialStatus(user) {
 // EXÁMENES
 // ---------------------------------
 async function fetchExamsFromSupabase() {
-  if (!supabase) return;
+  if (!supabase) {
+    return;
+  }
 
   try {
     const { data, error } = await supabase
       .from('exams')
-      .select('id, title, region, year, month, pdf_url, pdf_url_navigation')
+      .select('id, title, region, year, month, pdf_url, pdf_url_navigation, license_type')
       .eq('is_active', true);
 
     if (error) throw error;
-    if (!data) return;
+    if (!data) {
+      return;
+    }
 
     const exams = {};
     data.forEach(ex => {
       const key = `${ex.year}-${ex.region}-${ex.id}`;
+      const licenseType = resolveExamLicenseType(ex);
       exams[key] = {
         db_id: ex.id,
         title: ex.title,
         region: ex.region,
         year: ex.year,
+        license_type: licenseType,
         pdfUrl: ex.pdf_url,
         pdfUrlNavigation: ex.pdf_url_navigation,
         questions: [],
@@ -125,14 +134,8 @@ async function fetchExamsFromSupabase() {
 
     // ✅ AQUÍ YA EXISTEN LOS EXÁMENES
     mutations.setAllExams(exams);
-    state.exams.filteredKeys = Object.keys(exams);
 
     logger.log('📚 Exámenes cargados:', Object.keys(exams).length);
-
-    populateYearSelect();
-
-    // 🔄 Render del grid
-    document.dispatchEvent(new Event('render-exam-grid'));
 
   } catch (err) {
     logger.error('❌ Error cargando exámenes:', err);
@@ -262,6 +265,12 @@ async function initApp() {
   addShakeAnimation();
   initButtonEnhancer();
 
+  // 🔌 Inicializar PWA (Service Worker, install prompt, offline detection)
+  PWAService.init();
+
+  // 🎨 Inicializar sistema de temas (dark mode)
+  ThemeService.init();
+
   // 🔄 Scroll Listener para botón "Volver arriba"
   const backToTop = document.getElementById('back-to-top');
   if (backToTop) {
@@ -289,13 +298,14 @@ async function initApp() {
   document.addEventListener('license-changed', async () => {
     logger.log('License changed, updating UI...');
 
-    // Refrescar home screen
-    await initHomeScreen();
+    renderLicenseSelector();
+    refreshHomeForActiveLicense({ resetFilters: true });
+    AccessService.loadDailyUsage();
 
-    // Recargar historial si hay usuario
     if (state.user.data?.id) {
-      const licenseType = state.app.activeLicense;
       await loadUserHistorySafe(state.user.data.id);
+      await AccessService.syncServerUsage();
+      initHomeScreen();
     }
   });
 

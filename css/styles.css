@@ -3,8 +3,37 @@
 @tailwind components;
 @tailwind utilities;
 
+        /* --- VARIABLES CSS PARA DARK MODE --- */
+        :root {
+          --bg-primary: #f0f4f8;
+          --bg-secondary: #ffffff;
+          --text-primary: #0f172a;
+          --text-secondary: #64748b;
+          --border-color: #e2e8f0;
+        }
+
+        .dark {
+          --bg-primary: #0f172a;
+          --bg-secondary: #1e293b;
+          --text-primary: #f1f5f9;
+          --text-secondary: #94a3b8;
+          --border-color: #334155;
+        }
+
         /* --- ESTILOS GENERALES Y UTILIDADES --- */
-        body { font-family: 'Inter', sans-serif; background-color: #f0f4f8; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body {
+          font-family: 'Inter', sans-serif;
+          background-color: var(--bg-primary);
+          color: var(--text-primary);
+          padding-top: env(safe-area-inset-top);
+          padding-bottom: env(safe-area-inset-bottom);
+          padding-left: env(safe-area-inset-left);
+          padding-right: env(safe-area-inset-right);
+          -webkit-user-select: none;
+          user-select: none;
+          -webkit-tap-highlight-color: transparent;
+          transition: background-color 0.3s ease, color 0.3s ease;
+        }
         body.mode-immersion header, body.mode-immersion footer, body.mode-immersion #back-to-top, body.mode-immersion #next-question-btn, body.mode-immersion #trial-banner { display: none !important; }
         #image-modal { background-color: rgba(0, 0, 0, 0.9); z-index: 90; display: none; align-items: center; justify-content: center; }
         #image-modal.active { display: flex; }
