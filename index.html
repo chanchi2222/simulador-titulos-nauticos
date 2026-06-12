@@ -104,26 +104,26 @@
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-4">
             <div class="flex items-center justify-center sm:justify-start gap-2">
                 <span class="text-3xl">⚓</span>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Simulador PER Nacional Pro</h1>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">Simulador PER Nacional Pro</h1>
                 <div id="streak-status" class="streak-badge hidden"> 
                     <span class="text-xl">🔥</span> Racha: <span id="streak-count-display">0</span> días
                 </div>
             </div>
             
             <div id="auth-section" class="flex items-center gap-3">
-                <button id="auth-modal-btn" data-action="openAuthModal" data-mode="login" class="bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg hover:bg-slate-800 transition-all">
+                <button id="auth-modal-btn" data-action="openAuthModal" data-mode="login" class="bg-slate-900 dark:bg-slate-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg hover:bg-slate-800 dark:hover:bg-slate-600 transition-all">
                     Iniciar Sesión
                 </button>
 
-                <div id="logged-ui" class="hidden user-menu bg-white border border-slate-200 px-2 py-1.5 rounded-lg shadow-sm items-center">
+                <div id="logged-ui" class="hidden user-menu bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1.5 rounded-lg shadow-sm items-center">
                     <button data-action="rateApp" class="p-2 text-slate-400 hover:text-yellow-500 transition" title="Valorar App">⭐</button>
                     <button data-action="shareApp" class="p-2 text-slate-400 hover:text-blue-500 transition mr-2" title="Compartir">📢</button>
                     
                     <div class="h-4 w-px bg-slate-200 mx-1"></div>
 
                     <div class="flex flex-col items-end mx-2">
-                        <span id="user-display-email" class="user-email">usuario@email.com</span>
-                        <span data-action="handleLogout" class="logout-link text-red-500 cursor-pointer hover:underline text-xs font-bold">Cerrar Sesión</span>
+                        <span id="user-display-email" class="user-email text-slate-700 dark:text-slate-300">usuario@email.com</span>
+                        <span data-action="handleLogout" class="logout-link text-red-500 dark:text-red-400 cursor-pointer hover:underline text-xs font-bold">Cerrar Sesión</span>
                     </div>
                     <div class="flex gap-2 items-center">
                         <button data-action="openSettings" class="settings-btn" title="Configuración">⚙️</button>
@@ -135,7 +135,7 @@
         
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex flex-col items-start">
-                <p class="text-slate-600 text-base text-center sm:text-left font-medium">Plataforma de entrenamiento con preguntas reales de exámenes oficiales, con corrección y análisis real.</p>
+                <p class="text-slate-600 dark:text-slate-400 text-base text-center sm:text-left font-medium">Plataforma de entrenamiento con preguntas reales de exámenes oficiales, con corrección y análisis real.</p>
                 <div id="subscription-status" class="hidden sub-status-bar">
                     <span class="text-green-400">●</span> <span id="subscription-text">PRO Activo</span>
                 </div>
@@ -209,14 +209,14 @@
             </div>
             
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-                <div id="mode-card-topics" class="relative bg-gradient-to-br from-blue-50 to-white p-4 rounded-lg border border-blue-100 shadow-sm">
-                    <div class="flex items-center gap-2 mb-3 border-b border-blue-100 pb-2">
-                        <span class="bg-blue-100 text-blue-600 p-1.5 rounded-md text-lg">📚</span>
-                        <h2 class="lg font-bold text-slate-800">Práctica Temas</h2>
+                <div id="mode-card-topics" class="relative bg-gradient-to-br from-blue-50 dark:from-blue-900/20 to-white dark:to-slate-800 p-4 rounded-lg border border-blue-100 dark:border-blue-800 shadow-sm">
+                    <div class="flex items-center gap-2 mb-3 border-b border-blue-100 dark:border-blue-800 pb-2">
+                        <span class="bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 p-1.5 rounded-md text-lg">📚</span>
+                        <h2 class="lg font-bold text-slate-800 dark:text-slate-200">Práctica Temas</h2>
                     </div>
                     <div class="space-y-3">
-                        <select id="topic-practice-select" class="w-full p-2 border border-slate-300 rounded-md bg-white outline-none text-sm"><option value="">Elige un tema...</option></select>
-                        <select id="topic-mode-select" class="w-full mb-2 p-2 border border-slate-300 rounded-md bg-white outline-none text-sm font-bold text-blue-900">
+                        <select id="topic-practice-select" class="w-full p-2 border border-slate-300 dark:border-slate-600 rounded-md bg-white dark:bg-slate-700 dark:text-slate-200 outline-none text-sm"><option value="">Elige un tema...</option></select>
+                        <select id="topic-mode-select" class="w-full mb-2 p-2 border border-slate-300 dark:border-slate-600 rounded-md bg-white dark:bg-slate-700 outline-none text-sm font-bold text-blue-900 dark:text-blue-300">
                             <option value="all">🎲 Todas (Aleatorio)</option>
                             <option value="failures">🛑 Mis Fallos (Prioridad)</option>
                             <option value="mix">⚖️ Mix (50% Fallos / 50% Nuevas)</option>
