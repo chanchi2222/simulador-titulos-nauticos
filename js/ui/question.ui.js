@@ -3,6 +3,7 @@
  * Componentes de UI para renderizar preguntas y opciones.
  */
 import { state } from '../state.js';
+import { getCorrectOption } from '../core/exam.engine.js';
 
 export function createOptionsGrid(q, index) {
     const grid = document.createElement('div');
@@ -30,8 +31,7 @@ export function createOptionsGrid(q, index) {
     const showFeedback = state.exam.isFinished || 
         ((state.exam.isStudyMode || state.exam.mode === 'survival') && isAnswered);
     
-    let correctOpt = q.correct_option || q.correct_answer || q.correct;
-    if (typeof q.correct_index === 'number') correctOpt = ['a', 'b', 'c', 'd'][q.correct_index];
+    const correctOpt = getCorrectOption(q);
 
     const letters = ['a', 'b', 'c', 'd'];
     const options = Array.isArray(q.options) && q.options.length > 0 ? q.options : letters.map(l => q[`option_${l}`] || q[l]);

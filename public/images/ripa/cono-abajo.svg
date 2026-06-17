@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 220" width="140" height="220">
+  <rect width="140" height="220" fill="#e0f2fe"/>
+  <!-- Mástil -->
+  <rect x="68" y="30" width="4" height="130" fill="#334155"/>
+  <!-- Cono negro vértice abajo -->
+  <polygon points="70,90 50,55 90,55" fill="#1a1a1a"/>
+  <!-- Línea divisora con la base del cono -->
+  <line x1="50" y1="55" x2="90" y2="55" stroke="#333" stroke-width="1.5"/>
+  <!-- Silueta velero pequeño -->
+  <path d="M20,165 Q50,178 80,165 L76,157 Q50,163 23,157 Z" fill="#475569"/>
+  <!-- Vela indicativa -->
+  <polygon points="72,58 72,155 100,150" fill="#f8fafc" stroke="#94a3b8" stroke-width="1" opacity="0.7"/>
+  <!-- Texto regla -->
+  <text x="70" y="25" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#1e3a5f">Regla 25(e)</text>
+  <!-- Título -->
+  <text x="70" y="190" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">VELERO A MOTOR</text>
+  <text x="70" y="204" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#475569">Cono negro · vértice abajo</text>
+</svg>

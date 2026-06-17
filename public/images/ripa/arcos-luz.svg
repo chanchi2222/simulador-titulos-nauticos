@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 240" width="160" height="240">
+  <rect width="160" height="240" fill="#0f172a"/>
+  <text x="80" y="22" text-anchor="middle" font-size="10" font-family="sans-serif" fill="white" font-weight="bold">ARCOS DE LUZ</text>
+  <!-- Vista cenital del buque -->
+  <!-- Proa arriba -->
+  <ellipse cx="80" cy="115" rx="18" ry="35" fill="#334155"/>
+  <polygon points="80,80 74,88 86,88" fill="#475569"/>
+  <!-- Texto proa/popa -->
+  <text x="80" y="68" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#64748b">PROA</text>
+  <text x="80" y="162" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#64748b">POPA</text>
+  <!-- Arco LUZ DE TOPE 225° (blanca, desde 112.5° a babor hasta 112.5° a estribor por proa) -->
+  <path d="M80,115 L30,60 A65,65 0 0,1 130,60 Z" fill="white" opacity="0.08"/>
+  <path d="M30,60 A65,65 0 0,1 130,60" stroke="white" stroke-width="1.5" fill="none" opacity="0.4"/>
+  <text x="80" y="50" text-anchor="middle" font-size="7" font-family="sans-serif" fill="white" opacity="0.6">225° tope</text>
+  <!-- Arco BABOR 112.5° (rojo, desde proa hacia popa babor) -->
+  <path d="M80,115 L30,60 A65,65 0 0,0 22,130 Z" fill="#dc2626" opacity="0.2"/>
+  <text x="22" y="95" font-size="7" font-family="sans-serif" fill="#fca5a5">112.5°</text>
+  <text x="18" y="104" font-size="7" font-family="sans-serif" fill="#fca5a5">BABOR</text>
+  <!-- Arco ESTRIBOR 112.5° (verde, desde proa hacia popa estribor) -->
+  <path d="M80,115 L130,60 A65,65 0 0,1 138,130 Z" fill="#16a34a" opacity="0.2"/>
+  <text x="120" y="95" font-size="7" font-family="sans-serif" fill="#86efac">112.5°</text>
+  <text x="116" y="104" font-size="7" font-family="sans-serif" fill="#86efac">ESTRIB.</text>
+  <!-- Arco ALCANCE 135° (blanco, popa) -->
+  <path d="M22,130 A65,65 0 0,0 138,130" stroke="white" stroke-width="1.5" fill="none" stroke-dasharray="4,2" opacity="0.4"/>
+  <text x="80" y="178" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#94a3b8">135° alcance (popa)</text>
+  <!-- Agua -->
+  <path d="M0,205 Q40,198 80,205 Q120,212 160,205 V240 H0 Z" fill="#1e3a5f" opacity="0.6"/>
+  <!-- Título abajo -->
+  <text x="80" y="222" text-anchor="middle" font-size="9" font-family="sans-serif" fill="white" font-weight="bold">ARCOS VISIBILIDAD</text>
+  <text x="80" y="234" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#94a3b8">Vista cenital (desde arriba)</text>
+</svg>

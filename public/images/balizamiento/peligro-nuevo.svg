@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 300" width="120" height="300">
+  <!-- Marca de Peligro Nuevo: Franjas azul-amarillo verticales. Marca tope: cruz amarilla -->
+  <!-- Poste -->
+  <rect x="55" y="80" width="10" height="180" fill="#333"/>
+  <!-- Cuerpo con franjas azul-amarillo -->
+  <rect x="30" y="140" width="60" height="90" rx="5" fill="#2563eb"/>
+  <rect x="38" y="140" width="12" height="90" fill="#eab308"/>
+  <rect x="62" y="140" width="12" height="90" fill="#eab308"/>
+  <!-- Marca de tope: cruz vertical -->
+  <rect x="56" y="40" width="8" height="35" fill="#eab308"/>
+  <rect x="44" y="52" width="32" height="8" fill="#eab308"/>
+  <!-- Agua -->
+  <path d="M0 270 Q30 260 60 270 Q90 280 120 270 V300 H0 Z" fill="#3b82f6" opacity="0.3"/>
+  <!-- Texto -->
+  <text x="60" y="295" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">PELIGRO NUEVO</text>
+</svg>

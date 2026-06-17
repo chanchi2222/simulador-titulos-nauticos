@@ -14,15 +14,7 @@ export function extractFailures(questions = [], userAnswers = {}) {
 
     questions.forEach((q, index) => {
         // 1️⃣ Averiguamos la respuesta correcta
-        let correct =
-            q.correct_option ||
-            q.correct_answer ||
-            q.correct ||
-            null;
-
-        if (typeof q.correct_index === 'number') {
-            correct = ['a', 'b', 'c', 'd'][q.correct_index];
-        }
+        const correct = getCorrectOption(q);
 
         // 2️⃣ Respuesta del usuario
         const user = userAnswers[index];
@@ -42,7 +34,7 @@ export function extractFailures(questions = [], userAnswers = {}) {
 }
 
 
-function _getCorrectOption(question) {
+export function getCorrectOption(question) {
     if (!question) return null;
     let correctOpt = question.correct_option || question.correct_answer || question.answer || question.correct;
     if (typeof question.correct_index === 'number') {
@@ -50,6 +42,9 @@ function _getCorrectOption(question) {
     }
     return correctOpt;
 }
+
+// Alias interno para uso dentro de este módulo
+const _getCorrectOption = getCorrectOption;
 
 export const ExamEngine = {
     

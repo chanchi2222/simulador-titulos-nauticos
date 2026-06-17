@@ -6,6 +6,7 @@
  */
 
 import { QuestionService } from '../services/questions.service.js';
+import { getCorrectOption } from './exam.engine.js';
 
 let questionQueue = [];
 let isFetching = false;
@@ -60,16 +61,7 @@ export const SurvivalEngine = {
    */
   isCorrect(question, option) {
     if (!question) return false;
-
-    const correct =
-      question.correct_option ||
-      question.correct_answer ||
-      question.correct ||
-      (typeof question.correct_index === 'number'
-        ? ['a', 'b', 'c', 'd'][question.correct_index]
-        : null);
-
-    return option === correct;
+    return option === getCorrectOption(question);
   }
 
 };

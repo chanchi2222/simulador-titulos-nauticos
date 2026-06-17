@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200" width="120" height="200">
+  <!-- Luz Cardinal Sur: Blanca, Q(6)+LFl / VQ(6)+LFl (6 centelleos + destello largo) -->
+  <!-- Fondo noche -->
+  <rect width="120" height="200" fill="#0f172a"/>
+  <!-- Haz de luz -->
+  <path d="M60,90 L25,20 L95,20 Z" fill="white" opacity="0.2"/>
+  <!-- Foco -->
+  <circle cx="60" cy="90" r="15" fill="white"/>
+  <circle cx="60" cy="90" r="8" fill="#fef9c3"/>
+  <!-- Ritmo: 6 centelleos + 1 largo -->
+  <circle cx="20" cy="150" r="3" fill="white"/>
+  <circle cx="30" cy="150" r="3" fill="white"/>
+  <circle cx="40" cy="150" r="3" fill="white"/>
+  <circle cx="50" cy="150" r="3" fill="white"/>
+  <circle cx="60" cy="150" r="3" fill="white"/>
+  <circle cx="70" cy="150" r="3" fill="white"/>
+  <rect x="80" y="147" width="20" height="6" rx="3" fill="white"/>
+  <!-- Texto -->
+  <text x="60" y="180" text-anchor="middle" font-size="10" font-family="sans-serif" fill="white" font-weight="bold">Q(6)+LFl</text>
+  <text x="60" y="195" text-anchor="middle" font-size="9" font-family="sans-serif" fill="#94a3b8">Cardinal Sur</text>
+</svg>

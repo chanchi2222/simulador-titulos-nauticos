@@ -122,6 +122,24 @@ export function updateStreakUI() {
   if (count > 0) {
     el.classList.remove('hidden');
     countEl.textContent = count;
+
+    // Comprobar si el usuario ha practicado hoy
+    const history = state.history.examHistoryCache || [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const practicedToday = history.some(h => {
+      const d = new Date(h.created_at);
+      d.setHours(0, 0, 0, 0);
+      return d.getTime() === today.getTime();
+    });
+
+    if (!practicedToday && count >= 3) {
+      el.title = `¡${count} días seguidos! Practica hoy para no perder tu racha`;
+      el.classList.add('animate-pulse');
+    } else {
+      el.title = `${count} días consecutivos practicando`;
+      el.classList.remove('animate-pulse');
+    }
   } else {
     el.classList.add('hidden');
   }

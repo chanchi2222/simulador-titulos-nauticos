@@ -8,6 +8,15 @@
  */
 import { getSupabase } from './supabaseClient.js';
 import { logger } from '../utils/logger.js';
+import { OfflineCacheService } from './offlineCache.service.js';
+
+export function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 export const QuestionService = {
 
@@ -80,7 +89,7 @@ export const QuestionService = {
     }
     
     if (data && data.length > 0) {
-        return data.sort(() => 0.5 - Math.random()).slice(0, limit);
+        return shuffle(data).slice(0, limit);
     }
     
     return [];
@@ -95,8 +104,23 @@ export const QuestionService = {
         .ilike('module', `%${topic}%`)
         .eq('license_type', licenseType)
         .limit(limit);
-      
+
       return data || [];
+  },
+
+  // Solo preguntas con imagen (para flashcards)
+  async getByTopicWithImages(topic, limit = 30, licenseType = 'PER') {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('questions')
+      .select('*')
+      .ilike('module', `%${topic}%`)
+      .eq('license_type', licenseType)
+      .not('image_url', 'is', null)
+      .limit(limit * 3);
+
+    if (error || !data?.length) return [];
+    return shuffle(data).slice(0, limit);
   },
 
   /**
@@ -123,6 +147,7 @@ export const QuestionService = {
 
       if (!rpcError && rpcData && rpcData.length > 0) {
         logger.log(`🎯 getRandom via RPC: ${rpcData.length} preguntas`);
+        this._cacheResults(rpcData);
         return rpcData;
       }
 
@@ -160,13 +185,24 @@ export const QuestionService = {
 
       if (!data || data.length === 0) return [];
 
-      const shuffled = data.sort(() => 0.5 - Math.random());
+      const shuffled = shuffle(data);
       const selectedIds = shuffled.slice(0, limit).map(item => item.id);
       return await this.getByIds(selectedIds, licenseType);
 
     } catch (e) {
       logger.error("Error en getRandom fallback:", e);
+      // Offline fallback: usar cache IndexedDB
+      if (!navigator.onLine) {
+        logger.log('📴 Usando cache offline');
+        return await OfflineCacheService.getRandomOffline(limit, licenseType);
+      }
       return [];
+    }
+  },
+
+  async _cacheResults(questions) {
+    if (questions && questions.length > 0) {
+      OfflineCacheService.cacheQuestions(questions);
     }
   },
 
@@ -202,7 +238,7 @@ export const QuestionService = {
         .range(randomOffset, randomOffset + limit - 1);
 
       if (data && data.length > 0) {
-          return data.sort(() => 0.5 - Math.random());
+          return shuffle(data);
       }
 
       return [];

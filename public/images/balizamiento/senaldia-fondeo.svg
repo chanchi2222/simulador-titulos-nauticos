@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200" width="120" height="200">
+  <!-- Señal de Día: Fondeo - Esfera negra -->
+  <!-- Fondo cielo -->
+  <rect width="120" height="200" fill="#e0f2fe"/>
+  <!-- Mástil -->
+  <rect x="58" y="40" width="4" height="130" fill="#333"/>
+  <!-- Esfera negra (buque fondeado) -->
+  <circle cx="60" cy="70" r="20" fill="#1a1a1a"/>
+  <!-- Barco simplificado -->
+  <path d="M30,170 Q60,185 90,170 L85,160 Q60,168 35,160 Z" fill="#475569"/>
+  <!-- Texto -->
+  <text x="60" y="195" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">FONDEO</text>
+</svg>

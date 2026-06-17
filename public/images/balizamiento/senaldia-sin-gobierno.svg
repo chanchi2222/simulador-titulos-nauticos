@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200" width="120" height="200">
+  <!-- Señal de Día: Buque sin gobierno - 2 esferas negras verticales -->
+  <!-- Fondo cielo -->
+  <rect width="120" height="200" fill="#e0f2fe"/>
+  <!-- Mástil -->
+  <rect x="58" y="25" width="4" height="120" fill="#333"/>
+  <!-- 2 Esferas negras -->
+  <circle cx="60" cy="50" r="15" fill="#1a1a1a"/>
+  <circle cx="60" cy="90" r="15" fill="#1a1a1a"/>
+  <!-- Barco -->
+  <path d="M25,150 Q60,165 95,150 L90,140 Q60,148 30,140 Z" fill="#475569"/>
+  <!-- Texto -->
+  <text x="60" y="185" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">SIN GOBIERNO</text>
+</svg>

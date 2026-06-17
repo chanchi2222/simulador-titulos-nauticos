@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200" width="120" height="200">
+  <!-- Luz Cardinal Este: Blanca, Q(3) / VQ(3) (3 centelleos) -->
+  <!-- Fondo noche -->
+  <rect width="120" height="200" fill="#0f172a"/>
+  <!-- Haz de luz -->
+  <path d="M60,90 L25,20 L95,20 Z" fill="white" opacity="0.2"/>
+  <!-- Foco -->
+  <circle cx="60" cy="90" r="15" fill="white"/>
+  <circle cx="60" cy="90" r="8" fill="#fef9c3"/>
+  <!-- Ritmo: 3 centelleos -->
+  <circle cx="35" cy="150" r="5" fill="white"/>
+  <circle cx="55" cy="150" r="5" fill="white"/>
+  <circle cx="75" cy="150" r="5" fill="white"/>
+  <circle cx="93" cy="150" r="3" fill="#333"/>
+  <!-- Texto -->
+  <text x="60" y="180" text-anchor="middle" font-size="11" font-family="sans-serif" fill="white" font-weight="bold">Q(3)</text>
+  <text x="60" y="195" text-anchor="middle" font-size="9" font-family="sans-serif" fill="#94a3b8">Cardinal Este</text>
+</svg>

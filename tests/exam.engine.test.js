@@ -3,151 +3,154 @@
  * Tests para el motor de exámenes
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
-import { ExamEngine, extractFailures } from '../js/core/exam.engine.js';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { ExamEngine, extractFailures, getCorrectOption } from '../js/core/exam.engine.js';
 
-describe('ExamEngine', () => {
-  let mockExamData;
-  let mockAnswers;
+// El engine lee state.exam.licenseType — lo mockeamos
+vi.mock('../js/state.js', () => ({
+  state: {
+    exam: { licenseType: 'PER' }
+  }
+}));
 
-  beforeEach(() => {
-    // Mock de datos de examen PER (45 preguntas)
-    mockExamData = {
-      title: 'Test PER 2024',
-      region: 'Madrid',
-      year: 2024,
-      licenseType: 'PER',
-      questions: Array.from({ length: 45 }, (_, i) => ({
-        id: i + 1,
-        question: `Pregunta ${i + 1}`,
-        options: ['a', 'b', 'c', 'd'],
-        correct_answer: 'a',
-        topic: i < 4 ? 'Nomenclatura náutica' : 'Otro',
-        explanation: 'Explicación de prueba',
-        topic_number: Math.floor(i / 4) + 1
-      }))
-    };
+// Genera un array de N preguntas con correct_answer = 'a'
+function makeQuestions(n) {
+  return Array.from({ length: n }, (_, i) => ({
+    id: i + 1,
+    question_text: `Pregunta ${i + 1}`,
+    options: ['Opción A', 'Opción B', 'Opción C', 'Opción D'],
+    correct_answer: 'a',
+    module: 'General',
+  }));
+}
 
-    // Usuario responde todo correctamente
-    mockAnswers = {};
-    for (let i = 0; i < 45; i++) {
-      mockAnswers[i] = 'a';
-    }
+// Respuestas todas correctas
+function allCorrect(n) {
+  return Object.fromEntries(Array.from({ length: n }, (_, i) => [i, 'a']));
+}
+
+describe('getCorrectOption', () => {
+  it('lee correct_answer', () => {
+    expect(getCorrectOption({ correct_answer: 'b' })).toBe('b');
   });
 
-  describe('calculateScore', () => {
-    it('debería calcular puntaje perfecto correctamente', () => {
-      const result = ExamEngine.calculateScore(mockExamData, mockAnswers);
-
-      expect(result.correctCount).toBe(45);
-      expect(result.score).toBe(100);
-      expect(result.passed).toBe(true);
-    });
-
-    it('debería calcular puntaje con algunos fallos', () => {
-      // Fallar 10 preguntas
-      for (let i = 0; i < 10; i++) {
-        mockAnswers[i] = 'b'; // Respuesta incorrecta
-      }
-
-      const result = ExamEngine.calculateScore(mockExamData, mockAnswers);
-
-      expect(result.correctCount).toBe(35);
-      expect(result.passed).toBe(true); // 35 > 32 (mínimo PER)
-    });
-
-    it('debería suspender con menos del mínimo requerido', () => {
-      // Solo responder correctamente 30 (menos que 32 mínimo)
-      for (let i = 30; i < 45; i++) {
-        mockAnswers[i] = 'b'; // Respuestas incorrectas
-      }
-
-      const result = ExamEngine.calculateScore(mockExamData, mockAnswers);
-
-      expect(result.correctCount).toBe(30);
-      expect(result.passed).toBe(false);
-    });
-
-    it('debería detectar preguntas sin responder', () => {
-      delete mockAnswers[10];
-      delete mockAnswers[20];
-
-      const result = ExamEngine.calculateScore(mockExamData, mockAnswers);
-
-      expect(result.unansweredCount).toBe(2);
-    });
+  it('lee correct_option con prioridad sobre correct_answer', () => {
+    expect(getCorrectOption({ correct_option: 'c', correct_answer: 'a' })).toBe('c');
   });
 
-  describe('checkCriticalTopics', () => {
-    it('debería aprobar temas críticos con suficientes aciertos', () => {
-      const result = ExamEngine.calculateScore(mockExamData, mockAnswers);
-
-      expect(result.criticalTopicResults).toBeDefined();
-
-      // Balizamiento (preguntas 13-17, necesita 3/5)
-      const balizamiento = result.criticalTopicResults.find(t => t.name === 'Balizamiento');
-      expect(balizamiento.passed).toBe(true);
-    });
-
-    it('debería suspender si falla temas críticos', () => {
-      // Fallar todas las preguntas de RIPA (18-27, necesita 5/10)
-      for (let i = 17; i < 27; i++) {
-        mockAnswers[i] = 'b'; // Todas incorrectas
-      }
-
-      const result = ExamEngine.calculateScore(mockExamData, mockAnswers);
-
-      expect(result.passed).toBe(false);
-
-      const ripa = result.criticalTopicResults.find(t => t.name === 'Reglamento (RIPA)');
-      expect(ripa.passed).toBe(false);
-      expect(ripa.correct).toBe(0);
-    });
+  it('convierte correct_index a letra', () => {
+    expect(getCorrectOption({ correct_index: 2 })).toBe('c');
   });
 
-  describe('extractFailures', () => {
-    it('debería extraer preguntas falladas correctamente', () => {
-      mockAnswers[5] = 'b'; // Fallo
-      mockAnswers[10] = 'c'; // Fallo
-      mockAnswers[15] = null; // Sin respuesta
+  it('devuelve null/falsy para pregunta vacía', () => {
+    expect(getCorrectOption(null)).toBeNull();
+    expect(getCorrectOption({})).toBeFalsy();
+  });
+});
 
-      const failures = extractFailures(mockExamData, mockAnswers);
+describe('ExamEngine.calculateResults', () => {
+  it('puntaje perfecto: 45/45 aprueba', () => {
+    const questions = makeQuestions(45);
+    const answers = allCorrect(45);
+    const result = ExamEngine.calculateResults(questions, answers);
 
-      expect(failures).toHaveLength(2); // Solo las falladas (no las sin respuesta)
-      expect(failures[0].question_id).toBe(mockExamData.questions[5].id);
-      expect(failures[1].question_id).toBe(mockExamData.questions[10].id);
-    });
-
-    it('debería incluir datos completos de cada fallo', () => {
-      mockAnswers[0] = 'b';
-
-      const failures = extractFailures(mockExamData, mockAnswers);
-
-      expect(failures[0]).toMatchObject({
-        question_id: expect.any(Number),
-        user_answer: 'b',
-        correct_answer: 'a',
-        topic: expect.any(String)
-      });
-    });
+    expect(result.score).toBe(45);
+    expect(result.total).toBe(45);
+    expect(result.isPass).toBe(true);
+    expect(result.reasons).toHaveLength(0);
   });
 
-  describe('validateExamData', () => {
-    it('debería validar datos de examen correctos', () => {
-      const isValid = ExamEngine.validateExamData(mockExamData);
-      expect(isValid).toBe(true);
-    });
+  it('suspende con nota insuficiente (< 32 para PER)', () => {
+    const questions = makeQuestions(45);
+    const answers = allCorrect(45);
+    // Fallar las últimas 15 → 30 aciertos
+    for (let i = 30; i < 45; i++) answers[i] = 'b';
 
-    it('debería rechazar examen sin preguntas', () => {
-      mockExamData.questions = [];
-      const isValid = ExamEngine.validateExamData(mockExamData);
-      expect(isValid).toBe(false);
-    });
+    const result = ExamEngine.calculateResults(questions, answers);
 
-    it('debería rechazar examen con cantidad incorrecta de preguntas', () => {
-      mockExamData.questions = mockExamData.questions.slice(0, 20); // Solo 20 en lugar de 45
-      const isValid = ExamEngine.validateExamData(mockExamData);
-      expect(isValid).toBe(false);
-    });
+    expect(result.score).toBe(30);
+    expect(result.isPass).toBe(false);
+    expect(result.reasons.some(r => r.includes('Nota insuficiente'))).toBe(true);
+  });
+
+  it('aprueba con exactamente el mínimo (32 para PER)', () => {
+    const questions = makeQuestions(45);
+    const answers = allCorrect(45);
+    // Fallar 13 → 32 aciertos
+    for (let i = 32; i < 45; i++) answers[i] = 'b';
+
+    const result = ExamEngine.calculateResults(questions, answers);
+
+    expect(result.score).toBe(32);
+    expect(result.isPass).toBe(true);
+  });
+
+  it('suspende por tema crítico RIPA aunque la nota sea suficiente', () => {
+    const questions = makeQuestions(45);
+    const answers = allCorrect(45);
+    // RIPA = preguntas 18-27 (índices 17-26), necesita ≥5
+    // Fallar todas las de RIPA → 0/10 en RIPA → suspende el tema
+    for (let i = 17; i < 27; i++) answers[i] = 'b';
+
+    const result = ExamEngine.calculateResults(questions, answers);
+
+    expect(result.isPass).toBe(false);
+    expect(result.reasons.some(r => r.toLowerCase().includes('ripa') || r.toLowerCase().includes('reglamento'))).toBe(true);
+  });
+
+  it('devuelve topicStats con contadores correctos', () => {
+    const questions = makeQuestions(45);
+    const answers = allCorrect(45);
+
+    const result = ExamEngine.calculateResults(questions, answers);
+
+    expect(result.topicStats).toBeDefined();
+    const totalFromStats = Object.values(result.topicStats).reduce((s, t) => s + t.total, 0);
+    expect(totalFromStats).toBe(45);
+  });
+
+  it('preguntas sin responder no cuentan como acierto', () => {
+    const questions = makeQuestions(45);
+    const answers = allCorrect(45);
+    delete answers[0];
+    delete answers[1];
+
+    const result = ExamEngine.calculateResults(questions, answers);
+    expect(result.score).toBe(43);
+  });
+});
+
+describe('extractFailures', () => {
+  it('extrae solo las preguntas falladas', () => {
+    const questions = makeQuestions(10);
+    const answers = allCorrect(10);
+    answers[2] = 'b'; // fallo
+    answers[5] = 'c'; // fallo
+
+    const failures = extractFailures(questions, answers);
+
+    expect(failures).toHaveLength(2);
+    expect(failures[0].question_id).toBe(questions[2].id);
+    expect(failures[1].question_id).toBe(questions[5].id);
+  });
+
+  it('no incluye preguntas sin responder', () => {
+    const questions = makeQuestions(5);
+    const answers = allCorrect(5);
+    delete answers[3]; // sin responder
+
+    const failures = extractFailures(questions, answers);
+    expect(failures).toHaveLength(0);
+  });
+
+  it('incluye correct en cada fallo', () => {
+    const questions = makeQuestions(3);
+    const answers = { 0: 'b', 1: 'a', 2: 'a' };
+
+    const failures = extractFailures(questions, answers);
+
+    expect(failures).toHaveLength(1);
+    expect(failures[0].correct).toBe('a');
+    expect(failures[0].selected).toBe('b');
   });
 });

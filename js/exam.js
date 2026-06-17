@@ -6,9 +6,9 @@ import { state } from './state.js';
 import { mutations } from './state/mutations.js';
 import { showToast } from './ui/toast.ui.js';
 import { openResultsModal, closeResults } from './ui/modals.ui.js';
-import { QuestionService } from './services/questions.service.js';
+import { QuestionService, shuffle } from './services/questions.service.js';
 import { AudioService } from './services/audio.service.js';
-import { ExamEngine, extractFailures } from './core/exam.engine.js';
+import { ExamEngine, extractFailures, getCorrectOption } from './core/exam.engine.js';
 import { SurvivalEngine } from './core/survival.engine.js';
 import { renderSurvivalQuestion } from './ui/survival.ui.js';
 import { updateRestoreBanner } from './ui/home.ui.js';
@@ -30,6 +30,8 @@ import { logger } from './utils/logger.js';
 import { TimerPickerUI } from './ui/timerPicker.ui.js';
 import { QuestionTimer } from './ui/questionTimer.ui.js';
 import { getLicenseConfig } from './config.js';
+import { NotesService } from './services/notes.service.js';
+import { initSwipeNavigation } from './ui/swipe.ui.js';
 
 // --- LÓGICA PRINCIPAL ---
 
@@ -228,6 +230,8 @@ async function launchExamEngine(examData) {
     }
     renderAllQuestions();
     saveSessionLocal();
+    startAutosave();
+    initSwipeNavigation();
 }
 
 export function filterModules(topic) {
@@ -283,6 +287,42 @@ document.addEventListener('option-selected', (e) => {
     selectOption(index, option);
 });
 
+// Teclas A/B/C/D para responder en modo examen y supervivencia
+document.addEventListener('keydown', (e) => {
+    if (state.exam.isFinished) return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+
+    const key = e.key.toLowerCase();
+    const optionMap = { a: 'a', b: 'b', c: 'c', d: 'd' };
+    const option = optionMap[key];
+    if (!option) return;
+
+    if (state.exam.mode === 'survival') {
+        if (!state.survival.isResolving) handleSurvivalAnswer(option);
+        return;
+    }
+
+    if (state.exam.mode !== 'exam') return;
+
+    // En modo examen normal: responder la pregunta más visible en pantalla
+    const cards = document.querySelectorAll('[id^="question-card-"]');
+    if (!cards.length) return;
+
+    let visibleIndex = 0;
+    let minDist = Infinity;
+    const center = window.innerHeight / 2;
+    cards.forEach((card) => {
+        const rect = card.getBoundingClientRect();
+        const dist = Math.abs(rect.top + rect.height / 2 - center);
+        if (dist < minDist) {
+            minDist = dist;
+            visibleIndex = parseInt(card.id.replace('question-card-', ''), 10);
+        }
+    });
+
+    handleExamAnswer(visibleIndex, option);
+});
+
 export function selectOption(index, option) {
 
   if (state.exam.mode === 'survival') {
@@ -331,14 +371,7 @@ async function handleSurvivalAnswer(option) {
   const question = state.survival.currentQuestion;
   if (!question) return;
 
-  const correct =
-    question.correct_option ||
-    question.correct_answer ||
-    question.correct ||
-    (typeof question.correct_index === 'number'
-      ? ['a','b','c','d'][question.correct_index]
-      : null);
-
+  const correct = getCorrectOption(question);
   const isCorrect = option === correct;
 
   // 👉 FEEDBACK VISUAL
@@ -486,10 +519,10 @@ function createQuestionCard(q, index) {
         <div class="flex justify-between items-start mb-3">
             <span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">${escapeHtml(labelText)}</span>
             <div class="flex items-center gap-3">
-                <button type="button" class="text-slate-300 hover:text-red-500 transition-colors" data-action="openReportModal" data-index="${index}" title="Reportar error">
+                <button type="button" class="text-slate-300 hover:text-red-500 transition-colors" data-action="openReportModal" data-index="${index}" title="Reportar error" aria-label="Reportar error en esta pregunta">
                     🚩
                 </button>
-                <button type="button" class="vip-star-btn text-2xl leading-none focus:outline-none transition-transform active:scale-125 hover:scale-110 text-yellow-500" data-qid="${escapeHtml(q.id)}">
+                <button type="button" class="vip-star-btn text-2xl leading-none focus:outline-none transition-transform active:scale-125 hover:scale-110 text-yellow-500" data-qid="${escapeHtml(q.id)}" aria-label="Guardar pregunta en favoritos">
                     ${starIcon}
                 </button>
                 <span class="text-slate-400 text-xs">#${index + 1}</span>
@@ -509,6 +542,30 @@ function createQuestionCard(q, index) {
         });
     }
 
+    // 📷 Imagen de la pregunta (solo en modo flashcard)
+    if (q.image_url && state.exam.data?.isFlashcard) {
+        const imgContainer = document.createElement('div');
+        imgContainer.className = "mb-4 flex justify-center";
+        const img = document.createElement('img');
+        img.src = q.image_url;
+        img.alt = "Imagen de la pregunta";
+        img.className = "max-h-48 rounded-lg border border-slate-200 cursor-pointer hover:opacity-90 transition shadow-sm";
+        img.loading = "lazy";
+        img.addEventListener('click', () => {
+            const modal = document.getElementById('image-modal');
+            const modalImg = document.getElementById('modal-image-content');
+            if (modal && modalImg) {
+                modalImg.src = q.image_url;
+                modalImg.alt = q.question_text || 'Imagen de la pregunta';
+                modal.classList.add('active');
+                modal.style.display = 'flex';
+            }
+        });
+        img.addEventListener('error', () => { imgContainer.remove(); });
+        imgContainer.appendChild(img);
+        card.appendChild(imgContainer);
+    }
+
     card.appendChild(createOptionsGrid(q, index));
 
     const isAnswered = !!state.exam.answers[index];
@@ -521,6 +578,26 @@ function createQuestionCard(q, index) {
         feedbackDiv.className = "mt-4 p-4 bg-blue-50 border-l-4 border-blue-500 text-slate-700 text-sm rounded-r-lg shadow-sm";
         feedbackDiv.innerHTML = `<div class="flex items-start gap-3"><span class="text-xl">💡</span><div><span class="font-bold text-blue-900 block mb-1">Explicación:</span><div class="leading-relaxed">${escapeHtml(q.explanation || q.rationale)}</div></div></div>`;
         card.appendChild(feedbackDiv);
+    }
+
+    // Nota personal (si la pregunta está marcada o tiene nota)
+    if (q.id) {
+      const existingNote = NotesService.get(q.id);
+      const noteDiv = document.createElement('div');
+      noteDiv.className = "mt-3";
+      noteDiv.innerHTML = `
+        <details class="text-xs" ${existingNote ? 'open' : ''}>
+          <summary class="cursor-pointer text-slate-400 hover:text-slate-600 select-none">
+            ${existingNote ? '📝 Mi nota' : '📝 Añadir nota'}
+          </summary>
+          <textarea class="question-note-input w-full mt-1 p-2 border border-slate-200 rounded text-xs resize-none outline-none focus:border-blue-400" rows="2"
+            placeholder="Escribe tu nota personal..." data-qid="${escapeHtml(q.id)}">${escapeHtml(existingNote)}</textarea>
+        </details>`;
+      const textarea = noteDiv.querySelector('textarea');
+      textarea.addEventListener('blur', () => {
+        NotesService.set(q.id, textarea.value);
+      });
+      card.appendChild(noteDiv);
     }
 
     return card;
@@ -813,6 +890,167 @@ export async function startLastWeekMode() {
     });
 }
 
+export async function startOfficialSimulacro() {
+  AccessService.executeProtectedAction('simulacro', async () => {
+    const licenseType = state.app.activeLicense || 'PER';
+    const config = getLicenseConfig(licenseType);
+    showToast(`⏱️ Simulacro oficial ${licenseType}: ${config.totalQuestions} preguntas, ${config.timeLimit / 60} minutos...`, "info");
+
+    const questions = await QuestionService.getRandom(config.totalQuestions, 'all', licenseType);
+    if (!questions || questions.length === 0) {
+      showToast("No se pudieron cargar las preguntas", "error");
+      return;
+    }
+
+    const examData = {
+      title: `Simulacro Oficial ${licenseType}`,
+      region: "Condiciones Reales",
+      year: new Date().getFullYear(),
+      questions,
+      license_type: licenseType
+    };
+    await launchExamEngine(examData);
+    // Forzar timer al tiempo oficial sin preguntar
+    stopTimer();
+    mutations.setTimer({ interval: null, timeLeft: config.timeLimit });
+    state.exam._timerEnabled = true;
+    updateTimerDisplay();
+    startTimer();
+  });
+}
+
+export async function startDifficultyExam(target) {
+  const difficulty = target?.dataset?.difficulty || 'hard';
+
+  if (!state.user.isPremium) {
+    ProModalUI.show('difficulty_mode');
+    return;
+  }
+
+  AccessService.executeProtectedAction('simulacro', async () => {
+    const licenseType = state.app.activeLicense || 'PER';
+    const failures = state.history.allHistoricalFailures || [];
+
+    // Contar fallos por question_id para determinar dificultad
+    const failCount = {};
+    failures.forEach(f => {
+      if (f.question_id) failCount[f.question_id] = (failCount[f.question_id] || 0) + 1;
+    });
+
+    // Obtener pool de preguntas
+    const allQuestions = await QuestionService.getRandom(100, 'all', licenseType);
+    if (!allQuestions || allQuestions.length === 0) {
+      showToast("No se pudieron cargar las preguntas", "error");
+      return;
+    }
+
+    let filtered;
+    if (difficulty === 'hard') {
+      // Preguntas más falladas (aparecen en historial de fallos)
+      const hardIds = new Set(Object.keys(failCount));
+      filtered = allQuestions.filter(q => hardIds.has(String(q.id)));
+      // Si no hay suficientes de las falladas, completar con las que no se han visto
+      if (filtered.length < 15) {
+        const unseen = allQuestions.filter(q => !hardIds.has(String(q.id)));
+        filtered = [...filtered, ...unseen.slice(0, 20 - filtered.length)];
+      }
+    } else {
+      // Preguntas fáciles: las que NUNCA has fallado
+      const hardIds = new Set(Object.keys(failCount));
+      filtered = allQuestions.filter(q => !hardIds.has(String(q.id)));
+    }
+
+    filtered = filtered.slice(0, 20);
+    if (filtered.length === 0) {
+      showToast("No hay suficientes preguntas para este modo", "warning");
+      return;
+    }
+
+    const label = difficulty === 'hard' ? 'Difícil' : 'Fácil';
+    const examData = {
+      title: `Test ${label}: ${licenseType}`,
+      region: `Nivel ${label}`,
+      year: new Date().getFullYear(),
+      questions: filtered,
+      license_type: licenseType
+    };
+    await launchExamEngine(examData);
+  });
+}
+
+export async function startFlashcardsMode() {
+  AccessService.executeProtectedAction('topic', async () => {
+    const licenseType = state.app.activeLicense || 'PER';
+    showToast("🎴 Cargando flashcards de señales y balizamiento...", "info");
+
+    // Cargar solo preguntas CON imagen de cada módulo
+    const [balizas, luces, senales] = await Promise.all([
+      QuestionService.getByTopicWithImages("Balizamiento", 20, licenseType),
+      QuestionService.getByTopicWithImages("Luces", 15, licenseType),
+      QuestionService.getByTopicWithImages("Señales", 10, licenseType),
+    ]);
+
+    const sorted = shuffle([...(balizas || []), ...(luces || []), ...(senales || [])]).slice(0, 25);
+
+    if (sorted.length === 0) {
+      showToast("No se encontraron preguntas de señales", "warning");
+      return;
+    }
+
+    const examData = {
+      title: "🎴 Flashcards: Señales y Balizamiento",
+      region: "Luces, Marcas y Señales de Día",
+      year: new Date().getFullYear(),
+      questions: sorted,
+      license_type: licenseType,
+      isFlashcard: true
+    };
+    await launchExamEngine(examData);
+    // Activar modo estudio automáticamente para feedback inmediato
+    mutations.setStudyMode(true);
+    const btn = document.getElementById('study-mode-button');
+    if (btn) {
+      btn.textContent = "Estudio: ON";
+      btn.className = "px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 border border-indigo-600 rounded shadow-sm";
+    }
+    renderAllQuestions();
+  });
+}
+
+export async function startFlashcardsRIPAMode() {
+  AccessService.executeProtectedAction('topic', async () => {
+    const licenseType = state.app.activeLicense || 'PER';
+    showToast("🚢 Cargando flashcards RIPA...", "info");
+
+    // Cargar solo preguntas CON imagen del módulo RIPA
+    const ripaConImagen = await QuestionService.getByTopicWithImages("RIPA", 30, licenseType);
+
+    const sorted = ripaConImagen || [];
+
+    if (sorted.length === 0) {
+      showToast("No se encontraron preguntas RIPA con imagen", "warning");
+      return;
+    }
+
+    const examData = {
+      title: "🚢 Flashcards: Luces y Señales RIPA",
+      region: "Reglamento Internacional para Prevenir Abordajes",
+      year: new Date().getFullYear(),
+      questions: sorted,
+      license_type: licenseType,
+      isFlashcard: true
+    };
+    await launchExamEngine(examData);
+    mutations.setStudyMode(true);
+    const btn = document.getElementById('study-mode-button');
+    if (btn) {
+      btn.textContent = "Estudio: ON";
+      btn.className = "px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 border border-indigo-600 rounded shadow-sm";
+    }
+    renderAllQuestions();
+  });
+}
+
 export function loadMoreExams() {
     mutations.setCurrentExamLimit(state.ui.currentExamLimit + 6);
     document.dispatchEvent(new CustomEvent('render-exam-grid'));
@@ -846,11 +1084,48 @@ function persistExamState() {
   });
 }
 
+let _autosaveInterval = null;
+let _offlineSyncHandler = null;
 
+function startAutosave() {
+  stopAutosave();
+  _autosaveInterval = setInterval(() => {
+    saveSessionLocal();
+    if (navigator.onLine) persistExamState();
+  }, 30000);
+
+  _offlineSyncHandler = () => {
+    if (navigator.onLine && state.exam.mode === 'exam' && state.exam.data) {
+      persistExamState();
+    }
+  };
+  window.addEventListener('online', _offlineSyncHandler);
+}
+
+function stopAutosave() {
+  if (_autosaveInterval) {
+    clearInterval(_autosaveInterval);
+    _autosaveInterval = null;
+  }
+  if (_offlineSyncHandler) {
+    window.removeEventListener('online', _offlineSyncHandler);
+    _offlineSyncHandler = null;
+  }
+}
+
+
+
+let _restorationInProgress = false;
 
 export async function restoreExamSession() {
+  if (_restorationInProgress) return;
+  _restorationInProgress = true;
+
   const saved = localStorage.getItem('per_exam_session');
-  if (!saved) return;
+  if (!saved) {
+    _restorationInProgress = false;
+    return;
+  }
 
   try {
     const session = JSON.parse(saved);
@@ -904,6 +1179,8 @@ export async function restoreExamSession() {
 
   } catch (e) {
     discardExamSession();
+  } finally {
+    _restorationInProgress = false;
   }
 }
 
@@ -1087,8 +1364,7 @@ function renderDetailedResults() {
 
     questions.forEach((q, index) => {
         const userAnswer = answers[index];
-        let correctOpt = q.correct_option || q.correct_answer || q.correct;
-        if (typeof q.correct_index === 'number') correctOpt = ['a', 'b', 'c', 'd'][q.correct_index];
+        const correctOpt = getCorrectOption(q);
         
         const isCorrect = userAnswer === correctOpt;
         const isUnanswered = userAnswer === undefined;
@@ -1199,6 +1475,7 @@ export function filterResultsFailures(target) {
 
 export async function correctExam() {
   logger.log('🧹 Correcting exam...');
+  stopAutosave();
 
   // Mostrar progress overlay con steps
   const progress = showExamCorrectionProgress();
@@ -1262,11 +1539,26 @@ export async function correctExam() {
       const titleEl = document.getElementById('result-title');
       if (titleEl) titleEl.textContent = isPass ? "Resultados: ¡APTO!" : "Resultados: NO APTO";
 
-      // Mostrar puntuación
+      // Mostrar puntuación + comparativa
       const scoreEl = document.getElementById('result-score');
       if (scoreEl) {
         const percentage = ((score / total) * 100).toFixed(1);
-        scoreEl.textContent = `Puntuación: ${score}/${total} (${percentage}%)`;
+        let compareText = '';
+        // Calcular percentil entre los exámenes del usuario
+        const allHistory = state.history.examHistoryCache || [];
+        if (allHistory.length >= 3) {
+          const scores = allHistory.map(h => {
+            const s = h.score !== undefined ? h.score : h.general_correct;
+            const t = h.total_questions !== undefined ? h.total_questions : h.general_total;
+            return t > 0 ? (s / t) * 100 : 0;
+          });
+          const betterThan = scores.filter(s => parseFloat(percentage) > s).length;
+          const percentile = Math.round((betterThan / scores.length) * 100);
+          if (percentile > 50) {
+            compareText = ` · Mejor que el ${percentile}% de tus intentos`;
+          }
+        }
+        scoreEl.textContent = `Puntuación: ${score}/${total} (${percentage}%)${compareText}`;
       }
 
       // Renderizar gráfica y desglose
@@ -1317,7 +1609,39 @@ function closeResultsModal() {
     if (modal) modal.classList.add('hidden');
 }
 
+export async function shareResults() {
+  const data = state.exam.data;
+  if (!data) return;
+
+  const questions = data.questions || [];
+  const answers = state.exam.answers || {};
+  const results = ExamEngine.calculateResults(questions, answers);
+  const emoji = results.isPass ? '✅' : '❌';
+  const title = data.title || 'Examen PER';
+
+  const text = `${emoji} ${title}\n⚓ Nota: ${results.score}/${results.total}\n${results.isPass ? '🎉 ¡APTO!' : '📚 Sigo practicando...'}\n\n📱 Simulador PER Nacional Pro`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Mi resultado PER', text });
+    } catch (e) {
+      if (e.name !== 'AbortError') copyToClipboard(text);
+    }
+  } else {
+    copyToClipboard(text);
+  }
+}
+
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('📋 Resultado copiado al portapapeles', 'success');
+  }).catch(() => {
+    showToast('No se pudo compartir', 'warning');
+  });
+}
+
 export function clearCurrentExamSession() {
+    stopAutosave();
     mutations.setExamData(null);
     mutations.setAnswers({});
     mutations.setExamFinished(false);

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 240" width="160" height="240">
+  <rect width="160" height="240" fill="#0f172a"/>
+  <!-- Buque remolcador (izquierda) -->
+  <path d="M15,185 Q45,195 70,185 L66,175 Q45,181 18,175 Z" fill="#334155"/>
+  <!-- Mástil remolcador -->
+  <line x1="42" y1="100" x2="42" y2="177" stroke="#64748b" stroke-width="1.5"/>
+  <!-- Tope blanca 1 -->
+  <circle cx="42" cy="108" r="7" fill="white"/>
+  <!-- Tope blanca 2 (remolque >200m, más alto) -->
+  <circle cx="42" cy="125" r="7" fill="white"/>
+  <!-- Amarilla (luz de remolque, encima de alcance) -->
+  <circle cx="42" cy="160" r="7" fill="#fbbf24"/>
+  <circle cx="42" cy="160" r="3.5" fill="#fde68a"/>
+  <!-- Alcance blanca -->
+  <circle cx="42" cy="175" r="7" fill="white"/>
+  <!-- Cable de remolque -->
+  <path d="M70,183 Q110,192 140,183" stroke="#64748b" stroke-width="1.5" fill="none" stroke-dasharray="5,3"/>
+  <!-- Buque remolcado (derecha) -->
+  <path d="M105,185 Q130,195 155,185 L152,175 Q130,181 108,175 Z" fill="#475569"/>
+  <!-- Agua -->
+  <path d="M0,205 Q40,198 80,205 Q120,212 160,205 V240 H0 Z" fill="#1e3a5f" opacity="0.6"/>
+  <!-- Leyenda -->
+  <text x="52" y="111" font-size="6" font-family="sans-serif" fill="white">TOPE</text>
+  <text x="52" y="128" font-size="6" font-family="sans-serif" fill="white">TOPE</text>
+  <text x="52" y="163" font-size="6" font-family="sans-serif" fill="#fde68a">AMAR.</text>
+  <text x="52" y="178" font-size="6" font-family="sans-serif" fill="white">ALCAN.</text>
+  <!-- Título -->
+  <text x="80" y="222" text-anchor="middle" font-size="10" font-family="sans-serif" fill="white" font-weight="bold">BUQUE REMOLCANDO</text>
+  <text x="80" y="234" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#fde68a">Amarilla sobre alcance (popa)</text>
+</svg>

@@ -5,8 +5,17 @@
 
 import { state } from '../state.js';
 import { escapeHtml } from '../utils/html.js';
-import Chart from 'chart.js/auto';
 import { renderExamList, renderMasteryBars, renderFailuresList } from './charts.list.ui.js';
+
+let Chart = null;
+
+async function loadChart() {
+  if (!Chart) {
+    const module = await import('chart.js/auto');
+    Chart = module.default;
+  }
+  return Chart;
+}
 
 let failureChartInstance = null;
 let progressChartInstance = null;
@@ -87,10 +96,14 @@ export function renderHistoryCharts() {
 
   renderExamList();
   renderMasteryBars();
-  renderFailureChart();
-  renderRadarChart();
-  renderProgressChart();
   renderFailuresList();
+
+  // Lazy-load Chart.js solo cuando se abre el historial
+  loadChart().then(() => {
+    renderFailureChart();
+    renderRadarChart();
+    renderProgressChart();
+  });
 }
 
 function renderFailureChart() {
@@ -131,15 +144,49 @@ function renderRadarChart() {
   if (!ctx) return;
   if (radarChartInstance) radarChartInstance.destroy();
 
-  const labels = ['RIPA', 'Balizamiento', 'Maniobra', 'Seguridad', 'Carta'];
-  const data = [80, 65, 90, 70, 50];
+  // Calcular dominio real por tema desde historial de exámenes
+  const historyData = state.history.examHistoryCache || [];
+  const failuresData = state.history.allHistoricalFailures || [];
+
+  // Contar fallos por tema
+  const failsByTopic = {};
+  failuresData.forEach(f => {
+    const topic = f.topic || f.module || f.modulo || 'General';
+    failsByTopic[topic] = (failsByTopic[topic] || 0) + 1;
+  });
+
+  // Contar preguntas totales respondidas por tema (aprox. desde exámenes completados)
+  const totalByTopic = {};
+  historyData.forEach(h => {
+    if (h.topic_stats) {
+      Object.entries(h.topic_stats).forEach(([topic, stat]) => {
+        totalByTopic[topic] = (totalByTopic[topic] || 0) + (stat.total || 0);
+      });
+    }
+  });
+
+  // Si no hay datos de topic_stats, estimar desde fallos + nota media
+  const topics = Object.keys(failsByTopic);
+  if (topics.length === 0) {
+    // Sin datos: mostrar mensaje en lugar de chart vacío
+    ctx.canvas.parentElement.innerHTML = '<p class="text-center text-slate-400 text-sm mt-8">Realiza algunos exámenes para ver tu dominio por temas</p>';
+    return;
+  }
+
+  // Calcular porcentaje de acierto: 100 - (fallos / total estimado * 100)
+  const labels = topics.sort((a, b) => (failsByTopic[b] || 0) - (failsByTopic[a] || 0)).slice(0, 8);
+  const data = labels.map(topic => {
+    const fails = failsByTopic[topic] || 0;
+    const total = totalByTopic[topic] || Math.max(fails * 2, 10);
+    return Math.round(Math.max(0, ((total - fails) / total) * 100));
+  });
 
   radarChartInstance = new Chart(ctx, {
     type: 'radar',
     data: {
-      labels,
+      labels: labels.map(l => l.length > 15 ? l.substring(0, 15) + '…' : l),
       datasets: [{
-        label: 'Nivel',
+        label: '% Dominio',
         data,
         fill: true,
         backgroundColor: 'rgba(59, 130, 246, 0.2)',
@@ -151,6 +198,13 @@ function renderRadarChart() {
       responsive: true,
       maintainAspectRatio: false,
       scales: { r: { suggestedMin: 0, suggestedMax: 100 } },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.raw}% dominio`
+          }
+        }
+      }
     },
   });
 }
@@ -209,7 +263,8 @@ function renderProgressChart() {
   });
 }
 
-export function renderResultsRadarChart(topicStats) {
+export async function renderResultsRadarChart(topicStats) {
+  await loadChart();
   const ctx = document.getElementById('results-radar-chart')?.getContext('2d');
   if (!ctx) return;
 
@@ -219,7 +274,7 @@ export function renderResultsRadarChart(topicStats) {
 
   const labels = Object.keys(topicStats).filter(k => topicStats[k].total > 0);
   const data = labels.map(m =>
-    topicStats[m].total > 0 ? (topicStats[m].correct / topicStats[m].total) * 100 : 0
+    topicStats[m].total > 0 ? Math.round((topicStats[m].correct / topicStats[m].total) * 100) : 0
   );
 
   window.resultsRadarChartInstance = new Chart(ctx, {
@@ -249,7 +304,14 @@ export function renderResultsRadarChart(topicStats) {
           pointLabels: { font: { size: 10, weight: 'bold' } },
         },
       },
-      plugins: { legend: { display: false } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.raw}% aciertos`
+          }
+        }
+      },
     },
   });
 }

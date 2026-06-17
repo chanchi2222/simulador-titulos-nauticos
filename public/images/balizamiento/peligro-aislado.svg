@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 300" width="120" height="300">
+  <!-- Peligro Aislado: Negro con bandas rojas. Marca tope: 2 esferas negras -->
+  <!-- Poste -->
+  <rect x="55" y="80" width="10" height="180" fill="#333"/>
+  <!-- Cuerpo: bandas negro-rojo-negro -->
+  <rect x="35" y="130" width="50" height="35" fill="#1a1a1a"/>
+  <rect x="35" y="165" width="50" height="30" fill="#dc2626"/>
+  <rect x="35" y="195" width="50" height="35" fill="#1a1a1a"/>
+  <!-- Marca de tope: 2 esferas negras -->
+  <circle cx="60" cy="48" r="10" fill="#1a1a1a"/>
+  <circle cx="60" cy="72" r="10" fill="#1a1a1a"/>
+  <!-- Agua -->
+  <path d="M0 270 Q30 260 60 270 Q90 280 120 270 V300 H0 Z" fill="#3b82f6" opacity="0.3"/>
+  <!-- Texto -->
+  <text x="60" y="295" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">PELIGRO AISLADO</text>
+</svg>

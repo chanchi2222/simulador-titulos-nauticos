@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 240" width="160" height="240">
+  <rect width="160" height="240" fill="#0f172a"/>
+  <!-- Silueta buque de frente -->
+  <ellipse cx="80" cy="192" rx="52" ry="12" fill="#1e293b"/>
+  <path d="M34,189 Q80,199 126,189 L120,179 Q80,186 40,179 Z" fill="#334155"/>
+  <!-- Mástil -->
+  <line x1="80" y1="68" x2="80" y2="181" stroke="#64748b" stroke-width="2"/>
+  <!-- Roja-Blanca-Roja vertical (maniobra restringida) -->
+  <!-- Rojo 1 (arriba) -->
+  <circle cx="80" cy="85" r="16" fill="#dc2626" opacity="0.12"/>
+  <circle cx="80" cy="85" r="9" fill="#dc2626"/>
+  <circle cx="80" cy="85" r="4" fill="#fca5a5"/>
+  <!-- Blanca (centro) -->
+  <circle cx="80" cy="120" r="16" fill="white" opacity="0.08"/>
+  <circle cx="80" cy="120" r="9" fill="white"/>
+  <circle cx="80" cy="120" r="4" fill="white"/>
+  <!-- Roja 2 (abajo) -->
+  <circle cx="80" cy="155" r="16" fill="#dc2626" opacity="0.12"/>
+  <circle cx="80" cy="155" r="9" fill="#dc2626"/>
+  <circle cx="80" cy="155" r="4" fill="#fca5a5"/>
+  <!-- Agua -->
+  <path d="M0,208 Q40,201 80,208 Q120,215 160,208 V240 H0 Z" fill="#1e3a5f" opacity="0.6"/>
+  <!-- Etiquetas -->
+  <text x="93" y="88" font-size="7" font-family="sans-serif" fill="#fca5a5">ROJA</text>
+  <text x="93" y="123" font-size="7" font-family="sans-serif" fill="white">BLANCA</text>
+  <text x="93" y="158" font-size="7" font-family="sans-serif" fill="#fca5a5">ROJA</text>
+  <!-- Regla -->
+  <text x="80" y="55" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#475569">Regla 27(b)</text>
+  <!-- Título -->
+  <text x="80" y="224" text-anchor="middle" font-size="9" font-family="sans-serif" fill="white" font-weight="bold">MANIOBRA RESTRINGIDA</text>
+  <text x="80" y="235" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#fca5a5">Roja · Blanca · Roja (vertical)</text>
+</svg>

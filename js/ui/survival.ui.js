@@ -7,6 +7,7 @@ import { state } from '../state.js';
 import { mutations } from '../state/mutations.js';
 import { createOptionsGrid } from './question.ui.js';
 import { escapeHtml } from '../utils/html.js';
+import { getCorrectOption } from '../core/exam.engine.js';
 
 let lastRenderedLives = null;
 
@@ -85,8 +86,40 @@ if (scoreEl) {
 }
 
 
+  // 📷 Imagen de la pregunta
+  if (q.image_url) {
+    const imgContainer = document.createElement('div');
+    imgContainer.className = "mb-4 flex justify-center";
+    const img = document.createElement('img');
+    img.src = q.image_url;
+    img.alt = "Imagen de la pregunta";
+    img.className = "max-h-48 rounded-lg border border-slate-200 cursor-pointer hover:opacity-90 transition shadow-sm";
+    img.loading = "lazy";
+    img.addEventListener('click', () => {
+      const modal = document.getElementById('image-modal');
+      const modalImg = document.getElementById('modal-image-content');
+      if (modal && modalImg) {
+        modalImg.src = q.image_url;
+        modal.classList.add('active');
+        modal.style.display = 'flex';
+      }
+    });
+    img.addEventListener('error', () => { imgContainer.remove(); });
+    imgContainer.appendChild(img);
+    card.appendChild(imgContainer);
+  }
+
   // 👇 AQUÍ ESTÁ LA CLAVE
   card.appendChild(createOptionsGrid(q, 0));
+
+  // Mostrar explicación tras responder
+  const isAnswered = !!state.exam.answers[0];
+  if (isAnswered && (q.explanation || q.rationale)) {
+    const feedbackDiv = document.createElement('div');
+    feedbackDiv.className = "mt-4 p-4 bg-blue-50 border-l-4 border-blue-500 text-slate-700 text-sm rounded-r-lg shadow-sm";
+    feedbackDiv.innerHTML = `<div class="flex items-start gap-3"><span class="text-xl">💡</span><div><span class="font-bold text-blue-900 block mb-1">Explicación:</span><div class="leading-relaxed">${escapeHtml(q.explanation || q.rationale)}</div></div></div>`;
+    card.appendChild(feedbackDiv);
+  }
 
   container.appendChild(card);
 }

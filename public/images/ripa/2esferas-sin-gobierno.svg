@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 220" width="140" height="220">
+  <rect width="140" height="220" fill="#e0f2fe"/>
+  <!-- Mástil -->
+  <rect x="68" y="25" width="4" height="135" fill="#334155"/>
+  <!-- 2 esferas negras verticales -->
+  <circle cx="70" cy="55" r="18" fill="#1a1a1a"/>
+  <circle cx="70" cy="97" r="18" fill="#1a1a1a"/>
+  <!-- Buque varado/encallado -->
+  <path d="M20,165 Q55,178 90,165 L86,155 Q55,161 23,155 Z" fill="#475569"/>
+  <!-- Fondo marino indicativo -->
+  <path d="M10,180 Q55,185 100,180" stroke="#b45309" stroke-width="2" fill="none" stroke-dasharray="4,3" opacity="0.5"/>
+  <!-- Texto regla -->
+  <text x="70" y="20" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#1e3a5f">Regla 27(a)</text>
+  <!-- Título -->
+  <text x="70" y="192" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">SIN GOBIERNO</text>
+  <text x="70" y="206" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#475569">2 esferas negras verticales</text>
+</svg>

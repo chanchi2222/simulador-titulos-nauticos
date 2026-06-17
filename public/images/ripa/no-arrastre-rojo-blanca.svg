@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 240" width="160" height="240">
+  <rect width="160" height="240" fill="#0f172a"/>
+  <!-- Silueta pesquero de frente -->
+  <ellipse cx="80" cy="178" rx="48" ry="13" fill="#1e293b"/>
+  <path d="M38,175 Q80,185 122,175 L117,165 Q80,172 43,165 Z" fill="#334155"/>
+  <!-- Mástil -->
+  <line x1="80" y1="80" x2="80" y2="168" stroke="#64748b" stroke-width="2"/>
+  <!-- Rojo sobre blanca (no arrastre) -->
+  <!-- Halo rojo -->
+  <circle cx="80" cy="100" r="18" fill="#dc2626" opacity="0.12"/>
+  <circle cx="80" cy="100" r="11" fill="#dc2626" opacity="0.2"/>
+  <!-- Rojo -->
+  <circle cx="80" cy="100" r="9" fill="#dc2626"/>
+  <circle cx="80" cy="100" r="4" fill="#fca5a5"/>
+  <!-- Separador -->
+  <line x1="65" y1="120" x2="95" y2="120" stroke="#475569" stroke-width="1" stroke-dasharray="3,2"/>
+  <!-- Halo blanca -->
+  <circle cx="80" cy="138" r="18" fill="white" opacity="0.08"/>
+  <!-- Blanca -->
+  <circle cx="80" cy="138" r="9" fill="white"/>
+  <circle cx="80" cy="138" r="4" fill="white"/>
+  <!-- Costados -->
+  <circle cx="40" cy="166" r="7" fill="#dc2626"/>
+  <circle cx="120" cy="166" r="7" fill="#16a34a"/>
+  <!-- Agua -->
+  <path d="M0,200 Q40,193 80,200 Q120,207 160,200 V240 H0 Z" fill="#1e3a5f" opacity="0.6"/>
+  <!-- Etiquetas -->
+  <text x="93" y="103" font-size="7" font-family="sans-serif" fill="#fca5a5">ROJA</text>
+  <text x="93" y="141" font-size="7" font-family="sans-serif" fill="white">BLANCA</text>
+  <!-- Título -->
+  <text x="80" y="220" text-anchor="middle" font-size="10" font-family="sans-serif" fill="white" font-weight="bold">PESCA NO ARRASTRE</text>
+  <text x="80" y="232" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#fca5a5">Roja sobre blanca (vertical)</text>
+</svg>

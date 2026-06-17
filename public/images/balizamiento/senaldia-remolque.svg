@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200" width="120" height="200">
+  <!-- Señal de Día: Remolque - Rombo negro -->
+  <!-- Fondo cielo -->
+  <rect width="120" height="200" fill="#e0f2fe"/>
+  <!-- Mástil -->
+  <rect x="58" y="30" width="4" height="110" fill="#333"/>
+  <!-- Rombo negro (buque remolcando) -->
+  <polygon points="60,45 80,70 60,95 40,70" fill="#1a1a1a"/>
+  <!-- Barco remolcador -->
+  <path d="M20,150 Q45,162 70,150 L67,142 Q45,148 23,142 Z" fill="#475569"/>
+  <!-- Cable -->
+  <line x1="70" y1="146" x2="85" y2="146" stroke="#333" stroke-width="2" stroke-dasharray="3,2"/>
+  <!-- Barco remolcado -->
+  <path d="M85,150 Q100,158 115,150 L113,144 Q100,148 87,144 Z" fill="#64748b"/>
+  <!-- Texto -->
+  <text x="60" y="185" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">REMOLQUE</text>
+</svg>

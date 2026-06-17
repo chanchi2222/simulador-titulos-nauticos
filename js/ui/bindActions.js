@@ -65,6 +65,8 @@ import {
 
 // Home
 import { initHomeScreen } from './home.ui.js';
+import { openExamDatePicker } from './countdown.ui.js';
+import { openSearchModal } from './search.ui.js';
 
 // Exámenes
 import {
@@ -87,6 +89,11 @@ import {
   jumpToQuestion,
   startSmartRepetition,
   startLastWeekMode,
+  startOfficialSimulacro,
+  startDifficultyExam,
+  startFlashcardsMode,
+  startFlashcardsRIPAMode,
+  shareResults,
 } from '../exam.js';
 import { filterResultsFailures } from "../exam.js";
 
@@ -319,6 +326,13 @@ export function bindGlobalActions() {
       startSurvival: startSurvivalMode,
       startSmartRepetition,
       startLastWeekMode,
+      startOfficialSimulacro,
+      startDifficultyExam: (target) => startDifficultyExam(target),
+      startFlashcardsMode,
+      startFlashcardsRIPAMode,
+      openExamDatePicker,
+      openSearchModal,
+      shareResults,
       exitExam,
        startFailurePracticeExam,
        loadMoreExams,

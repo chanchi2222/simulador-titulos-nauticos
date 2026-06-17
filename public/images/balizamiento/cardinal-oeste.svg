@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 300" width="120" height="300">
+  <!-- Cardinal Oeste: Amarillo-Negro-Amarillo. Marca tope: 2 conos punta con punta -->
+  <!-- Poste -->
+  <rect x="55" y="80" width="10" height="180" fill="#333"/>
+  <!-- Cuerpo: 3 bandas -->
+  <rect x="35" y="130" width="50" height="37" fill="#eab308"/>
+  <rect x="35" y="167" width="50" height="36" fill="#1a1a1a"/>
+  <rect x="35" y="203" width="50" height="37" fill="#eab308"/>
+  <!-- Marca de tope: 2 conos punta con punta (reloj de arena) -->
+  <polygon points="60,42 72,55 48,55" fill="#1a1a1a"/>
+  <polygon points="60,70 72,57 48,57" fill="#1a1a1a"/>
+  <!-- Agua -->
+  <path d="M0 270 Q30 260 60 270 Q90 280 120 270 V300 H0 Z" fill="#3b82f6" opacity="0.3"/>
+  <!-- Texto -->
+  <text x="60" y="295" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">OESTE</text>
+</svg>

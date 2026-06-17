@@ -269,7 +269,9 @@
         .nav-bubble.answered { background-color: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
         .nav-bubble.correct { background-color: #dcfce7; border-color: #22c55e; color: #15803d; }
         .nav-bubble.incorrect { background-color: #fee2e2; border-color: #ef4444; color: #b91c1c; }
-        .exam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+        .exam-grid { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
+        @media (min-width: 480px) { .exam-grid { grid-template-columns: repeat(2, 1fr); gap: 1rem; } }
+        @media (min-width: 768px) { .exam-grid { grid-template-columns: repeat(3, 1fr); } }
         .exam-button { display: flex; flex-direction: column; justify-content: space-between; padding: 1rem; border-radius: 0.75rem; background: white; border: 1px solid #e2e8f0; border-top-width: 5px; transition: all 0.2s ease-in-out; cursor: pointer; position: relative; overflow: hidden; touch-action: manipulation; }
         .exam-button:active { transform: scale(0.98); }
         .region-border-andalucia { border-top-color: #22c55e; }

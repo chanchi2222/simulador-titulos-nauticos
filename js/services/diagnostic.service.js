@@ -103,17 +103,26 @@ export const DiagnosticService = {
     const globalAvg   = totalQuestions > 0 ? (totalScore / totalQuestions) * 100 : 0;
     const globalLevel = this.getLevelLabel(globalAvg);
 
-    // 3. Detección de Áreas Débiles — con normalización de nombres
-    const failuresByTopic = {};
+    // 3. Detección de Áreas Débiles — ponderado por repetición
+    const topicData = {};
     failures.forEach(f => {
       const rawTopic  = f.topic || f.module || f.modulo || 'General';
       const canonical = normalizeTopic(rawTopic);
-      failuresByTopic[canonical] = (failuresByTopic[canonical] || 0) + 1;
+      if (!topicData[canonical]) topicData[canonical] = { count: 0, uniqueIds: new Set() };
+      topicData[canonical].count++;
+      if (f.question_id) topicData[canonical].uniqueIds.add(f.question_id);
     });
 
-    const sortedTopics = Object.entries(failuresByTopic)
+    // Score ponderado: preguntas únicas falladas pesan x2 (indica tema débil real)
+    // vs. la misma pregunta fallada repetidamente (indica pregunta difícil puntual)
+    const sortedTopics = Object.entries(topicData)
+      .map(([topic, data]) => {
+        const uniqueWeight = data.uniqueIds.size * 2;
+        const repeatWeight = data.count - data.uniqueIds.size;
+        return [topic, uniqueWeight + repeatWeight];
+      })
       .sort((a, b) => b[1] - a[1]);
-    
+
     const weakAreas = sortedTopics.slice(0, 2).map(t => t[0]);
 
     // 4. Narrativa del diagnóstico (UX inteligente)

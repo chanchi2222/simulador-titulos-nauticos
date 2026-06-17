@@ -30,6 +30,12 @@ import { initLicenseSelector, renderLicenseSelector } from './ui/licenseSelector
 import { initButtonEnhancer, addShakeAnimation } from './ui/interactions.ui.js';
 import { PWAService } from './services/pwa.service.js';
 import { ThemeService } from './services/theme.service.js';
+import { renderCountdown } from './ui/countdown.ui.js';
+import { renderStudyPlan } from './ui/studyPlan.ui.js';
+import { showWeeklyReportIfNeeded } from './ui/weeklyReport.ui.js';
+import { AchievementsService } from './services/achievements.service.js';
+import { NotificationService } from './services/notifications.service.js';
+import { QuestionService } from './services/questions.service.js';
 
 // ---------------------------------
 // SUPABASE
@@ -162,8 +168,8 @@ async function initApp() {
   // Inicializar selector de licencia
   initLicenseSelector();
 
-  // Failsafe loader (nunca bloquea)
-  setTimeout(() => {
+  // Failsafe loader: se cancela si initApp termina antes de 3s
+  const loaderFailsafe = setTimeout(() => {
     hideLoader();
     showHomeScreen();
   }, 3000);
@@ -185,6 +191,10 @@ async function initApp() {
       await loadUserHistorySafe(session.user.id);
       // 🔒 Sincronizar uso diario con el servidor para evitar bypass de límites
       await AccessService.syncServerUsage();
+      AchievementsService.checkAndUnlock();
+      NotificationService.requestPermission().then(() => {
+        NotificationService.scheduleStreakReminder();
+      });
 
       checkTrialStatus(session.user);
       updateTrialBannerUI();
@@ -280,8 +290,20 @@ async function initApp() {
     });
   }
 
+  clearTimeout(loaderFailsafe);
   hideLoader();
   showHomeScreen();
+  renderCountdown();
+  renderStudyPlan();
+  showWeeklyReportIfNeeded();
+
+  // Precarga de preguntas en background para modo offline
+  setTimeout(() => {
+    if (navigator.onLine) {
+      const license = state.app.activeLicense || 'PER';
+      QuestionService.getRandom(50, 'all', license).catch(() => {});
+    }
+  }, 5000);
 
   // 🆕 BIENVENIDA AUTOMÁTICA
   if (!localStorage.getItem('welcome_seen_v1')) {
@@ -292,6 +314,7 @@ async function initApp() {
   // 📅 Refrescar banner diario tras completar cualquier examen
   document.addEventListener('history-updated', () => {
     updateDailyGoalBanner();
+    AchievementsService.checkAndUnlock();
   });
 
   // 🎯 Event listener para cambio de licencia

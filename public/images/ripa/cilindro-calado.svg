@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 220" width="140" height="220">
+  <rect width="140" height="220" fill="#e0f2fe"/>
+  <!-- Mástil -->
+  <rect x="68" y="25" width="4" height="130" fill="#334155"/>
+  <!-- Cilindro negro -->
+  <ellipse cx="70" cy="58" rx="22" ry="8" fill="#1a1a1a"/>
+  <rect x="48" y="58" width="44" height="40" fill="#1a1a1a"/>
+  <ellipse cx="70" cy="98" rx="22" ry="8" fill="#333"/>
+  <!-- Buque grande (tanquero) -->
+  <path d="M8,165 Q55,180 105,165 L100,152 Q55,160 12,152 Z" fill="#475569"/>
+  <!-- Superestructura -->
+  <rect x="50" y="147" width="30" height="10" fill="#334155" rx="2"/>
+  <!-- Texto regla -->
+  <text x="70" y="20" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#1e3a5f">Regla 28</text>
+  <!-- Título -->
+  <text x="70" y="190" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">CONDICIONADO CALADO</text>
+  <text x="70" y="204" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#475569">Cilindro negro</text>
+</svg>

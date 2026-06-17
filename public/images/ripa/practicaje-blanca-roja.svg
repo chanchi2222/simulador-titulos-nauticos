@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 240" width="160" height="240">
+  <rect width="160" height="240" fill="#0f172a"/>
+  <!-- Silueta buque de frente -->
+  <ellipse cx="80" cy="185" rx="50" ry="13" fill="#1e293b"/>
+  <path d="M36,182 Q80,192 124,182 L118,172 Q80,179 42,172 Z" fill="#334155"/>
+  <!-- Mástil -->
+  <line x1="80" y1="80" x2="80" y2="174" stroke="#64748b" stroke-width="2"/>
+  <!-- Blanca (arriba) - practicaje -->
+  <circle cx="80" cy="98" r="16" fill="white" opacity="0.08"/>
+  <circle cx="80" cy="98" r="10" fill="white"/>
+  <circle cx="80" cy="98" r="5" fill="white"/>
+  <!-- Roja (abajo) -->
+  <circle cx="80" cy="138" r="16" fill="#dc2626" opacity="0.12"/>
+  <circle cx="80" cy="138" r="10" fill="#dc2626"/>
+  <circle cx="80" cy="138" r="5" fill="#fca5a5"/>
+  <!-- Costados -->
+  <circle cx="36" cy="173" r="7" fill="#dc2626"/>
+  <circle cx="124" cy="173" r="7" fill="#16a34a"/>
+  <!-- Bandera H (opcional) -->
+  <rect x="90" y="75" width="20" height="12" fill="white"/>
+  <rect x="100" y="75" width="10" height="12" fill="#dc2626"/>
+  <!-- Agua -->
+  <path d="M0,205 Q40,198 80,205 Q120,212 160,205 V240 H0 Z" fill="#1e3a5f" opacity="0.6"/>
+  <!-- Etiquetas -->
+  <text x="94" y="101" font-size="7" font-family="sans-serif" fill="white">BLANCA</text>
+  <text x="94" y="141" font-size="7" font-family="sans-serif" fill="#fca5a5">ROJA</text>
+  <!-- Regla -->
+  <text x="80" y="67" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#475569">Regla 29</text>
+  <!-- Título -->
+  <text x="80" y="222" text-anchor="middle" font-size="10" font-family="sans-serif" fill="white" font-weight="bold">BUQUE DE PRACTICAJE</text>
+  <text x="80" y="234" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#94a3b8">Blanca sobre roja (vertical)</text>
+</svg>

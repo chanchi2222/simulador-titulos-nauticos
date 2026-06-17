@@ -53,6 +53,17 @@ function closeModal(id) {
     }
 }
 
+// Cerrar modales con Escape
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const modals = document.querySelectorAll('[role="dialog"]:not(.hidden)');
+    if (modals.length > 0) {
+        const topModal = modals[modals.length - 1];
+        topModal.classList.add('hidden');
+        topModal.style.display = 'none';
+    }
+});
+
 
 // --- SETTINGS ---
 export function openSettings() { openModal('settings-modal'); }
@@ -201,7 +212,13 @@ export function openWelcomeModal() { openModal('welcome-modal'); }
 export function closeWelcomeModal() { closeModal('welcome-modal'); }
 
 // --- UTILIDADES ---
-export function closeImageModal() { closeModal('image-modal'); }
+export function closeImageModal() {
+  const modal = document.getElementById('image-modal');
+  if (modal) {
+    modal.classList.remove('active');
+    modal.style.display = 'none';
+  }
+}
 
 // --- PREDICCIÓN DE APROBADO ---
 export function openPredictionModal(data) {

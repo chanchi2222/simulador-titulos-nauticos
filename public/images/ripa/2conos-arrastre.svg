@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 220" width="140" height="220">
+  <rect width="140" height="220" fill="#e0f2fe"/>
+  <!-- Mástil -->
+  <rect x="68" y="25" width="4" height="135" fill="#334155"/>
+  <!-- 2 conos negros vértices juntos (arrastre) -->
+  <!-- Cono superior vértice abajo -->
+  <polygon points="70,75 50,50 90,50" fill="#1a1a1a"/>
+  <!-- Cono inferior vértice arriba (boca arriba desde el vértice) -->
+  <polygon points="70,75 50,100 90,100" fill="#1a1a1a"/>
+  <!-- Barco pesquero -->
+  <path d="M15,165 Q55,178 90,165 L86,155 Q55,161 18,155 Z" fill="#475569"/>
+  <!-- Red indicativa -->
+  <line x1="90" y1="165" x2="125" y2="175" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <!-- Texto regla -->
+  <text x="70" y="20" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#1e3a5f">Regla 26(b)</text>
+  <!-- Título -->
+  <text x="70" y="192" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">PESCA ARRASTRE</text>
+  <text x="70" y="206" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#475569">2 conos vértices juntos</text>
+</svg>

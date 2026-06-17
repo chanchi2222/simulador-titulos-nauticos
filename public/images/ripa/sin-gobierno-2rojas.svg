@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 240" width="160" height="240">
+  <rect width="160" height="240" fill="#0f172a"/>
+  <!-- Silueta buque de frente -->
+  <ellipse cx="80" cy="185" rx="52" ry="13" fill="#1e293b"/>
+  <path d="M34,182 Q80,192 126,182 L120,172 Q80,179 40,172 Z" fill="#334155"/>
+  <!-- Mástil -->
+  <line x1="80" y1="75" x2="80" y2="174" stroke="#64748b" stroke-width="2"/>
+  <!-- 2 rojas verticales (sin gobierno) -->
+  <!-- Halo rojo 1 -->
+  <circle cx="80" cy="95" r="20" fill="#dc2626" opacity="0.1"/>
+  <circle cx="80" cy="95" r="13" fill="#dc2626" opacity="0.18"/>
+  <!-- Rojo 1 -->
+  <circle cx="80" cy="95" r="10" fill="#dc2626"/>
+  <circle cx="80" cy="95" r="5" fill="#fca5a5"/>
+  <!-- Halo rojo 2 -->
+  <circle cx="80" cy="135" r="20" fill="#dc2626" opacity="0.1"/>
+  <circle cx="80" cy="135" r="13" fill="#dc2626" opacity="0.18"/>
+  <!-- Rojo 2 -->
+  <circle cx="80" cy="135" r="10" fill="#dc2626"/>
+  <circle cx="80" cy="135" r="5" fill="#fca5a5"/>
+  <!-- Agua -->
+  <path d="M0,205 Q40,198 80,205 Q120,212 160,205 V240 H0 Z" fill="#1e3a5f" opacity="0.6"/>
+  <!-- Etiquetas -->
+  <text x="95" y="98" font-size="8" font-family="sans-serif" fill="#fca5a5">ROJA</text>
+  <text x="95" y="138" font-size="8" font-family="sans-serif" fill="#fca5a5">ROJA</text>
+  <!-- Regla -->
+  <text x="80" y="60" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#475569">Regla 27(a)</text>
+  <!-- Título -->
+  <text x="80" y="222" text-anchor="middle" font-size="10" font-family="sans-serif" fill="white" font-weight="bold">SIN GOBIERNO</text>
+  <text x="80" y="234" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#fca5a5">2 rojas todo horizonte (vertical)</text>
+</svg>

@@ -50,10 +50,22 @@ export async function handleAuth(event) {
 
     const email = document.getElementById('auth-email')?.value.trim();
     const password = document.getElementById('auth-password')?.value;
+    const nick = document.getElementById('auth-nick')?.value.trim();
 
     if (!email || !password) {
         showToast("Por favor, rellena email y contraseña", "warning");
         return;
+    }
+
+    if (state.ui.authMode === 'signup') {
+        if (!nick || nick.length < 3 || nick.length > 20) {
+            showToast("El nick debe tener entre 3 y 20 caracteres", "warning");
+            return;
+        }
+        if (!/^[a-zA-Z0-9áéíóúñÁÉÍÓÚÑ _\-]+$/.test(nick)) {
+            showToast("El nick solo puede contener letras, números, espacios y guiones", "warning");
+            return;
+        }
     }
 
     const submitBtn = document.getElementById('auth-submit-btn');

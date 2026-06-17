@@ -130,10 +130,18 @@ export default defineConfig({
 
   build: {
     target: 'es2020',
+    sourcemap: false,
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
         admin: resolve(__dirname, 'admin.html'),
+      },
+      output: {
+        manualChunks: {
+          'vendor-charts': ['chart.js'],
+          'vendor-supabase': ['@supabase/supabase-js'],
+          'vendor-confetti': ['canvas-confetti'],
+        },
       },
     },
   },

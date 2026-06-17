@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 240" width="160" height="240">
+  <rect width="160" height="240" fill="#0f172a"/>
+  <!-- Silueta buque de frente fondeado -->
+  <ellipse cx="80" cy="182" rx="52" ry="13" fill="#1e293b"/>
+  <path d="M34,179 Q80,189 126,179 L120,169 Q80,176 40,169 Z" fill="#334155"/>
+  <!-- Cadena de fondeo -->
+  <line x1="80" y1="192" x2="80" y2="220" stroke="#64748b" stroke-width="2" stroke-dasharray="4,3"/>
+  <circle cx="80" cy="223" r="4" fill="#475569"/>
+  <!-- Mástil -->
+  <line x1="80" y1="80" x2="80" y2="171" stroke="#64748b" stroke-width="2"/>
+  <!-- Halo luz blanca todo horizonte (grande, indica 360°) -->
+  <circle cx="80" cy="88" r="30" fill="white" opacity="0.05"/>
+  <circle cx="80" cy="88" r="20" fill="white" opacity="0.08"/>
+  <circle cx="80" cy="88" r="13" fill="white" opacity="0.12"/>
+  <!-- Blanca todo horizonte -->
+  <circle cx="80" cy="88" r="9" fill="white"/>
+  <circle cx="80" cy="88" r="5" fill="white"/>
+  <!-- Arco 360 indicador -->
+  <circle cx="80" cy="88" r="35" fill="none" stroke="white" stroke-width="1" stroke-dasharray="3,3" opacity="0.3"/>
+  <!-- Texto 360° -->
+  <text x="118" y="91" font-size="7" font-family="sans-serif" fill="white" opacity="0.5">360°</text>
+  <!-- Agua -->
+  <path d="M0,205 Q40,198 80,205 Q120,212 160,205 V240 H0 Z" fill="#1e3a5f" opacity="0.6"/>
+  <!-- Título -->
+  <text x="80" y="222" text-anchor="middle" font-size="10" font-family="sans-serif" fill="white" font-weight="bold">BUQUE FONDEADO</text>
+  <text x="80" y="234" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#94a3b8">Blanca todo horizonte (proa)</text>
+</svg>

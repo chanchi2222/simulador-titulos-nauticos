@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 300" width="120" height="300">
+  <!-- Lateral Estribor (IALA Región A): Verde, forma cónica, marca de tope cono -->
+  <!-- Poste -->
+  <rect x="55" y="80" width="10" height="180" fill="#333"/>
+  <!-- Cuerpo cónico verde -->
+  <polygon points="60,140 90,240 30,240" fill="#16a34a"/>
+  <!-- Marca de tope: cono punta arriba -->
+  <polygon points="60,55 75,80 45,80" fill="#16a34a"/>
+  <!-- Agua -->
+  <path d="M0 270 Q30 260 60 270 Q90 280 120 270 V300 H0 Z" fill="#3b82f6" opacity="0.3"/>
+  <!-- Texto -->
+  <text x="60" y="295" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">ESTRIBOR</text>
+</svg>

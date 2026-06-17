@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 220" width="140" height="220">
+  <rect width="140" height="220" fill="#e0f2fe"/>
+  <!-- Mástil -->
+  <rect x="68" y="22" width="4" height="130" fill="#334155"/>
+  <!-- 3 esferas negras verticales -->
+  <circle cx="70" cy="42" r="14" fill="#1a1a1a"/>
+  <circle cx="70" cy="78" r="14" fill="#1a1a1a"/>
+  <circle cx="70" cy="114" r="14" fill="#1a1a1a"/>
+  <!-- Buque encallado (inclinado) -->
+  <g transform="rotate(-8 70 165)">
+    <path d="M20,163 Q55,175 90,163 L86,153 Q55,159 23,153 Z" fill="#475569"/>
+  </g>
+  <!-- Fondo marino (encallado) -->
+  <path d="M5,175 Q70,170 135,175" stroke="#b45309" stroke-width="3" fill="none" opacity="0.6"/>
+  <!-- Texto regla -->
+  <text x="70" y="17" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#1e3a5f">Regla 30(d)</text>
+  <!-- Título -->
+  <text x="70" y="195" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">BUQUE VARADO</text>
+  <text x="70" y="209" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#475569">3 esferas negras verticales</text>
+</svg>

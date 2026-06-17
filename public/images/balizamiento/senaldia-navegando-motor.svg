@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200" width="120" height="200">
+  <!-- Señal de Día: Navegando a motor con vela izada - Cono punta abajo -->
+  <!-- Fondo cielo -->
+  <rect width="120" height="200" fill="#e0f2fe"/>
+  <!-- Mástil -->
+  <rect x="58" y="30" width="4" height="100" fill="#333"/>
+  <!-- Cono punta abajo (velero a motor) -->
+  <polygon points="60,80 45,55 75,55" fill="#1a1a1a"/>
+  <!-- Vela triangular -->
+  <polygon points="62,35 62,100 95,100" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>
+  <!-- Barco -->
+  <path d="M25,150 Q60,165 95,150 L90,140 Q60,148 30,140 Z" fill="#475569"/>
+  <!-- Texto -->
+  <text x="60" y="185" text-anchor="middle" font-size="9" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">VELERO A MOTOR</text>
+</svg>

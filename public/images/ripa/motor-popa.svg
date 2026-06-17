@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 240" width="160" height="240">
+  <rect width="160" height="240" fill="#0f172a"/>
+  <!-- Silueta buque de popa -->
+  <ellipse cx="80" cy="175" rx="50" ry="14" fill="#1e293b"/>
+  <rect x="55" y="155" width="50" height="22" rx="3" fill="#334155"/>
+  <!-- Popa cuadrada -->
+  <rect x="60" y="168" width="40" height="10" fill="#475569"/>
+  <!-- Mástil -->
+  <line x1="80" y1="85" x2="80" y2="158" stroke="#64748b" stroke-width="2"/>
+  <!-- Halo tope blanca -->
+  <circle cx="80" cy="80" r="20" fill="white" opacity="0.08"/>
+  <circle cx="80" cy="80" r="12" fill="white" opacity="0.15"/>
+  <!-- Tope blanca -->
+  <circle cx="80" cy="80" r="7" fill="white"/>
+  <!-- Halo alcance blanca (popa) -->
+  <circle cx="80" cy="163" r="16" fill="white" opacity="0.08"/>
+  <circle cx="80" cy="163" r="10" fill="white" opacity="0.15"/>
+  <!-- Alcance blanca -->
+  <circle cx="80" cy="163" r="7" fill="white"/>
+  <!-- Agua -->
+  <path d="M0,200 Q40,193 80,200 Q120,207 160,200 V240 H0 Z" fill="#1e3a5f" opacity="0.6"/>
+  <!-- Etiquetas -->
+  <text x="90" y="82" font-size="7" font-family="sans-serif" fill="white">TOPE</text>
+  <text x="90" y="162" font-size="7" font-family="sans-serif" fill="white">ALCANCE</text>
+  <!-- Título -->
+  <text x="80" y="220" text-anchor="middle" font-size="10" font-family="sans-serif" fill="white" font-weight="bold">MOTOR · DE POPA</text>
+  <text x="80" y="232" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#94a3b8">Tope + Alcance blancas (popa)</text>
+</svg>

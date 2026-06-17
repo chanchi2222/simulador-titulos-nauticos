@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 220" width="140" height="220">
+  <rect width="140" height="220" fill="#e0f2fe"/>
+  <!-- Mástil -->
+  <rect x="68" y="22" width="4" height="140" fill="#334155"/>
+  <!-- Esfera superior -->
+  <circle cx="70" cy="40" r="13" fill="#1a1a1a"/>
+  <!-- Bicono (centro) -->
+  <polygon points="70,70 52,87 88,87" fill="#1a1a1a"/>
+  <polygon points="70,104 52,87 88,87" fill="#1a1a1a"/>
+  <!-- Esfera inferior -->
+  <circle cx="70" cy="120" r="13" fill="#1a1a1a"/>
+  <!-- Barco con equipamiento especial -->
+  <path d="M18,165 Q55,178 92,165 L88,155 Q55,161 21,155 Z" fill="#475569"/>
+  <!-- Grúa/equipo submarino -->
+  <line x1="88" y1="155" x2="110" y2="168" stroke="#64748b" stroke-width="2"/>
+  <line x1="110" y1="168" x2="110" y2="182" stroke="#64748b" stroke-width="1.5" stroke-dasharray="2,2"/>
+  <!-- Texto regla -->
+  <text x="70" y="17" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#1e3a5f">Regla 27(b)</text>
+  <!-- Título -->
+  <text x="70" y="192" text-anchor="middle" font-size="9" font-family="sans-serif" fill="#1e3a5f" font-weight="bold">MANIOBRA RESTRINGIDA</text>
+  <text x="70" y="206" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#475569">Esfera · Bicono · Esfera</text>
+</svg>
