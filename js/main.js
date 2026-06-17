@@ -114,7 +114,7 @@ async function fetchExamsFromSupabase() {
   try {
     const { data, error } = await supabase
       .from('exams')
-      .select('id, title, region, year, month, pdf_url, pdf_url_navigation, license_type')
+      .select('id, title, region, year, month, pdf_url, pdf_url_navigation, solutions_url, license_type')
       .eq('is_active', true);
 
     if (error) throw error;
@@ -132,8 +132,8 @@ async function fetchExamsFromSupabase() {
         region: ex.region,
         year: ex.year,
         license_type: licenseType,
-        pdfUrl: ex.pdf_url,
-        pdfUrlNavigation: ex.pdf_url_navigation,
+        pdfUrl: ex.pdf_url || ex.solutions_url,
+        pdfUrlNavigation: ex.pdf_url_navigation || ex.solutions_url,
         questions: [],
       };
     });
