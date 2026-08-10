@@ -17,6 +17,9 @@ import { getSupabase } from './supabaseClient.js';
 import { logger } from '../utils/logger.js';
 
 function isLocalDevelopment() {
+    if (import.meta.env?.MODE === 'test' || (typeof process !== 'undefined' && process.env?.NODE_ENV === 'test')) {
+        return false;
+    }
     const host = window.location.hostname;
     return host === 'localhost' || host === '127.0.0.1' || host === '';
 }

@@ -17,32 +17,51 @@ export function renderLicenseSelector() {
 
   const licenses = Object.values(LICENSE_CONFIGS);
   const activeLicense = state.app.activeLicense || 'PER';
+  const activeConfig = LICENSE_CONFIGS[activeLicense] || LICENSE_CONFIGS.PER;
 
   const html = `
-    <div class="flex items-center gap-2 mb-4">
-      <span class="text-sm text-gray-600">Título:</span>
-      <div class="flex gap-2 flex-wrap">
-        ${licenses.map(license => {
-          const isActive = license.id === activeLicense;
-          const isDisabled = !license.enabled;
+    <div class="bg-gradient-to-r from-blue-900 to-slate-900 text-white rounded-xl p-5 mb-6 shadow-xl border border-blue-800">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4 pb-4 border-b border-blue-800/60">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs uppercase tracking-wider font-extrabold px-2.5 py-1 bg-blue-600 text-white rounded-full">🎯 Título Objetivo Activo</span>
+            <span class="text-xs text-blue-200">Todo el contenido está enfocado en este título</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-black mt-2 flex items-center gap-2">
+            <span>${activeConfig.icon}</span> ${activeConfig.name}
+          </h2>
+          <p class="text-xs text-slate-300 mt-1">${activeConfig.description} (${activeConfig.totalQuestions} preguntas por examen · ${Math.floor(activeConfig.timeLimit / 60)} min)</p>
+        </div>
+      </div>
 
-          return `
-            <button
-              data-action="selectLicense"
-              data-license="${license.id}"
-              class="
-                px-4 py-2 rounded-lg text-sm font-medium transition-all
-                ${isActive ? 'bg-blue-600 text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}
-                ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
-              "
-              aria-disabled="${isDisabled}"
-              title="${license.description}"
-            >
-              ${license.icon} ${license.shortName}
-              ${isDisabled ? ' 🔒' : ''}
-            </button>
-          `;
-        }).join('')}
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-blue-300 mb-2">Cambiar de Título Náutico:</label>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          ${licenses.map(license => {
+            const isActive = license.id === activeLicense;
+            const isDisabled = !license.enabled;
+
+            return `
+              <button
+                data-action="selectLicense"
+                data-license="${license.id}"
+                class="
+                  flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-200
+                  ${isActive 
+                    ? 'bg-blue-600 text-white shadow-lg ring-2 ring-white/50 scale-[1.02]' 
+                    : 'bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700'}
+                  ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-blue-400'}
+                "
+                aria-disabled="${isDisabled}"
+                title="${license.description}"
+              >
+                <span class="text-lg">${license.icon}</span>
+                <span>${license.shortName}</span>
+                ${isDisabled ? '<span class="text-xs">🔒</span>' : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
       </div>
     </div>
   `;
@@ -70,6 +89,7 @@ export function handleLicenseChange(licenseType) {
   if (state.app.activeLicense === licenseType) return;
 
   mutations.setActiveLicense(licenseType);
+  showToast(`🎯 Enfocado en: ${config.shortName} - ${config.name}`, 'success');
 }
 
 /**

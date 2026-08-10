@@ -133,7 +133,7 @@ async function fetchExamsFromSupabase() {
         year: ex.year,
         license_type: licenseType,
         pdfUrl: ex.pdf_url || ex.solutions_url,
-        pdfUrlNavigation: ex.pdf_url_navigation || ex.solutions_url,
+        pdfUrlNavigation: ex.pdf_url_navigation || null,
         questions: [],
       };
     });

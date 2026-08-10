@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 const root = process.cwd();
 
-const SKIP_DIRS = new Set(['.git', '.vscode', 'node_modules']);
+const SKIP_DIRS = new Set(['.git', '.vscode', 'node_modules', 'dist', 'dev-dist']);
 
 function walk(dir, predicate, files = []) {
   for (const entry of readdirSync(dir)) {

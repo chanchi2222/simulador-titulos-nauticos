@@ -6,20 +6,22 @@
 import { vi } from 'vitest';
 
 // Mock de localStorage
+const localStore = new Map();
 const localStorageMock = {
-  getItem: vi.fn(),
-  setItem: vi.fn(),
-  removeItem: vi.fn(),
-  clear: vi.fn(),
+  getItem: vi.fn((key) => localStore.get(String(key)) ?? null),
+  setItem: vi.fn((key, value) => localStore.set(String(key), String(value))),
+  removeItem: vi.fn((key) => localStore.delete(String(key))),
+  clear: vi.fn(() => localStore.clear()),
 };
 global.localStorage = localStorageMock;
 
 // Mock de sessionStorage
+const sessionStore = new Map();
 const sessionStorageMock = {
-  getItem: vi.fn(),
-  setItem: vi.fn(),
-  removeItem: vi.fn(),
-  clear: vi.fn(),
+  getItem: vi.fn((key) => sessionStore.get(String(key)) ?? null),
+  setItem: vi.fn((key, value) => sessionStore.set(String(key), String(value))),
+  removeItem: vi.fn((key) => sessionStore.delete(String(key))),
+  clear: vi.fn(() => sessionStore.clear()),
 };
 global.sessionStorage = sessionStorageMock;
 
@@ -46,6 +48,8 @@ Object.defineProperty(navigator, 'onLine', {
 
 // Reset de mocks antes de cada test
 beforeEach(() => {
+  localStore.clear();
+  sessionStore.clear();
   localStorageMock.getItem.mockClear();
   localStorageMock.setItem.mockClear();
   localStorageMock.removeItem.mockClear();

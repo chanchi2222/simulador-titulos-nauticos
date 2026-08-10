@@ -41,6 +41,7 @@ describe('AccessService', () => {
     it('debería bloquear si alcanzó el límite diario (free)', () => {
       mutations.setUserPremium(false);
       mutations.setUsage({ examsCount: 2, topicsCount: 0, simulacrosCount: 0, survivalCount: 0, lastDate: new Date().toDateString() });
+      AccessService.saveDailyUsage();
 
       expect(AccessService._canPerformAction('exam')).toBe(false);
     });
@@ -132,6 +133,7 @@ describe('AccessService', () => {
     it('no debería ejecutar si alcanzó el límite', async () => {
       mutations.setUserPremium(false);
       mutations.setUsage({ examsCount: 2, topicsCount: 0, simulacrosCount: 0, survivalCount: 0, lastDate: new Date().toDateString() });
+      AccessService.saveDailyUsage();
 
       const mockAction = vi.fn();
 
