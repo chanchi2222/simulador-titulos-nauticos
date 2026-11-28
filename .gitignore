@@ -5,6 +5,14 @@ dev-dist/
 .env.local
 .vite/
 
+# Editores y herramientas locales
+.vscode/
+.claude/
+.idea/
+
+# Supabase temp (datos locales del CLI, no compartir)
+supabase/.temp/
+
 # Scripts de administración y mantenimiento (no incluir en producción)
 admin-scripts/
 
