@@ -45,9 +45,21 @@ function calcPremiumUntil(plan: string): string {
 // ─── Helpers para actualizar profiles ────────────────────────────────────────
 async function activatePremium(userId: string, plan: string) {
   const premiumUntil = calcPremiumUntil(plan);
+
+  // Escribimos en ambas columnas:
+  // - premium_until (date)       → añadida en setup_completo.sql, usada por el cliente JS
+  // - premium_expiry (timestamptz) → columna original de la BD, mantenemos por compatibilidad
+  const premiumExpiry = plan === "lifetime"
+    ? "2099-12-31T23:59:59Z"
+    : new Date(Date.now() + (PLAN_DURATION_DAYS[plan] ?? 31) * 24 * 3600 * 1000).toISOString();
+
   const { error } = await supabaseAdmin
     .from("profiles")
-    .update({ is_premium: true, premium_until: premiumUntil })
+    .update({
+      is_premium:     true,
+      premium_until:  premiumUntil,   // date
+      premium_expiry: premiumExpiry,  // timestamptz
+    })
     .eq("id", userId);
 
   if (error) {
@@ -60,7 +72,7 @@ async function activatePremium(userId: string, plan: string) {
 async function deactivatePremium(userId: string, reason: string) {
   const { error } = await supabaseAdmin
     .from("profiles")
-    .update({ is_premium: false, premium_until: null })
+    .update({ is_premium: false, premium_until: null, premium_expiry: null })
     .eq("id", userId);
 
   if (error) {

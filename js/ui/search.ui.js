@@ -65,7 +65,8 @@ async function performSearch(query) {
 
   const { data, error } = await supabase
     .from('questions')
-    .select('id, question_text, module, correct_option, correct_answer, image_url')
+    // correct_option y correct_answer no existen en la BD — solo correct_index
+    .select('id, question_text, module, correct_index, image_url')
     .eq('license_type', licenseType)
     .ilike('question_text', `%${query}%`)
     .limit(15);
@@ -85,7 +86,7 @@ async function performSearch(query) {
       <p class="text-sm text-slate-800 font-medium">${escapeHtml(q.question_text || '')}</p>
       <div class="flex items-center gap-2 mt-1">
         <span class="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded">${escapeHtml(q.module || 'General')}</span>
-        <span class="text-xs text-emerald-600 font-bold">✓ ${(q.correct_option || q.correct_answer || '').toUpperCase()}</span>
+        <span class="text-xs text-emerald-600 font-bold">✓ ${(['a','b','c','d'][q.correct_index] || '').toUpperCase()}</span>
         ${q.image_url ? '<span class="text-xs text-slate-400">📷</span>' : ''}
       </div>
     </div>

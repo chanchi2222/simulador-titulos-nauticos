@@ -36,11 +36,14 @@ export function extractFailures(questions = [], userAnswers = {}) {
 
 export function getCorrectOption(question) {
     if (!question) return null;
-    let correctOpt = question.correct_option || question.correct_answer || question.answer || question.correct;
+
+    // La BD almacena correct_index (0=a, 1=b, 2=c, 3=d) — es el campo canónico
     if (typeof question.correct_index === 'number') {
-        correctOpt = ['a', 'b', 'c', 'd'][question.correct_index];
+        return ['a', 'b', 'c', 'd'][question.correct_index] ?? null;
     }
-    return correctOpt;
+
+    // Fallbacks para datos legacy o tests con otros formatos
+    return question.correct_option || question.correct_answer || question.answer || question.correct || null;
 }
 
 // Alias interno para uso dentro de este módulo

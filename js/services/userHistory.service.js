@@ -103,7 +103,7 @@ export async function loadUserHistorySafe(userId) {
     // 1. Perfil (Premium + Favoritos + Racha guardada en nube)
     const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('user_favorites, is_premium, premium_until')
+        .select('user_favorites, is_premium, premium_until, premium_expiry')
         .eq('id', userId)
         .maybeSingle();
 
@@ -111,14 +111,15 @@ export async function loadUserHistorySafe(userId) {
         logger.warn('⚠️ Error cargando perfil:', profileError);
     }
 
-    // FIX: validar premium_until en el cliente para detectar suscripciones caducadas
-    // sin esperar a que el webhook actualice is_premium.
+    // FIX: validar expiración en cliente usando premium_until (date) o
+    // premium_expiry (timestamptz legacy) — el que esté disponible
     let isPremium = profile?.is_premium || false;
-    if (isPremium && profile?.premium_until) {
-      const expiresAt = new Date(profile.premium_until);
+    const expiryRaw = profile?.premium_until || profile?.premium_expiry;
+    if (isPremium && expiryRaw) {
+      const expiresAt = new Date(expiryRaw);
       if (expiresAt < new Date()) {
         isPremium = false;
-        logger.log('⏰ Suscripción PRO caducada localmente (premium_until en el pasado)');
+        logger.log('⏰ Suscripción PRO caducada localmente');
       }
     }
 

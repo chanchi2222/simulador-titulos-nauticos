@@ -22,7 +22,9 @@ export function shuffle(arr) {
  * Número de pregunta dentro del examen oficial (1..N), si existe.
  */
 function questionOrderNumber(question) {
-  const raw = question?.question_number
+  // La BD usa question_order; question_number es el nombre antiguo (fallback)
+  const raw = question?.question_order
+    ?? question?.question_number
     ?? question?.question_num
     ?? question?.number
     ?? question?.position;
