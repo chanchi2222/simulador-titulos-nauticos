@@ -12,7 +12,9 @@
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "import-exam": "node scripts/import-exam.js",
+    "scan-exams": "node scripts/scan-new-exams.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",

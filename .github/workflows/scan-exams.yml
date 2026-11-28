@@ -1,0 +1,65 @@
+name: 🚢 Escanear Nuevos Exámenes PER
+
+on:
+  # Ejecutar cada lunes a las 8:00 AM (hora española)
+  schedule:
+    - cron: '0 7 * * 1'
+
+  # Permitir ejecución manual desde GitHub
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Modo prueba (no sube a Supabase)'
+        required: false
+        default: 'false'
+        type: boolean
+
+jobs:
+  scan-and-import:
+    name: Escanear y subir exámenes nuevos
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      # 1. Checkout del repositorio
+      - name: 📦 Checkout
+        uses: actions/checkout@v4
+
+      # 2. Node.js
+      - name: 🟢 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # 3. Instalar dependencias
+      - name: 📥 Instalar dependencias
+        run: npm ci --omit=dev
+
+      # 4. Ejecutar el escáner
+      - name: 🔍 Escanear webs oficiales
+        env:
+          GROQ_API_KEY:              ${{ secrets.GROQ_API_KEY }}
+          VITE_SUPABASE_URL:         ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DRY_RUN:                   ${{ inputs.dry_run || 'false' }}
+        run: node scripts/scan-new-exams.js
+
+      # 5. Guardar el log de PDFs procesados como artefacto
+      - name: 💾 Guardar log de procesados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: processed-exams-log
+          path: scripts/processed-exams.json
+          retention-days: 90
+
+      # 6. Si se encontraron exámenes nuevos, hacer commit del log
+      - name: 📝 Commit del log actualizado
+        if: success()
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "ExamBot"
+          git add scripts/processed-exams.json || true
+          git diff --staged --quiet || git commit -m "chore(bot): actualizar log de exámenes procesados [skip ci]"
+          git push || true
