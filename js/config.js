@@ -227,8 +227,9 @@ export function inferLicenseType(value, fallback = 'PER') {
 }
 
 export function resolveExamLicenseType(exam = {}) {
-    const explicit = exam.license_type || exam.licenseType;
-    const inferred = inferLicenseType(`${exam.title || ''} ${exam.shortName || ''}`, explicit || 'PER');
+    // Leer license_type (enum) primero, luego license (texto libre legacy)
+    const explicit = exam.license_type || exam.licenseType || exam.license;
+    const inferred = inferLicenseType(`${exam.title || ''} ${exam.shortName || ''} ${exam.license || ''}`, explicit || 'PER');
 
     if (!explicit || explicit === 'PER') {
         return inferred;

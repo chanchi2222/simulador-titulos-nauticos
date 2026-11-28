@@ -109,7 +109,8 @@ async function fetchExamsFromSupabase() {
   try {
     const { data, error } = await supabase
       .from('exams')
-      .select('id, title, region, year, month, pdf_url, pdf_url_navigation, solutions_url, license_type')
+      // license incluido para usarlo como fallback en resolveExamLicenseType
+      .select('id, title, region, year, month, pdf_url, pdf_url_navigation, solutions_url, license_type, license')
       .eq('is_active', true);
 
     if (error) throw error;
