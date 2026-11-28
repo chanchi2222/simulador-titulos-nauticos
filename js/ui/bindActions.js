@@ -32,7 +32,7 @@ import { showHomeScreen, exitExam } from './navigation.ui.js';
 import { handleLicenseChange } from './licenseSelector.ui.js';
 
 import { resetPassword } from '../auth.js';
-import { loadMoreExams, handleApprovalPrediction } from './home.ui.js';
+import { loadMoreExams, handleApprovalPrediction, registerAsGraduate } from './home.ui.js';
 import { resetHomeFilters, refreshHomeForActiveLicense } from './home.grid.ui.js';
 import { switchRankingTab } from './ranking.ui.js';
 import { goProFromLock, closeLockedModal } from './proModal.ui.js';
@@ -353,6 +353,7 @@ export function bindGlobalActions() {
        loadMoreExams,
        handleApprovalPrediction,
        closePredictionModal,
+       registerAsGraduate,
        openOfficialPdf,
        scrollToNextQuestion,
        jumpToQuestion: (target) => jumpToQuestion(target.dataset.index),

@@ -10,10 +10,14 @@ export const ReportService = {
     const supabase = getSupabase();
     if (!supabase || !state.user.data) return { error: { message: 'Debes iniciar sesión' } };
 
+    // La tabla reports tiene: user_id, question_text, issue_type, comment, status, created_at
+    // No tiene: question_id (FK no existe), timestamp (no existe)
     return await supabase.from('reports').insert({
-      user_id: state.user.data.id,
-      ...reportData,
-      timestamp: new Date().toISOString()
+      user_id:       state.user.data.id,
+      question_text: reportData.question_text || null,
+      issue_type:    reportData.issue_type    || null,
+      comment:       reportData.comment       || null,
+      status:        'pending'
     });
   }
 };

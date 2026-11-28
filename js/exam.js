@@ -1,4 +1,4 @@
-﻿/**
+/**
  * js/exam.js
  * Motor lógico para la gestión de exámenes.
  */
@@ -1266,50 +1266,6 @@ export async function startSurvivalMode() {
   });
 }
 
-
-
-async function fetchRandomQuestionsPool(limit = 50) {
-    const supabase = getSupabase();
-    if (!supabase) {
-        logger.warn("Supabase no disponible. Usando preguntas mock.");
-        return generateMockQuestions(limit); 
-    }
-
-    const { data, error } = await supabase
-        .from('questions')
-        .select('module, question_text, options, correct_index, explanation, image_url')
-        .limit(limit * 2);
-
-    if (error) { logger.error("Error Supabase:", error); return []; }
-    if (!data || data.length === 0) return [];
-
-    const questions = data.map(q => ({
-        question_text: q.question_text,
-        options: q.options,
-        correct_index: q.correct_index,
-        module: q.module,
-        explanation: q.explanation,
-        image_url: q.image_url
-    }));
-
-    questions.sort(() => Math.random() - 0.5);
-    return questions.slice(0, limit);
-}
-
-function generateMockQuestions(count) {
-    const mocks = [];
-    for(let i=0; i<count; i++) {
-        mocks.push({
-            question_text: `Pregunta de Supervivencia #${i+1}. ¿Luz roja sobre verde?`,
-            options: ["Pesca", "Práctico", "Vela", "Sin Gobierno"],
-            correct_index: 2,
-            module: "Reglamento (RIPA)",
-            explanation: "Velero: Roja sobre Verde."
-        });
-    }
-    return mocks;
-}
-
 // --- RESULTADOS Y FINALIZACIÓN ---
 
 async function saveResultToDB(score, total, examId, examTitle) {
@@ -1370,23 +1326,22 @@ async function saveFailuresToDB(questions, answers, examId) {
     const failures = extractFailures(questions, answers);
     if (failures.length === 0) return;
 
-    // 🛡️ PROTECCIÓN: Igual que arriba, exam_id debe ser int o null
-    const safeExamId = (examId && !isNaN(examId))
-        ? parseInt(examId)
-        : null;
+    // user_failures.exam_id es TEXT en la BD (no bigint), así que
+    // guardamos el examId como string directamente. null si no hay.
+    const safeExamId = examId ? String(examId) : null;
 
     const licenseType = state.exam.licenseType || 'PER';
 
     const records = failures.map(f => {
         const rec = {
-            user_id: state.user.data.id,
-            question_id: f.id, // ✅ CORREGIDO: El ID de la pregunta es 'id'
-            topic: f.module || f.topic || 'General', // ✅ CORREGIDO: El tema es 'module'
+            user_id:     state.user.data.id,
+            question_id: f.id,
+            topic:       f.module || f.topic || 'General',
             license_type: licenseType
         };
         if (safeExamId !== null) rec.exam_id = safeExamId;
         return rec;
-    }).filter(r => r.question_id && !isNaN(r.question_id)); // Doble check de seguridad
+    }).filter(r => r.question_id != null);
 
     if (records.length > 0) {
         await supabase.from('user_failures').insert(records);

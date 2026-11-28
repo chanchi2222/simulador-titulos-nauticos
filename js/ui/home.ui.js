@@ -21,7 +21,7 @@ import {
 
 // Re-exportar para compatibilidad con importadores externos
 export { loadMoreExams, populateYearSelect, populateRegionSelect, applyCombinedFilters } from './home.grid.ui.js';
-export { handleApprovalPrediction, updateDailyGoalBanner } from './home.diagnostic.ui.js';
+export { handleApprovalPrediction, updateDailyGoalBanner, registerAsGraduate } from './home.diagnostic.ui.js';
 
 // =======================================================
 // UI LOGIN / LOGOUT (HEADER)

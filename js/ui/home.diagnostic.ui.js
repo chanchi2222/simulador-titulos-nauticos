@@ -56,45 +56,29 @@ export function updateGraduateCount() {
   const el = document.getElementById('graduates-count');
   const modalEl = document.getElementById('graduate-modal-count');
 
+  // Base fija como mínimo visual mientras carga
   let total = 1240;
-
   if (el) el.textContent = total;
   if (modalEl) modalEl.textContent = total;
 
   const supabase = getSupabase();
   if (!supabase) return;
 
-  const activeLicense = state.app.activeLicense || 'PER';
-  const passMark = getLicenseConfig(activeLicense).passingScore;
-
-  // Contamos en exam_results (tabla que escribe la app) y, por compatibilidad,
-  // en exam_history; nos quedamos con el mayor para no duplicar si una es vista
-  // de la otra.
-  const primary = supabase
-    .from('exam_results')
+  // La BD tiene una tabla 'graduates' específica para esto.
+  // Sumamos la base fija + los registros reales.
+  supabase
+    .from('graduates')
     .select('*', { count: 'exact', head: true })
-    .eq('license_type', activeLicense)
-    .gte('score', passMark);
-
-  const legacy = supabase
-    .from('exam_history')
-    .select('*', { count: 'exact', head: true })
-    .eq('license_type', activeLicense)
-    .gte('general_correct', passMark);
-
-  Promise.all([primary, legacy]).then(([primaryRes, legacyRes]) => {
-    if (primaryRes.error && legacyRes.error) {
-      logger.warn('⚠️ No se pudo obtener el contador de graduados:', primaryRes.error.message);
-      return;
-    }
-
-    const count = Math.max(primaryRes.count || 0, legacyRes.count || 0);
-    total += count;
-
-    if (el) el.textContent = total;
-    if (modalEl) modalEl.textContent = total;
-    logger.log('🎓 Graduados contados:', total);
-  });
+    .then(({ count, error }) => {
+      if (error) {
+        logger.warn('⚠️ No se pudo obtener el contador de graduados:', error.message);
+        return;
+      }
+      total += (count || 0);
+      if (el) el.textContent = total;
+      if (modalEl) modalEl.textContent = total;
+      logger.log('🎓 Graduados contados:', total);
+    });
 }
 
 export function updateDailyGoalBanner() {
@@ -139,4 +123,53 @@ export function handleApprovalPrediction() {
 
     openPredictionModal(result);
   });
+}
+
+/**
+ * Registra al usuario como graduado en la tabla 'graduates'.
+ * Se llama desde el botón "¡He aprobado!" del modal de graduados.
+ */
+export async function registerAsGraduate() {
+  if (!state.user.data) {
+    showToast('Inicia sesión para registrarte como titulado', 'warning');
+    return;
+  }
+
+  const supabase = getSupabase();
+  if (!supabase) return;
+
+  // Comprobar si ya está registrado
+  const { data: existing } = await supabase
+    .from('graduates')
+    .select('id')
+    .eq('user_id', state.user.data.id)
+    .maybeSingle();
+
+  if (existing) {
+    showToast('¡Ya estás en el Salón de la Fama! 🏆', 'info');
+    return;
+  }
+
+  const { error } = await supabase
+    .from('graduates')
+    .insert({ user_id: state.user.data.id });
+
+  if (error) {
+    logger.error('Error registrando graduado:', error);
+    showToast('Error al registrarse. Inténtalo de nuevo.', 'error');
+    return;
+  }
+
+  showToast('🎓 ¡Enhorabuena! Ya estás en el Salón de la Fama', 'success', 5000);
+
+  // Ocultar el botón para evitar doble clic
+  const btn = document.getElementById('register-graduate-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '✅ ¡Ya eres parte del Salón de la Fama!';
+    btn.className = btn.className.replace('bg-yellow-500 hover:bg-yellow-600', 'bg-emerald-500 cursor-default');
+  }
+
+  // Actualizar contador
+  updateGraduateCount();
 }

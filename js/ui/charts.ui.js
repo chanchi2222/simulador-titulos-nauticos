@@ -20,6 +20,7 @@ async function loadChart() {
 let failureChartInstance = null;
 let progressChartInstance = null;
 let radarChartInstance = null;
+let resultsRadarChartInstance = null; // era window.resultsRadarChartInstance
 
 export function renderHistoryCharts() {
   const summary = document.getElementById('summary-content');
@@ -267,8 +268,8 @@ export async function renderResultsRadarChart(topicStats) {
   const ctx = document.getElementById('results-radar-chart')?.getContext('2d');
   if (!ctx) return;
 
-  if (window.resultsRadarChartInstance) {
-    window.resultsRadarChartInstance.destroy();
+  if (resultsRadarChartInstance) {
+    resultsRadarChartInstance.destroy();
   }
 
   const labels = Object.keys(topicStats).filter(k => topicStats[k].total > 0);
@@ -276,7 +277,7 @@ export async function renderResultsRadarChart(topicStats) {
     topicStats[m].total > 0 ? Math.round((topicStats[m].correct / topicStats[m].total) * 100) : 0
   );
 
-  window.resultsRadarChartInstance = new Chart(ctx, {
+  resultsRadarChartInstance = new Chart(ctx, {
     type: 'radar',
     data: {
       labels,
