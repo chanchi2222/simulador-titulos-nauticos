@@ -287,7 +287,7 @@ CREATE INDEX IF NOT EXISTS idx_exam_results_user_license_date
 -- Historial
 CREATE INDEX IF NOT EXISTS idx_exam_history_user_license ON public.exam_history(user_id, license_type);
 CREATE INDEX IF NOT EXISTS idx_exam_history_user_date    ON public.exam_history(user_id, created_at);
-CREATE INDEX IF NOT EXISTS idx_exam_history_score        ON public.exam_history(score);
+CREATE INDEX IF NOT EXISTS idx_exam_history_score        ON public.exam_history(general_correct);
 
 -- Fallos
 CREATE INDEX IF NOT EXISTS idx_user_failures_license
