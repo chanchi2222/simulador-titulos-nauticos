@@ -14,6 +14,10 @@ on:
         default: 'false'
         type: boolean
 
+# Permisos necesarios para que el bot pueda hacer commit del log
+permissions:
+  contents: write
+
 jobs:
   scan-and-import:
     name: Escanear y subir exámenes nuevos
@@ -24,6 +28,8 @@ jobs:
       # 1. Checkout del repositorio
       - name: 📦 Checkout
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       # 2. Node.js
       - name: 🟢 Setup Node.js
@@ -54,12 +60,13 @@ jobs:
           path: scripts/processed-exams.json
           retention-days: 90
 
-      # 6. Si se encontraron exámenes nuevos, hacer commit del log
+      # 6. Hacer commit del log actualizado para persistirlo en el repo
       - name: 📝 Commit del log actualizado
         if: success()
         run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "ExamBot"
-          git add scripts/processed-exams.json || true
+          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add scripts/processed-exams.json 2>/dev/null || true
           git diff --staged --quiet || git commit -m "chore(bot): actualizar log de exámenes procesados [skip ci]"
-          git push || true
+          git push 2>/dev/null || true
+

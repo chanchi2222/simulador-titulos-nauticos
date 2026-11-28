@@ -5,6 +5,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import { readFileSync, writeFileSync, existsSync } from 'fs';
 
 function getSupabaseAdmin() {
   const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -108,29 +109,21 @@ export async function uploadExamToSupabase(examMeta, questions) {
 
 /**
  * Registra en un log local los exámenes ya procesados (para evitar reprocesarlos).
- * @param {string} logFile
- * @param {string} pdfUrl
- * @param {object} result
  */
 export function logProcessed(logFile, pdfUrl, result) {
-  import('fs').then(({ default: fs }) => {
-    let log = {};
-    try { log = JSON.parse(fs.readFileSync(logFile, 'utf8')); } catch {}
-    log[pdfUrl] = { ...result, processedAt: new Date().toISOString() };
-    fs.writeFileSync(logFile, JSON.stringify(log, null, 2));
-  });
+  let log = {};
+  try { log = JSON.parse(readFileSync(logFile, 'utf8')); } catch {}
+  log[pdfUrl] = { ...result, processedAt: new Date().toISOString() };
+  writeFileSync(logFile, JSON.stringify(log, null, 2));
 }
 
 /**
  * Comprueba si una URL ya fue procesada.
- * @param {string} logFile
- * @param {string} pdfUrl
- * @returns {boolean}
  */
 export function alreadyProcessed(logFile, pdfUrl) {
   try {
-    const fs = await import('fs');
-    const log = JSON.parse(fs.readFileSync(logFile, 'utf8'));
+    if (!existsSync(logFile)) return false;
+    const log = JSON.parse(readFileSync(logFile, 'utf8'));
     return !!log[pdfUrl];
   } catch {
     return false;
