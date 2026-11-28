@@ -59,15 +59,22 @@ async function fetchServerSideUsage(userId) {
         const todayStart = new Date();
         todayStart.setHours(0, 0, 0, 0);
 
+        // Leemos de exam_results (la tabla donde el cliente escribe los resultados)
+        // y seleccionamos `mode`, que es lo que se usa justo debajo para clasificar.
         const { data, error } = await supabase
-            .from('exam_history')
-            .select('id') // <-- ¡AQUÍ ESTÁ EL CAMBIO MAGICO!
+            .from('exam_results')
+            .select('id, mode')
             .eq('user_id', userId)
             .eq('license_type', state.app.activeLicense || 'PER')
             .gte('created_at', todayStart.toISOString());
 
         if (error) {
-            logger.warn('⚠️ No se pudo obtener uso server-side:', error.message);
+            // Si falta la columna mode, la migración 003 no está aplicada:
+            // seguimos con el contador local en vez de romper la app.
+            logger.warn(
+                '⚠️ No se pudo obtener uso server-side (aplica supabase/migrations/003_usage_mode.sql):',
+                error.message
+            );
             return null;
         }
 
@@ -220,6 +227,8 @@ export const AccessService = {
      */
     async executeProtectedAction(type, actionCallback) {
         if (this._canPerformAction(type)) {
+            // Etiquetamos la actividad para poder guardar `mode` en el resultado.
+            mutations.setUsageType(type);
             try {
                 const result = await actionCallback();
                 // Cobramos la "vida" solo si la acción se completó con éxito

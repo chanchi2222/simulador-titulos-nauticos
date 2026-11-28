@@ -67,21 +67,34 @@ export function updateGraduateCount() {
   const activeLicense = state.app.activeLicense || 'PER';
   const passMark = getLicenseConfig(activeLicense).passingScore;
 
-  supabase
+  // Contamos en exam_results (tabla que escribe la app) y, por compatibilidad,
+  // en exam_history; nos quedamos con el mayor para no duplicar si una es vista
+  // de la otra.
+  const primary = supabase
+    .from('exam_results')
+    .select('*', { count: 'exact', head: true })
+    .eq('license_type', activeLicense)
+    .gte('score', passMark);
+
+  const legacy = supabase
     .from('exam_history')
     .select('*', { count: 'exact', head: true })
     .eq('license_type', activeLicense)
-    .gte('general_correct', passMark)
-    .then(({ count, error }) => {
-      if (error) {
-        logger.warn('⚠️ No se pudo obtener el contador de graduados:', error.message);
-        return;
-      }
-      if (count) total += count;
-      if (el) el.textContent = total;
-      if (modalEl) modalEl.textContent = total;
-      logger.log('🎓 Graduados contados:', total);
-    });
+    .gte('general_correct', passMark);
+
+  Promise.all([primary, legacy]).then(([primaryRes, legacyRes]) => {
+    if (primaryRes.error && legacyRes.error) {
+      logger.warn('⚠️ No se pudo obtener el contador de graduados:', primaryRes.error.message);
+      return;
+    }
+
+    const count = Math.max(primaryRes.count || 0, legacyRes.count || 0);
+    total += count;
+
+    if (el) el.textContent = total;
+    if (modalEl) modalEl.textContent = total;
+    logger.log('🎓 Graduados contados:', total);
+  });
 }
 
 export function updateDailyGoalBanner() {

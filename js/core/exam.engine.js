@@ -102,18 +102,32 @@ export const ExamEngine = {
             }
         });
 
-        // 3. Validar condiciones eliminatorias (temas críticos)
-        Object.entries(topicStats).forEach(([name, stat]) => {
-            if (stat.isKiller && stat.total > 0) {
-                if (stat.correct < stat.min) {
-                    isPass = false;
-                    reasons.push(`Has fallado en ${name} (${stat.correct}/${stat.total} aciertos. Mínimo necesario: ${stat.min}).`);
+        // Un examen oficial tiene exactamente la longitud del título.
+        // En prácticas (10 preguntas, un tema, repaso...) la nota se escala
+        // proporcionalmente; si no, cualquier test corto sería "NO APTO".
+        const isFullLength = questions.length >= config.totalQuestions;
+        const usageType = state.exam?.usageType;
+        // Los temas eliminatorios solo se evalúan en el examen oficial real,
+        // no en un simulacro aleatorio (las preguntas no ocupan su posición).
+        const isOfficialExam = isFullLength && (usageType === undefined || usageType === 'exam');
+
+        // 3. Validar condiciones eliminatorias (temas críticos).
+        // Solo tienen sentido cuando el test tiene la estructura oficial completa.
+        if (isOfficialExam) {
+            Object.entries(topicStats).forEach(([name, stat]) => {
+                if (stat.isKiller && stat.total > 0) {
+                    if (stat.correct < stat.min) {
+                        isPass = false;
+                        reasons.push(`Has fallado en ${name} (${stat.correct}/${stat.total} aciertos. Mínimo necesario: ${stat.min}).`);
+                    }
                 }
-            }
-        });
+            });
+        }
 
         // 4. Validar puntuación global usando configuración de licencia
-        const passMark = config.passingScore;
+        const passMark = isFullLength
+            ? config.passingScore
+            : Math.ceil(questions.length * config.passingPercentage);
 
         if (score < passMark) {
             isPass = false;
@@ -127,7 +141,9 @@ export const ExamEngine = {
             reasons,
             topicStats,
             licenseType,
-            passMark
+            passMark,
+            isFullLength,
+            isOfficialExam
         };
     }
 };

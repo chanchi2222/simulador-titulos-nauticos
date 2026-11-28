@@ -41,10 +41,13 @@ export const state = {
   exam: {
     mode: null,          // 'exam' | 'survival'
     licenseType: null,   // Tipo de licencia del examen en curso
+    usageType: 'exam',   // 'exam' | 'topic' | 'simulacro' | 'survival'
     data: null,          // Datos del examen (SOLO modo examen)
     answers: {},         // { [index]: 'a' | 'b' | 'c' | 'd' }
     isFinished: false,
     isStudyMode: false,
+    activeFilter: 'all',
+    timerEnabled: true,
 
     timer: {
       interval: null,
@@ -57,6 +60,7 @@ export const state = {
    * ========================= */
   survival: {
     isActive: false,
+    isResolving: false,
     licenseType: null,   // Tipo de licencia en modo survival
     lives: 3,
     score: 0,
@@ -68,8 +72,8 @@ export const state = {
    * ========================= */
   ui: {
     currentScreen: 'home',
-    selectedRegion: '',
-    selectedYear: '',
+    selectedRegion: 'all',
+    selectedYear: 'all',
     filteredKeys: [],
     currentExamLimit: 6,
     homeInitialized: false,

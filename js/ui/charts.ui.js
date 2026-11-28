@@ -22,12 +22,11 @@ let progressChartInstance = null;
 let radarChartInstance = null;
 
 export function renderHistoryCharts() {
-  console.log('📈 renderHistoryCharts ejecutado');
-  console.log('📦 state.history:', state.history);
-
   const summary = document.getElementById('summary-content');
   const history = document.getElementById('history-content');
   const progress = document.getElementById('progress-content');
+
+  if (!summary || !history || !progress) return;
 
   if (summary) summary.innerHTML = '';
   if (history) history.innerHTML = '';

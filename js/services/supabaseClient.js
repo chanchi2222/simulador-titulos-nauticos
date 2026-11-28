@@ -21,8 +21,6 @@ export function getSupabase() {
         }
       }
     );
-
-    console.log('✅ Conexión con Supabase inicializada en el servicio.');
   }
 
   return supabase;

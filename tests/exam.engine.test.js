@@ -118,6 +118,42 @@ describe('ExamEngine.calculateResults', () => {
     const result = ExamEngine.calculateResults(questions, answers);
     expect(result.score).toBe(43);
   });
+
+  it('escala la nota en tests de práctica cortos (10 preguntas)', () => {
+    const questions = makeQuestions(10);
+    const answers = allCorrect(10);
+    answers[8] = 'b'; // 8/10 = 80% >= 71,1%
+    answers[9] = 'b';
+
+    const result = ExamEngine.calculateResults(questions, answers);
+
+    expect(result.score).toBe(8);
+    expect(result.passMark).toBe(8);
+    expect(result.isFullLength).toBe(false);
+    expect(result.isPass).toBe(true);
+  });
+
+  it('suspende un test corto solo si baja del porcentaje del título', () => {
+    const questions = makeQuestions(10);
+    const answers = allCorrect(10);
+    for (let i = 7; i < 10; i++) answers[i] = 'b'; // 7/10 = 70% < 71,1%
+
+    const result = ExamEngine.calculateResults(questions, answers);
+
+    expect(result.passMark).toBe(8);
+    expect(result.isPass).toBe(false);
+    expect(result.reasons.some(r => r.includes('Nota insuficiente'))).toBe(true);
+  });
+
+  it('no aplica temas eliminatorios fuera de la estructura oficial', () => {
+    const questions = makeQuestions(10);
+    const answers = allCorrect(10);
+
+    const result = ExamEngine.calculateResults(questions, answers);
+
+    expect(result.isFullLength).toBe(false);
+    expect(result.reasons).toHaveLength(0);
+  });
 });
 
 describe('extractFailures', () => {

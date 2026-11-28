@@ -125,8 +125,9 @@ export function bindGlobalActions() {
 
 - **exams**: Official exam metadata (title, region, year, PDF URL)
 - **questions**: Question bank with images, explanations, correct answers
-- **exam_history**: User's completed exam records
-- **failures**: User's incorrect answers (for diagnostic analysis)
+- **exam_results**: Results written by the app (score, total_questions, mode, license_type)
+- **exam_history**: Legacy history table; used as a read fallback
+- **user_failures**: User's incorrect answers (for diagnostic analysis)
 - **survival_scores**: Leaderboard for survival mode
 - **profiles**: User profiles (nick, is_premium, is_admin)
 - **subscriptions**: Stripe subscription management
@@ -301,5 +302,5 @@ Dev server binds to `127.0.0.1` for easy mobile testing on local network.
 - All questions in the database are real official exam questions from Spanish PER exams
 - The app uses vanilla JavaScript (no React/Vue/etc.) for simplicity and performance
 - Chart.js is used for all data visualizations (radar charts for topic mastery)
-- Bootstrap is only loaded in `admin.html`; main app uses Tailwind CSS (via CDN)
+- Bootstrap is only loaded in `admin.html`; main app uses Tailwind CSS compiled at build time (PostCSS + `tailwind.config.js`)
 - PWA manifest is included for installable mobile experience

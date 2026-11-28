@@ -5,6 +5,7 @@
 
 import { state } from '../state.js';
 import { escapeHtml } from '../utils/html.js';
+import { getLicenseConfig } from '../config.js';
 import { showHistoryListSkeleton } from './skeleton.ui.js';
 import { renderNoHistoryEmptyState, renderNoFailuresEmptyState } from './emptyStates.ui.js';
 
@@ -56,16 +57,25 @@ export function renderExamList() {
   }
 
   history.forEach(e => {
-    const score = e.score !== undefined ? e.score : e.general_correct;
-    const total = e.total_questions !== undefined ? e.total_questions : e.general_total;
-    const isApto = e.is_apto !== undefined ? e.is_apto : score >= 32;
+    const score = Number(e.score !== undefined ? e.score : e.general_correct) || 0;
+    const total = Number(e.total_questions !== undefined ? e.total_questions : e.general_total) || 0;
+    const percent = total > 0 ? Math.round((score / total) * 100) : 0;
+
+    // El aprobado depende del título (PNB 17/27, PER 32/45, PY y CY 28/40).
+    // Usamos el porcentaje para que también sea correcto en prácticas cortas.
+    const licenseConfig = getLicenseConfig(e.license_type || state.app.activeLicense || 'PER');
+    const isApto = e.is_apto !== undefined
+      ? Boolean(e.is_apto)
+      : total > 0 && percent / 100 >= licenseConfig.passingPercentage;
 
     const status = isApto ? 'Apto' : 'No Apto';
     const statusClass = isApto ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
-    const percent = total > 0 ? Math.round((score / total) * 100) : 0;
     const date = new Date(e.created_at).toLocaleDateString();
 
     let title = e.exam_title || 'Examen realizado';
+    if (e.mode === 'topic') title = 'Práctica por tema';
+    else if (e.mode === 'simulacro') title = 'Simulacro';
+    else if (e.mode === 'survival') title = 'Supervivencia';
     if (e.exam_id) {
       if (examTitles[e.exam_id]) {
         title = examTitles[e.exam_id];

@@ -126,7 +126,6 @@ if (scoreEl) {
 
 
 export function renderSurvivalSummary({ score, lives }) {
-  console.log('🧾 Mostrando resumen supervivencia', score, lives);
   const container = document.getElementById('options-container');
   if (!container) return;
 

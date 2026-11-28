@@ -32,6 +32,14 @@ export const mutations = {
     state.ui.currentExamLimit = limit;
   },
 
+  setSelectedRegion(region) {
+    state.ui.selectedRegion = region;
+  },
+
+  setSelectedYear(year) {
+    state.ui.selectedYear = year;
+  },
+
   /* =========================
    * USUARIO
    * ========================= */
@@ -69,6 +77,8 @@ export const mutations = {
     state.exam.answers = {};
     state.exam.isFinished = false;
     state.exam.isStudyMode = false;
+    state.exam.activeFilter = 'all';
+    state.exam.usageType = 'exam';
     state.exam.timer = { interval: null, timeLeft: 5400 };
   },
 
@@ -77,6 +87,18 @@ export const mutations = {
    * ========================= */
   setExamData(data) {
     state.exam.data = data;
+  },
+
+  setUsageType(type) {
+    state.exam.usageType = type;
+  },
+
+  setExamFilter(topic) {
+    state.exam.activeFilter = topic;
+  },
+
+  setTimerEnabled(enabled) {
+    state.exam.timerEnabled = enabled;
   },
 
   setAnswers(answers) {
@@ -116,6 +138,7 @@ export const mutations = {
    * ========================= */
   resetSurvival() {
     state.survival.isActive = false;
+    state.survival.isResolving = false;
     state.survival.lives = 3;
     state.survival.score = 0;
     state.survival.currentQuestion = null;
@@ -127,6 +150,10 @@ export const mutations = {
 
   setSurvivalQuestion(question) {
     state.survival.currentQuestion = question;
+  },
+
+  setSurvivalResolving(val) {
+    state.survival.isResolving = val;
   },
 
   incrementSurvivalScore() {
@@ -161,6 +188,11 @@ export const mutations = {
 
   setUniqueCorrectCount(count) {
     state.history.uniqueCorrectCount = count;
+  },
+
+  setVipStars(ids) {
+    if (!state.history.vipReview) state.history.vipReview = { starredIds: [] };
+    state.history.vipReview.starredIds = Array.isArray(ids) ? ids : [];
   },
 
   setWeaknessAnalysis(obj) {
@@ -218,7 +250,6 @@ export const mutations = {
    * LICENCIAS
    * ========================= */
   setActiveLicense(licenseType) {
-    console.log('[MUTATION] setActiveLicense:', licenseType);
     state.app.activeLicense = licenseType;
 
     try {
@@ -233,12 +264,10 @@ export const mutations = {
   },
 
   setExamLicenseType(licenseType) {
-    console.log('[MUTATION] setExamLicenseType:', licenseType);
     state.exam.licenseType = licenseType;
   },
 
   setSurvivalLicenseType(licenseType) {
-    console.log('[MUTATION] setSurvivalLicenseType:', licenseType);
     state.survival.licenseType = licenseType;
   }
 

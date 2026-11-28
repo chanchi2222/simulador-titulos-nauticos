@@ -6,7 +6,7 @@ import { getSupabase } from './services/supabaseClient.js';
 import { state } from './state.js';
 import { mutations } from './state/mutations.js';
 import { showToast } from './ui/toast.ui.js';
-import { closeAuthModal } from './ui/modals.ui.js';
+import { closeAuthModal, openAuthModal } from './ui/modals.ui.js';
 
 const supabase = getSupabase();
 
@@ -86,6 +86,13 @@ export async function handleAuth(event) {
         if (result.error) throw result.error;
 
         if (state.ui.authMode === 'signup') {
+            // ✅ FIX: Guardar el nick en la tabla profiles tras el registro
+            const userId = result.data?.user?.id;
+            if (userId && nick) {
+                await supabase
+                    .from('profiles')
+                    .upsert({ id: userId, nick }, { onConflict: 'id' });
+            }
             showToast("Registro correcto. ¡Bienvenido!", "success");
             mutations.setAuthMode('login');
         } else {
@@ -163,9 +170,9 @@ export async function handleLogout() {
 
     showToast("Sesión cerrada", "info");
 
-    // Abrir modal login tras logout
+    // ✅ FIX: usar openAuthModal en vez de manipular classList directamente
     setTimeout(() => {
-      document.getElementById('auth-modal')?.classList.remove('hidden');
+      openAuthModal('login');
     }, 300);
   } catch (e) {
     console.error("Logout error:", e);

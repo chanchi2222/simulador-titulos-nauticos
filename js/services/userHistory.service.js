@@ -52,6 +52,41 @@ function calculateStreak(history) {
 }
 
 /**
+ * Carga el historial de exámenes.
+ * Se lee de `exam_results` (la tabla donde la app escribe realmente) y, si
+ * está vacía o falla, se cae a `exam_history` por compatibilidad con datos
+ * antiguos o instalaciones donde esa tabla sea la canónica.
+ */
+async function loadExamHistory(supabase, userId, activeLicense) {
+  const primary = await supabase
+      .from('exam_results')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('license_type', activeLicense)
+      .order('created_at', { ascending: false });
+
+  if (primary.error) {
+      logger.warn('⚠️ Error cargando exam_results:', primary.error.message);
+  } else if ((primary.data || []).length > 0) {
+      return primary.data;
+  }
+
+  const legacy = await supabase
+      .from('exam_history')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('license_type', activeLicense)
+      .order('created_at', { ascending: false });
+
+  if (legacy.error) {
+      logger.warn('⚠️ Error cargando exam_history:', legacy.error.message);
+      return primary.data || [];
+  }
+
+  return legacy.data || primary.data || [];
+}
+
+/**
  * Carga el historial del usuario de forma segura.
  * ⚠️ Nunca debe romper la app ni bloquear el arranque.
  */
@@ -68,7 +103,7 @@ export async function loadUserHistorySafe(userId) {
     // 1. Perfil (Premium + Favoritos + Racha guardada en nube)
     const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('user_favorites, is_premium')
+        .select('user_favorites, is_premium, premium_until')
         .eq('id', userId)
         .maybeSingle();
 
@@ -76,18 +111,21 @@ export async function loadUserHistorySafe(userId) {
         logger.warn('⚠️ Error cargando perfil:', profileError);
     }
 
-    const isPremium      = profile?.is_premium    || false;
+    // FIX: validar premium_until en el cliente para detectar suscripciones caducadas
+    // sin esperar a que el webhook actualice is_premium.
+    let isPremium = profile?.is_premium || false;
+    if (isPremium && profile?.premium_until) {
+      const expiresAt = new Date(profile.premium_until);
+      if (expiresAt < new Date()) {
+        isPremium = false;
+        logger.log('⏰ Suscripción PRO caducada localmente (premium_until en el pasado)');
+      }
+    }
+
     const userFavorites  = profile?.user_favorites || [];
 
     // 2. Historial de Exámenes
-    const { data: examHistory, error: historyError } = await supabase
-        .from('exam_history')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('license_type', activeLicense)
-        .order('created_at', { ascending: false });
-
-    if (historyError) logger.warn('⚠️ Error cargando historial:', historyError);
+    const examHistory = await loadExamHistory(supabase, userId, activeLicense);
 
     // 3. Fallos acumulados
     const { data: failureAnalysis, error: failureError } = await supabase
@@ -131,8 +169,8 @@ export async function loadUserHistorySafe(userId) {
     if (userFavorites && Array.isArray(userFavorites)) {
         const localIds = state.history.vipReview?.starredIds || [];
         const mergedIds = [...new Set([...localIds, ...userFavorites])];
-        
-        state.history.vipReview.starredIds = mergedIds;
+
+        mutations.setVipStars(mergedIds);
         localStorage.setItem('per_vip_starred', JSON.stringify(mergedIds));
     }
 

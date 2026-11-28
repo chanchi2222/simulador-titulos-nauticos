@@ -18,6 +18,47 @@ export function shuffle(arr) {
   return arr;
 }
 
+/**
+ * Número de pregunta dentro del examen oficial (1..N), si existe.
+ */
+function questionOrderNumber(question) {
+  const raw = question?.question_number
+    ?? question?.question_num
+    ?? question?.number
+    ?? question?.position;
+
+  if (raw === undefined || raw === null || raw === '') return null;
+
+  const value = Number(raw);
+  return Number.isNaN(value) ? null : value;
+}
+
+/**
+ * El motor asigna temas y temas críticos POR POSICIÓN (pregunta 13 = Balizamiento,
+ * 18-27 = RIPA...). Por eso el orden oficial es parte de la corrección:
+ * nunca debemos fiarnos del orden en que PostgREST devuelve las filas.
+ */
+export function sortByOfficialOrder(questions = []) {
+  const list = Array.isArray(questions) ? [...questions] : [];
+
+  const allHaveOrder = list.length > 0 && list.every(q => questionOrderNumber(q) !== null);
+
+  if (allHaveOrder) {
+    return list.sort((a, b) => questionOrderNumber(a) - questionOrderNumber(b));
+  }
+
+  // Fallback: los exámenes se importan en orden, así que el id correlativo
+  // suele respetar la numeración oficial.
+  return list.sort((a, b) => {
+    const idA = Number(a?.id);
+    const idB = Number(b?.id);
+    if (Number.isNaN(idA) && Number.isNaN(idB)) return 0;
+    if (Number.isNaN(idA)) return 1;
+    if (Number.isNaN(idB)) return -1;
+    return idA - idB;
+  });
+}
+
 export const QuestionService = {
 
   // Obtener preguntas específicas por sus IDs
@@ -61,7 +102,7 @@ export const QuestionService = {
       logger.error('Error fetching by ID:', error);
       return null;
     }
-    return data;
+    return sortByOfficialOrder(data || []);
   },
 
   // Práctica por Temas
@@ -165,12 +206,19 @@ export const QuestionService = {
       const pageSize = 1000;
       const selectStr = region === 'all' ? 'id' : 'id, exams!inner(region)';
 
+      // ✅ FIX Bug 5: Solo excluir preguntas de Carta para PER/PNB.
+      // PY y CY necesitan esas preguntas (son temas centrales de su estructura).
+      const excludeCarta = (licenseType === 'PER' || licenseType === 'PNB');
+
       let query = supabase
         .from('questions')
         .select(selectStr)
-        .not('module', 'ilike', '%Carta%')
         .eq('license_type', licenseType)
         .range(0, pageSize - 1);
+
+      if (excludeCarta) {
+        query = query.not('module', 'ilike', '%Carta%');
+      }
 
       if (region !== 'all') {
         query = query.eq('exams.region', region);
@@ -213,12 +261,20 @@ export const QuestionService = {
   async getSurvivalRandom(limit = 10, licenseType = 'PER') {
       const supabase = getSupabase();
       
+      // ✅ FIX Bug 5: Solo excluir Carta para PER/PNB, no para PY/CY
+      const excludeCarta = (licenseType === 'PER' || licenseType === 'PNB');
+
       // 1. Obtener total aproximado de preguntas
-      const { count, error } = await supabase
+      let countQuery = supabase
         .from('questions')
         .select('*', { count: 'exact', head: true })
-        .not('module', 'ilike', '%Carta%')
         .eq('license_type', licenseType);
+
+      if (excludeCarta) {
+        countQuery = countQuery.not('module', 'ilike', '%Carta%');
+      }
+
+      const { count, error } = await countQuery;
       
       if (error || !count) {
           logger.warn('⚠️ Fallback survival: sin conteo');
@@ -230,12 +286,17 @@ export const QuestionService = {
       const randomOffset = Math.floor(Math.random() * maxOffset);
 
       // 3. Traer el bloque de preguntas
-      const { data } = await supabase
+      let dataQuery = supabase
         .from('questions')
         .select('*, exams(region)')
-        .not('module', 'ilike', '%Carta%')
         .eq('license_type', licenseType)
         .range(randomOffset, randomOffset + limit - 1);
+
+      if (excludeCarta) {
+        dataQuery = dataQuery.not('module', 'ilike', '%Carta%');
+      }
+
+      const { data } = await dataQuery;
 
       if (data && data.length > 0) {
           return shuffle(data);

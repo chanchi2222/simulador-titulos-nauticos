@@ -33,8 +33,6 @@ proyecto/
 ├── public/               # Assets estáticos
 ├── scripts/              # Scripts de utilidad (check, validación)
 ├── supabase/             # Migraciones de BD
-├── docs/                 # Documentación técnica
-├── admin-scripts/        # Scripts de mantenimiento (NO producción)
 └── CLAUDE.md            # Guía principal para desarrollo
 ```
 
@@ -44,8 +42,6 @@ Antes de desplegar, elimina:
 
 ```bash
 # Carpetas no necesarias en producción
-rm -rf admin-scripts/
-rm -rf docs/
 rm -rf .vscode/
 rm -rf .claude/
 
@@ -70,7 +66,6 @@ VITE_SUPABASE_PUBLISHABLE_KEY=tu_anon_key
 ## 📖 Documentación
 
 - `CLAUDE.md` - Guía completa de desarrollo
-- `docs/` - Documentación técnica adicional
 
 ## 🛠️ Tecnologías
 

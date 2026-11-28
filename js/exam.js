@@ -1,4 +1,4 @@
-/**
+﻿/**
  * js/exam.js
  * Motor lógico para la gestión de exámenes.
  */
@@ -135,7 +135,28 @@ async function renderExam() {
       topicSelect.onchange = (e) => filterModules(e.target.value);
   }
 
+  // 🛠️ FIX: Resetear botón de modo estudio
+  const studyBtn = document.getElementById('study-mode-button');
+  if (studyBtn) {
+      studyBtn.textContent = "Estudio: OFF";
+      studyBtn.className = "px-3 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 rounded hover:bg-slate-50 transition";
+  }
+
+  // ✅ FIX Bug 2: Inicializar timer, autosave y swipe también en exámenes oficiales
+  stopTimer();
+  const chosenSeconds = await TimerPickerUI.show();
+  if (chosenSeconds === false) { mutations.resetExamState(); showHomeScreen(); return; }
+  mutations.setTimer({ interval: null, timeLeft: chosenSeconds !== null ? chosenSeconds : 5400 });
+  mutations.setTimerEnabled(chosenSeconds !== null);
+
+  updateTimerDisplay();
+  const timerBtn = document.getElementById('timer-button');
+  if (timerBtn) timerBtn.innerHTML = "⏱️ Iniciar";
+
   renderAllQuestions();
+  saveSessionLocal();
+  startAutosave();
+  initSwipeNavigation();
 }
 
 
@@ -171,9 +192,9 @@ async function launchExamEngine(examData) {
     const chosenSeconds = await TimerPickerUI.show();
     if (chosenSeconds === false) { mutations.resetExamState(); return; }
     mutations.setTimer({ interval: null, timeLeft: chosenSeconds !== null ? chosenSeconds : 5400 });
-    state.exam._timerEnabled = chosenSeconds !== null;
+    mutations.setTimerEnabled(chosenSeconds !== null);
 
-    state.exam.activeFilter = 'all';
+    mutations.setExamFilter('all');
 
     if (!examData.questions || examData.questions.length === 0) {
         const overlay = document.getElementById('loading-overlay');
@@ -235,7 +256,7 @@ async function launchExamEngine(examData) {
 }
 
 export function filterModules(topic) {
-    state.exam.activeFilter = topic; 
+    mutations.setExamFilter(topic);
     renderAllQuestions();
     showToast(topic === 'all' ? "Mostrando todo" : `Filtrado por: ${topic}`, "info");
 }
@@ -363,54 +384,55 @@ function handleExamAnswer(index, option) {
 
 async function handleSurvivalAnswer(option) {
 
-  if (state.survival.isResolving) return;
-  state.survival.isResolving = true;
-
   if (!state.survival.isActive) return;
+  if (state.survival.isResolving) return;
 
-  const question = state.survival.currentQuestion;
-  if (!question) return;
+  mutations.setSurvivalResolving(true);
 
-  const correct = getCorrectOption(question);
-  const isCorrect = option === correct;
+  try {
+    const question = state.survival.currentQuestion;
+    if (!question) return;
 
-  // 👉 FEEDBACK VISUAL
-  state.exam.answers = { 0: option };
-  renderSurvivalQuestion();
+    const correct = getCorrectOption(question);
+    const isCorrect = option === correct;
 
-  // 👉 APLICAMOS RESULTADO UNA SOLA VEZ
-  if (isCorrect) {
-    mutations.incrementSurvivalScore();
-    AudioService.play('correct');
-  } else {
-    mutations.decrementSurvivalLives();
-    AudioService.play('incorrect');
+    // 👉 FEEDBACK VISUAL
+    mutations.setAnswers({ 0: option });
+    renderSurvivalQuestion();
+
+    // 👉 APLICAMOS RESULTADO UNA SOLA VEZ
+    if (isCorrect) {
+      mutations.incrementSurvivalScore();
+      AudioService.play('correct');
+    } else {
+      mutations.decrementSurvivalLives();
+      AudioService.play('incorrect');
+    }
+
+    // ⏱️ Pausa para feedback
+    await new Promise(r => setTimeout(r, 500));
+
+    // 👉 LIMPIAMOS FEEDBACK VISUAL
+    mutations.setAnswers({});
+
+    // 👉 SI SE QUEDÓ SIN VIDAS, TERMINAMOS AQUÍ
+    if (state.survival.lives <= 0) {
+      endSurvival();
+      return;
+    }
+
+    // 👉 NUEVA PREGUNTA
+    const next = await SurvivalEngine.nextQuestion(state.survival.licenseType || 'PER');
+    if (!next) {
+      endSurvival();
+      return;
+    }
+
+    mutations.setSurvivalQuestion(next);
+    renderSurvivalQuestion();
+  } finally {
+    mutations.setSurvivalResolving(false);
   }
-
-  // ⏱️ Pausa para feedback
-  await new Promise(r => setTimeout(r, 500));
-
-  // 👉 LIMPIAMOS FEEDBACK VISUAL
-  state.exam.answers = {};
-
-  // 👉 SI SE QUEDÓ SIN VIDAS, TERMINAMOS AQUÍ
-  if (state.survival.lives <= 0) {
-    state.survival.isResolving = false;
-    endSurvival();
-    return;
-  }
-
-  // 👉 NUEVA PREGUNTA
-  const next = await SurvivalEngine.nextQuestion(state.survival.licenseType || 'PER');
-  if (!next) {
-    state.survival.isResolving = false;
-    endSurvival();
-    return;
-  }
-
-  mutations.setSurvivalQuestion(next);
-  state.survival.isResolving = false;
-  renderSurvivalQuestion();
 }
 
 
@@ -913,7 +935,7 @@ export async function startOfficialSimulacro() {
     // Forzar timer al tiempo oficial sin preguntar
     stopTimer();
     mutations.setTimer({ interval: null, timeLeft: config.timeLimit });
-    state.exam._timerEnabled = true;
+    mutations.setTimerEnabled(true);
     updateTimerDisplay();
     startTimer();
   });
@@ -1211,8 +1233,8 @@ export async function startSurvivalMode() {
     mutations.setSurvivalActive(true);
 
     // 🧼 LIMPIEZA VISUAL ENTRE PARTIDAS
-    state.exam.answers = {};
-    state.survival.isResolving = false;
+    mutations.setAnswers({});
+    mutations.setSurvivalResolving(false);
 
     // ⏳ Feedback visual de carga
     const overlay = document.getElementById('loading-overlay');
@@ -1301,6 +1323,9 @@ async function saveResultToDB(score, total, examId, examTitle) {
     : null;
 
   const licenseType = state.exam.licenseType || 'PER';
+  // `mode` permite validar los límites diarios en el servidor. Antes no se
+  // guardaba y el contador server-side siempre daba 0.
+  const mode = state.exam.usageType || state.exam.mode || 'exam';
 
   try {
     const payload = {
@@ -1309,6 +1334,7 @@ async function saveResultToDB(score, total, examId, examTitle) {
       score,
       total_questions: total,
       license_type: licenseType,
+      mode,
       created_at: new Date().toISOString()
     };
 
@@ -1317,7 +1343,20 @@ async function saveResultToDB(score, total, examId, examTitle) {
         payload.exam_id = safeExamId;
     }
 
-    const { error } = await supabase.from('exam_results').insert(payload);
+    let { error } = await supabase.from('exam_results').insert(payload);
+
+    // Compatibilidad: si la migración que añade `mode` aún no se aplicó,
+    // reintentamos sin la columna para no perder el resultado.
+    if (error) {
+        const modeColumnMissing = error.code === 'PGRST204' || /\bmode\b/i.test(error.message || '');
+
+        if (modeColumnMissing) {
+            const { mode: _mode, ...legacyPayload } = payload;
+            const retry = await supabase.from('exam_results').insert(legacyPayload);
+            error = retry.error;
+        }
+    }
+
     if (error) logger.error('Error saving result:', error);
   } catch (e) {
     logger.error('Error en saveResultToDB:', e);
@@ -1515,11 +1554,11 @@ export async function correctExam() {
 
       await new Promise(resolve => setTimeout(resolve, 300));
 
-      // 4️⃣ Guardar resultado
+      // 4️⃣ Guardar resultado (también en prácticas, para validar límites en servidor)
       progress.updateStep('Identificando temas fallados', 'done');
       progress.updateStep('Guardando resultados', 'active');
 
-      if (state.exam.data.db_id) {
+      if (state.user.data) {
           await saveResultToDB(score, total, state.exam.data.db_id, state.exam.data.title);
       }
 
@@ -1604,10 +1643,7 @@ export async function correctExam() {
 }
 
 
-function closeResultsModal() {
-    const modal = document.getElementById('results-modal');
-    if (modal) modal.classList.add('hidden');
-}
+// ✅ FIX Bug 4: closeResultsModal eliminada — se usa closeResults de modals.ui.js
 
 export async function shareResults() {
   const data = state.exam.data;
@@ -1782,7 +1818,7 @@ export function stopTimer() {
         clearInterval(state.exam.timer.interval);
         mutations.setTimerInterval(null);
     }
-    // Tambi�n para el contrarreloj por pregunta
+    // FIX Bug 6: También detener el contrarreloj por pregunta
     QuestionTimer.stop();
 }
 

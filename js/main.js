@@ -3,11 +3,6 @@
  * Arranque estable de la aplicación
  */
 
-/**
- * js/main.js
- * Arranque estable de la aplicación
- */
-
 import { state } from './state.js';
 import { mutations } from './state/mutations.js';
 import { getSupabase } from './services/supabaseClient.js';
@@ -16,7 +11,7 @@ import { loadUserHistorySafe } from './services/userHistory.service.js';
 
 import { initHomeScreen, updateTrialBannerUI, updateDailyGoalBanner } from './ui/home.ui.js';
 import { refreshHomeForActiveLicense } from './ui/home.grid.ui.js';
-import { startExam } from './exam.js';
+import { startExam, startRandomTest, startSurvivalMode } from './exam.js';
 import { showToast } from './ui/toast.ui.js';
 import { bindGlobalActions } from './ui/bindActions.js';
 import { updateHomeAuthUI } from './ui/home.ui.js';
@@ -148,6 +143,24 @@ async function fetchExamsFromSupabase() {
   }
 }
 
+
+/**
+ * Atajos de la PWA (definidos en vite.config.js):
+ *   /?action=random   → test aleatorio
+ *   /?action=survival → modo supervivencia
+ */
+function handleShortcutAction() {
+  const params = new URLSearchParams(window.location.search);
+  const action = params.get('action');
+  if (!action) return;
+
+  window.history.replaceState({}, '', window.location.pathname);
+
+  setTimeout(() => {
+    if (action === 'random') startRandomTest();
+    else if (action === 'survival') startSurvivalMode();
+  }, 0);
+}
 
 // ---------------------------------
 // ARRANQUE PRINCIPAL
@@ -293,6 +306,7 @@ async function initApp() {
   clearTimeout(loaderFailsafe);
   hideLoader();
   showHomeScreen();
+  handleShortcutAction();
   renderCountdown();
   renderStudyPlan();
   showWeeklyReportIfNeeded();

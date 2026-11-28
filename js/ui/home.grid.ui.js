@@ -14,17 +14,13 @@ import { renderNoExamsEmptyState, renderFirstTimeEmptyState } from './emptyState
 let examsPerPage = 6;
 let currentExamLimit = examsPerPage;
 
-state.ui = state.ui || {};
-state.ui.selectedYear = 'all';
-state.ui.selectedRegion = 'all';
-
 function isExamForActiveLicense(exam, activeLicense = state.app.activeLicense || 'PER') {
   return exam?.license_type === activeLicense || (!exam?.license_type && activeLicense === 'PER');
 }
 
 export function resetHomeFilters() {
-  state.ui.selectedYear = 'all';
-  state.ui.selectedRegion = 'all';
+  mutations.setSelectedYear('all');
+  mutations.setSelectedRegion('all');
   currentExamLimit = examsPerPage;
 
   const yearSelect = document.getElementById('year-filter');
@@ -56,7 +52,7 @@ export function bindHomeFiltersOnce() {
   const regionSelect = document.getElementById('region-filter');
   if (regionSelect) {
     regionSelect.addEventListener('change', (e) => {
-      state.ui.selectedRegion = e.target.value;
+      mutations.setSelectedRegion(e.target.value);
       logger.log('📍 Cambio comunidad:', e.target.value);
       currentExamLimit = examsPerPage; // Reset paginación
       applyCombinedFilters();
@@ -66,7 +62,7 @@ export function bindHomeFiltersOnce() {
   const yearSelect = document.getElementById('year-filter');
   if (yearSelect) {
     yearSelect.addEventListener('change', (e) => {
-      state.ui.selectedYear = e.target.value;
+      mutations.setSelectedYear(e.target.value);
       logger.log('🟢 Cambio año detectado:', e.target.value);
       currentExamLimit = examsPerPage; // Reset paginación
       applyCombinedFilters();
@@ -103,7 +99,7 @@ export function applyCombinedFilters() {
 
   const allKeys = Object.keys(state.exams.allExams || {});
 
-  state.exams.filteredKeys = allKeys.filter(key => {
+  const filteredKeys = allKeys.filter(key => {
     const exam = state.exams.allExams[key];
     if (!exam) return false;
 
@@ -115,6 +111,8 @@ export function applyCombinedFilters() {
 
     return matchLicense && matchYear && matchRegion;
   });
+
+  mutations.setFilteredKeys(filteredKeys);
 
   currentExamLimit = examsPerPage;
 

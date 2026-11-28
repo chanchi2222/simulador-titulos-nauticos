@@ -8,6 +8,7 @@ import { handleAuth, handleLogout, signInWithGoogle } from '../auth.js';
 import { showToast } from './toast.ui.js';
 import { state } from '../state.js';
 import { getSupabase } from '../services/supabaseClient.js';
+import { openAuthModal } from './modals.ui.js';
 
 
 import {
@@ -200,8 +201,16 @@ async function processPayment() {
     return;
   }
 
+  // FIX: abrir modal de login en lugar de un toast si no hay sesión
   if (!state.user.data) {
     showToast('Inicia sesión primero para continuar con el pago', 'warning');
+    setTimeout(() => openAuthModal('login'), 400);
+    return;
+  }
+
+  // FIX: evitar doble pago si el usuario ya es PRO
+  if (state.user.isPremium) {
+    showToast('¡Ya tienes una suscripción PRO activa! No es necesario volver a suscribirte.', 'info', 5000);
     return;
   }
 
@@ -214,7 +223,7 @@ async function processPayment() {
     if (!supabase) throw new Error('Supabase no disponible');
 
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://lizdcgchdwoejgvsywnn.supabase.co';
-    const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'literal:SUPABASE_PUBLISHABLE_KEY_REMOVED_FROM_HISTORY';
+    const anonKey    = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'literal:SUPABASE_PUBLISHABLE_KEY_REMOVED_FROM_HISTORY';
 
     const { data: { session } } = await supabase.auth.getSession();
     const token = session?.access_token || anonKey;
@@ -234,6 +243,13 @@ async function processPayment() {
 
     const responseData = await response.json().catch(() => ({}));
 
+    // FIX: manejar 409 (usuario ya PRO) con mensaje amigable
+    if (response.status === 409) {
+      showToast(responseData.error || '¡Ya tienes una suscripción activa!', 'info', 6000);
+      if (payBtn) { payBtn.disabled = false; payBtn.textContent = originalText; }
+      return;
+    }
+
     if (!response.ok) {
       throw new Error(responseData.error || `HTTP Error ${response.status}: Revisa los logs en Supabase`);
     }
@@ -247,7 +263,6 @@ async function processPayment() {
 
   } catch (err) {
     console.error('Error en processPayment:', err);
-    // Mostrar el error real en pantalla para facilitar el debug
     const errorMsg = err?.message || 'Fallo desconocido';
     showToast(`Error iniciando pago: ${errorMsg}`, 'error', 6000);
     if (payBtn) { payBtn.disabled = false; payBtn.textContent = originalText; }
@@ -353,7 +368,7 @@ export function bindGlobalActions() {
         clearHistory,
         resetWelcomeModal,
         resetPassword,
-        handleLogout,
+        // ✅ FIX Bug 3: handleLogout duplicado eliminado (ya está registrado arriba en AUTH)
         shareApp,
         rateApp,
         filterResultsFailures,

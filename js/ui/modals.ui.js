@@ -117,7 +117,6 @@ export async function sendReport() {
 
 // --- HISTORIAL ---
 export function openHistory() {
-  console.log('📊 openHistory ejecutado');
 
   const modal = document.getElementById('history-modal');
   if (!modal) return;
