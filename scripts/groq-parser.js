@@ -8,7 +8,7 @@
  */
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const MODEL        = 'llama-3.1-70b-versatile'; // Rápido y gratuito en Groq
+const MODEL        = 'qwen/qwen3.8-27b'; // Modelo más capaz disponible en Groq (nov 2026)
 
 /**
  * Divide el texto del PDF en fragmentos manejables para la IA.
