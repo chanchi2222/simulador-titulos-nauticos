@@ -1,13 +1,9 @@
 /**
  * scripts/scan-new-exams.js
  * Rastrea las webs oficiales de las 11 CC.AA. en busca de PDFs nuevos.
- * Usado por el GitHub Action semanal.
- *
- * Estrategia:
- * 1. Para cada comunidad, descarga su página oficial.
- * 2. Busca enlaces a PDFs que coincidan con el patrón de examen.
- * 3. Compara contra el log de PDFs ya procesados.
- * 4. Para los nuevos: descarga, procesa con Groq y sube a Supabase.
+ * Soporta dos estrategias:
+ *   - single-level: los PDFs están directamente en la página principal
+ *   - two-level: la página principal lista subpáginas, cada una con sus PDFs (ej: Andalucía)
  */
 
 import 'dotenv/config';
@@ -20,10 +16,10 @@ import { extractTextFromUrl } from './pdf-extractor.js';
 import { parseExamWithGroq } from './groq-parser.js';
 import { uploadExamToSupabase } from './supabase-uploader.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const SOURCES_FILE   = join(__dirname, 'exam-sources.json');
-const LOG_FILE       = join(__dirname, 'processed-exams.json');
-const CURRENT_YEAR   = new Date().getFullYear();
+const __dirname  = dirname(fileURLToPath(import.meta.url));
+const SOURCES_FILE = join(__dirname, 'exam-sources.json');
+const LOG_FILE     = join(__dirname, 'processed-exams.json');
+const CURRENT_YEAR = new Date().getFullYear();
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -57,33 +53,75 @@ function saveLog(log) {
 }
 
 /**
- * Extrae URLs de PDFs de un HTML que coincidan con el patrón de la comunidad.
+ * Extrae URLs de PDFs de un HTML que coincidan con el patrón dado.
  */
-function extractPdfLinks(html, baseUrl, pattern) {
-  const regex = /href=["']([^"']*\.pdf[^"']*?)["']/gi;
+function extractPdfLinks(html, pageUrl, pattern) {
+  const regex = /href="([^"]+\.pdf[^"]*)"/gi;
   const pdfPattern = new RegExp(pattern, 'i');
   const links = new Set();
   let match;
+  const base = new URL(pageUrl);
 
   while ((match = regex.exec(html)) !== null) {
     let href = match[1];
-
     // Resolver URLs relativas
     if (href.startsWith('/')) {
-      const base = new URL(baseUrl);
       href = `${base.protocol}//${base.host}${href}`;
     } else if (!href.startsWith('http')) {
-      href = new URL(href, baseUrl).href;
+      href = new URL(href, pageUrl).href;
     }
+    // Excluir PDFs de soluciones (SOL_) y certificados
+    if (href.includes('SOL_') || href.includes('Certificado')) continue;
+    // Filtrar por patrón
+    if (pdfPattern.test(href)) links.add(href);
+  }
+  return [...links];
+}
 
-    // Filtrar por patrón y año actual/anterior
-    if (pdfPattern.test(href) || pdfPattern.test(html.slice(Math.max(0, match.index - 200), match.index))) {
-      links.add(href);
+/**
+ * Estrategia two-level: la página principal tiene enlaces a subpáginas,
+ * cada subpágina tiene los PDFs. Usado por Andalucía.
+ */
+async function extractPdfLinksFromSubpages(html, source) {
+  const base = new URL(source.url);
+  const subpagePattern = new RegExp(source.subpagePattern, 'i');
+  const allLinks = new Set();
+
+  // Encontrar subpáginas
+  const linkRegex = /href="([^"]+)"/gi;
+  const subpages = new Set();
+  let m;
+  while ((m = linkRegex.exec(html)) !== null) {
+    let href = m[1];
+    if (href.startsWith('/')) href = `${base.protocol}//${base.host}${href}`;
+    if (subpagePattern.test(href)) subpages.add(href);
+  }
+
+  console.log(`   📑 ${subpages.size} subpáginas de convocatorias encontradas`);
+
+  // Solo las de los últimos 2 años para no procesar todo el histórico
+  const recentSubpages = [...subpages].filter(url => {
+    const yearMatch = url.match(/(\d{4})/);
+    const year = yearMatch ? parseInt(yearMatch[1]) : 0;
+    return year >= CURRENT_YEAR - 2;
+  });
+
+  console.log(`   📑 ${recentSubpages.length} subpáginas recientes (${CURRENT_YEAR-2}-${CURRENT_YEAR})`);
+
+  for (const subUrl of recentSubpages) {
+    try {
+      const subHtml = await fetchPage(subUrl);
+      const pdfs = extractPdfLinks(subHtml, subUrl, source.pdfPattern);
+      pdfs.forEach(p => allLinks.add(p));
+      await new Promise(r => setTimeout(r, 500)); // pausa entre peticiones
+    } catch (e) {
+      console.warn(`   ⚠️ No se pudo acceder a subpágina: ${subUrl}`);
     }
   }
 
-  return [...links];
+  return [...allLinks];
 }
+
 
 /**
  * Infiere el año del examen desde la URL o el nombre del PDF.
@@ -94,16 +132,19 @@ function inferYear(url) {
 }
 
 /**
- * Infiere el mes del examen desde la URL.
+ * Infiere la convocatoria (mes o número) desde la URL.
  */
 function inferMonth(url) {
+  // Patrón Andalucía: 2026_3-C → convocatoria 3
+  const convMatch = url.match(/_(\d+)-C_/);
+  if (convMatch) return `convocatoria-${convMatch[1]}`;
+
   const months = {
-    enero: 'enero', febrero: 'febrero', marzo: 'marzo', abril: 'abril',
-    mayo: 'mayo', junio: 'junio', julio: 'julio', agosto: 'agosto',
-    septiembre: 'septiembre', octubre: 'octubre', noviembre: 'noviembre', diciembre: 'diciembre',
-    jan: 'enero', feb: 'febrero', mar: 'marzo', apr: 'abril',
-    jun: 'junio', jul: 'julio', aug: 'agosto', sep: 'septiembre',
-    oct: 'octubre', nov: 'noviembre', dec: 'diciembre',
+    enero:'enero', febrero:'febrero', marzo:'marzo', abril:'abril',
+    mayo:'mayo', junio:'junio', julio:'julio', agosto:'agosto',
+    septiembre:'septiembre', octubre:'octubre', noviembre:'noviembre', diciembre:'diciembre',
+    jan:'enero', feb:'febrero', mar:'marzo', jun:'junio',
+    jul:'julio', sep:'septiembre', oct:'octubre', nov:'noviembre', dec:'diciembre',
   };
   const lower = url.toLowerCase();
   for (const [key, val] of Object.entries(months)) {
@@ -112,10 +153,21 @@ function inferMonth(url) {
   return null;
 }
 
+/**
+ * Detecta el tipo de licencia desde la URL del PDF.
+ */
+function inferLicenseType(url) {
+  if (/_PNB_/.test(url)) return 'PNB';
+  if (/_PER_/.test(url)) return 'PER';
+  if (/_PY_/.test(url))  return 'PY';
+  if (/_CY_/.test(url))  return 'CY';
+  return 'PER'; // fallback
+}
+
 // ── Función principal ─────────────────────────────────────────────────────
 
 async function main() {
-  console.log('🔍 Escáner de exámenes PER — ' + new Date().toLocaleDateString('es-ES'));
+  console.log('🔍 Escáner de exámenes náuticos — ' + new Date().toLocaleDateString('es-ES'));
   console.log('═'.repeat(60));
 
   const sources = JSON.parse(readFileSync(SOURCES_FILE, 'utf8')).sources;
@@ -127,14 +179,19 @@ async function main() {
 
   for (const source of sources) {
     console.log(`\n📍 Escaneando ${source.region}...`);
-    console.log(`   URL: ${source.url}`);
 
     try {
-      // 1. Descargar la página web
+      // 1. Descargar la página principal
       const html = await fetchPage(source.url);
 
-      // 2. Buscar PDFs
-      const pdfLinks = extractPdfLinks(html, source.url, source.pdfPattern);
+      // 2. Buscar PDFs según la estrategia de cada comunidad
+      let pdfLinks = [];
+      if (source.strategy === 'two-level') {
+        pdfLinks = await extractPdfLinksFromSubpages(html, source);
+      } else {
+        pdfLinks = extractPdfLinks(html, source.url, source.pdfPattern);
+      }
+
       console.log(`   📄 ${pdfLinks.length} PDF(s) encontrados`);
 
       if (pdfLinks.length === 0) {
@@ -149,52 +206,52 @@ async function main() {
           continue;
         }
 
-        const year  = inferYear(pdfUrl);
-        const month = inferMonth(pdfUrl);
+        const year        = inferYear(pdfUrl);
+        const month       = inferMonth(pdfUrl);
+        const licenseType = inferLicenseType(pdfUrl);
 
-        // Solo PDFs del año actual o anterior (evitar exámenes muy antiguos)
+        // Solo PDFs del año actual o dos anteriores
         if (year < CURRENT_YEAR - 2) {
           console.log(`   ⏭️  PDF antiguo (${year}), saltando.`);
           continue;
         }
 
-        console.log(`\n   🆕 NUEVO PDF encontrado: ${pdfUrl.split('/').pop()}`);
-        console.log(`      Año: ${year}${month ? ', Mes: ' + month : ''}`);
+        console.log(`\n   🆕 NUEVO: ${pdfUrl.split('/').pop()} (${licenseType} ${year})`);
 
         try {
-          // 4. Extraer texto
+          // 4. Extraer texto del PDF
           const { text } = await extractTextFromUrl(pdfUrl);
-          if (text.length < 500) {
-            console.warn('      ⚠️  Poco texto extraído, puede ser un PDF escaneado');
+          if (text.length < 300) {
+            throw new Error('Poco texto extraído — PDF puede ser una imagen escaneada');
           }
 
           // 5. Parsear con Groq
           const questions = await parseExamWithGroq(text, {
-            region: source.region, year, month, licenseType: 'PER'
+            region: source.region, year, month, licenseType
           });
 
           if (questions.length === 0) {
-            throw new Error('Groq no extrajo preguntas');
+            throw new Error('Groq no extrajo preguntas del PDF');
           }
 
           // 6. Subir a Supabase
-          const title = month
-            ? `Examen PER ${source.region} ${month} ${year}`
-            : `Examen PER ${source.region} ${year}`;
+          const convStr = month ? ` ${month}` : '';
+          const title = `Examen ${licenseType} ${source.region}${convStr} ${year}`;
 
           const result = await uploadExamToSupabase(
-            { title, region: source.region, year, month, pdfUrl, licenseType: 'PER' },
+            { title, region: source.region, year, month, pdfUrl, licenseType },
             questions
           );
 
-          // 7. Registrar en log
+          // 7. Registrar en log para no reprocesar
           log[pdfUrl] = {
-            region:     source.region,
+            region:      source.region,
+            licenseType,
             year,
             month,
-            examId:     result.examId,
-            questions:  result.questionsInserted,
-            skipped:    result.skipped,
+            examId:      result.examId,
+            questions:   result.questionsInserted,
+            skipped:     result.skipped,
             processedAt: new Date().toISOString(),
           };
           saveLog(log);
@@ -204,16 +261,17 @@ async function main() {
             region: source.region,
             status: result.skipped ? 'ya_existia' : 'importado',
             questions: result.questionsInserted,
+            licenseType,
             url: pdfUrl,
           });
 
         } catch (pdfErr) {
-          console.error(`      ❌ Error procesando PDF: ${pdfErr.message}`);
+          console.error(`      ❌ Error: ${pdfErr.message}`);
           totalErrors++;
-          summary.push({ region: source.region, status: 'error', error: pdfErr.message, url: pdfUrl });
+          summary.push({ region: source.region, status: 'error', error: pdfErr.message });
         }
 
-        // Pausa entre PDFs para no saturar las APIs
+        // Pausa para no saturar las APIs
         await new Promise(r => setTimeout(r, 2000));
       }
 
@@ -229,17 +287,16 @@ async function main() {
 
   // ── Resumen final ─────────────────────────────────────────────────────
   console.log('\n' + '═'.repeat(60));
-  console.log('📊 RESUMEN DEL ESCANEO');
+  console.log('📊 RESUMEN');
   console.log('═'.repeat(60));
   console.log(`✅ Nuevos exámenes importados: ${totalNew}`);
   console.log(`❌ Errores: ${totalErrors}`);
-  console.log('');
   summary.forEach(s => {
-    const icon = s.status === 'importado' ? '✅' : s.status === 'error' || s.status === 'error_pagina' ? '❌' : '⏭️';
-    console.log(`${icon} ${s.region}: ${s.status}${s.questions ? ` (${s.questions} preguntas)` : ''}`);
+    const icon = s.status === 'importado' ? '✅' : s.status.includes('error') ? '❌' : '⏭️';
+    const info = s.questions ? ` (${s.questions} preguntas)` : s.error ? `: ${s.error}` : '';
+    console.log(`${icon} ${s.region}${s.licenseType ? ' '+s.licenseType : ''}: ${s.status}${info}`);
   });
 
-  // Salir con código de error si hubo fallos (para GitHub Actions)
   if (totalErrors > 0 && totalNew === 0) process.exit(1);
 }
 

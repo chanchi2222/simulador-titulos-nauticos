@@ -1,15 +1,106 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "description": "URLs oficiales de exámenes náuticos por Comunidad Autónoma",
   "lastUpdated": "2026-11",
   "sources": [
     {
       "region": "Andalucía",
-      "agency": "Consejería de Turismo, Cultura y Deporte — Junta de Andalucía",
-      "url": "https://www.juntadeandalucia.es/organismos/turismoculturaydep orte/areas/deporte/nautica/titulos-nauticos/examenes.html",
-      "pdfPattern": "examen.*per|per.*examen|nautic",
-      "notes": "Buscar en sección 'Títulos Náuticos > Exámenes'"
+      "agency": "Consejería de Cultura, Patrimonio Histórico y Deporte — Junta de Andalucía",
+      "url": "https://www.juntadeandalucia.es/organismos/culturapatrimoniohistoricoydeporte/areas/deporte/formacion-investigacion-innovacion/titulaciones-nauticas/paginas/cuestionarios-examenes.html",
+      "strategy": "two-level",
+      "subpagePattern": "pruebas-nauticas-(cuestionarios|tests)-soluciones",
+      "baseUrl": "https://www.juntadeandalucia.es",
+      "pdfPattern": "_PER_modelo|_PER_Reducido",
+      "licenseMap": {
+        "PNB": "_PNB_",
+        "PER": "_PER_",
+        "PY":  "_PY_",
+        "CY":  "_CY_"
+      },
+      "notes": "Cada convocatoria tiene su propia subpágina. Los PDFs con 'C_' son cuestionarios, 'SOL_' son soluciones. Solo importar los 'C_' (cuestionarios)."
     },
+    {
+      "region": "Asturias",
+      "agency": "Dirección General de Pesca y Asuntos Marítimos — Principado de Asturias",
+      "url": "https://www.asturias.es/portal/site/webasturias/menuitem.4b158ea14f4c78f0dc54a210bb30a0a0/?vgnextoid=f1b2e5a5e4f71410VgnVCM10000098030a0aRCRD",
+      "strategy": "single-level",
+      "pdfPattern": "per|nautic|examen",
+      "notes": "Sección de náutica de recreo"
+    },
+    {
+      "region": "Cantabria",
+      "agency": "Consejería de Turismo — Gobierno de Cantabria",
+      "url": "https://www.cantabria.es/web/direccion-general-de-turismo/titulos-nauticos",
+      "strategy": "single-level",
+      "pdfPattern": "examen.*per|per.*[0-9]{4}",
+      "notes": "Descargas en PDF de convocatorias"
+    },
+    {
+      "region": "Cataluña",
+      "agency": "Secretaria General de l'Esport i de l'Activitat Física — Generalitat de Catalunya",
+      "url": "https://esport.gencat.cat/ca/arees_dactuacio/activitats_esportives_de_la_naturalesa/esports_nautics/titols_nautics_despai_de_lleure/",
+      "strategy": "single-level",
+      "pdfPattern": "examen|titol|nautic",
+      "notes": "Sección títulos náuticos de esparcimiento"
+    },
+    {
+      "region": "Comunidad Valenciana",
+      "agency": "Conselleria d'Educació, Cultura, Universitats i Ocupació",
+      "url": "https://www.gva.es/es/inicio/procedimientos?id_proc=1413",
+      "strategy": "single-level",
+      "pdfPattern": "per|nautic|examen",
+      "notes": "Procedimiento de títulos náuticos"
+    },
+    {
+      "region": "Galicia",
+      "agency": "Secretaría Xeral para o Deporte — Xunta de Galicia",
+      "url": "https://deporte.xunta.gal/gl/actividade-fisica-e-deporte/titulacions-deportivas/titulacions-nauticas-de-recreo",
+      "strategy": "single-level",
+      "pdfPattern": "exame|per|patron",
+      "notes": "Descargas de exámenes PER"
+    },
+    {
+      "region": "Islas Baleares",
+      "agency": "Direcció General d'Esports — Govern de les Illes Balears",
+      "url": "https://www.caib.es/govern/sac/visor_proc.do?codi=1697793&lang=ca",
+      "strategy": "single-level",
+      "pdfPattern": "examen|per|nautic",
+      "notes": "Trámite de títulos náuticos"
+    },
+    {
+      "region": "Islas Canarias",
+      "agency": "Dirección General de Deportes — Gobierno de Canarias",
+      "url": "https://www.gobiernodecanarias.org/deportes/tema/titulaciones-deportivas/titulaciones-nautico-deportivas/",
+      "strategy": "single-level",
+      "pdfPattern": "examen.*per|per.*examen|nautic",
+      "notes": "Titulaciones náutico-deportivas"
+    },
+    {
+      "region": "Madrid",
+      "agency": "Dirección General de Deporte — Comunidad de Madrid",
+      "url": "https://www.comunidad.madrid/servicios/deporte/titulos-nauticos",
+      "strategy": "single-level",
+      "pdfPattern": "per|examen|patron",
+      "notes": "Sección títulos náuticos"
+    },
+    {
+      "region": "Murcia",
+      "agency": "Dirección General de Deportes — Región de Murcia",
+      "url": "https://www.carm.es/web/pagina?IDCONTENIDO=47&IDTIPO=140&RASTRO=c$m",
+      "strategy": "single-level",
+      "pdfPattern": "examen.*per|per.*[0-9]{4}",
+      "notes": "Consultar sección de náutica"
+    },
+    {
+      "region": "País Vasco",
+      "agency": "Dirección de Deportes — Gobierno Vasco",
+      "url": "https://www.euskadi.eus/titulos-nauticos/web01-a2kirol/es/",
+      "strategy": "single-level",
+      "pdfPattern": "examen|per|patron|kirol",
+      "notes": "Títulos náuticos — Euskadi"
+    }
+  ]
+}
     {
       "region": "Asturias",
       "agency": "Dirección General de Pesca y Asuntos Marítimos — Principado de Asturias",
