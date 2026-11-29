@@ -17,7 +17,7 @@
 import 'dotenv/config';
 import { extractTextFromUrl, extractTextFromFile, savePdfLocally } from './pdf-extractor.js';
 import { parseExamWithGroq } from './groq-parser.js';
-import { uploadExamToSupabase } from './supabase-uploader.js';
+import { uploadExamToSupabase, generateSQLFile } from './supabase-uploader.js';
 
 // ── Parsear argumentos de línea de comandos ───────────────────────────────
 function parseArgs() {
@@ -43,14 +43,21 @@ Opciones:
   --file      Ruta local al PDF (usar esto o --url)
   --region    Comunidad Autónoma (obligatorio)
   --year      Año del examen (obligatorio)
-  --month     Mes del examen (opcional, ej: "junio")
+  --month     Mes del examen (opcional, ej: "Marzo")
   --license   Tipo de licencia: PER, PNB, PY, CY (por defecto: PER)
-  --dry-run   Solo extrae y parsea, no sube a Supabase
+  --dry-run   Solo extrae y muestra las primeras 3 preguntas, no genera nada
+  --upload    Sube directamente a Supabase en lugar de generar SQL
   --save-pdf  Guarda el PDF descargado en scripts/downloaded-pdfs/
+  --out       Carpeta donde guardar el SQL (por defecto: scripts/generated-sql/)
 
 Ejemplos:
-  node scripts/import-exam.js --url "https://www.juntadeandalucia.es/examen_per_2025.pdf" --region "Andalucía" --year 2025
-  node scripts/import-exam.js --file "./examen_murcia_junio_2025.pdf" --region "Murcia" --year 2025 --month "junio"
+  # Generar SQL para revisar antes de ejecutar (modo por defecto):
+  node scripts/import-exam.js --url "https://..." --region "Andalucía" --year 2026 --month "Marzo" --license PER
+
+  # Subir directamente a Supabase:
+  node scripts/import-exam.js --url "https://..." --region "Andalucía" --year 2026 --upload
+
+  # Solo ver las preguntas extraídas sin generar nada:
   node scripts/import-exam.js --url "https://..." --region "Galicia" --year 2025 --dry-run
   `);
 }
@@ -80,11 +87,11 @@ async function main() {
   const month       = args.month || null;
   const licenseType = (args.license || 'PER').toUpperCase();
   const isDryRun    = '--dry-run' in args || args['dry-run'] === 'true';
+  const doUpload    = '--upload'  in args || args['upload']  === 'true';
   const savePdf     = '--save-pdf' in args || args['save-pdf'] === 'true';
+  const outputDir   = args.out || null;
 
-  const title = month
-    ? `Examen ${licenseType} ${region} ${month} ${year}`
-    : `Examen ${licenseType} ${region} ${year}`;
+  const title = licenseType; // igual que en inserts.sql: title = 'PER', 'PNB', etc.
 
   console.log('\n' + '═'.repeat(60));
   console.log(`🚢 Importador de Exámenes PER — ${title}`);
@@ -148,31 +155,31 @@ async function main() {
         });
         if (q.explanation) console.log(`     💡 ${q.explanation}`);
       });
-      console.log('\n✅ Dry-run completado. Usa sin --dry-run para subir a Supabase.');
+      console.log('\n✅ Dry-run completado. Quita --dry-run para generar el SQL.');
       return;
     }
 
-    // ── PASO 3: Subir a Supabase ───────────────────────────────────────────
-    console.log('\n📤 PASO 3: Subiendo a Supabase...');
-    const result = await uploadExamToSupabase(
-      {
-        title,
-        region,
-        year,
-        month,
-        pdfUrl:  args.url || null,
-        licenseType,
-      },
-      questions
-    );
-
-    if (result.skipped) {
-      console.log('\n⏭️  Examen ya existía en la base de datos. No se insertó nada.');
+    // ── PASO 3: Generar SQL o subir a Supabase ─────────────────────────────
+    if (doUpload) {
+      console.log('\n📤 PASO 3: Subiendo directamente a Supabase...');
+      const result = await uploadExamToSupabase(
+        { title, region, year, month, pdfUrl: args.url || null, licenseType },
+        questions
+      );
+      if (result.skipped) {
+        console.log('\n⏭️  Examen ya existía en Supabase.');
+      } else {
+        console.log(`\n🎉 Subido correctamente (exam_id=${result.examId}, ${result.questionsInserted} preguntas)`);
+      }
     } else {
-      console.log(`\n🎉 ¡ÉXITO! Examen importado correctamente:`);
-      console.log(`   • ID del examen: ${result.examId}`);
-      console.log(`   • Preguntas insertadas: ${result.questionsInserted}`);
-      console.log(`   • Título: "${title}"`);
+      console.log('\n💾 PASO 3: Generando archivo SQL...');
+      const sqlPath = generateSQLFile(
+        { title, region, year, month, pdfUrl: args.url || null, licenseType },
+        questions,
+        outputDir
+      );
+      console.log(`\n🎉 SQL generado: ${sqlPath}`);
+      console.log('   👉 Revísalo y ejecútalo en el SQL Editor de Supabase.');
     }
 
   } catch (err) {

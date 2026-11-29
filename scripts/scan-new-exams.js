@@ -14,12 +14,16 @@ import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { extractTextFromUrl } from './pdf-extractor.js';
 import { parseExamWithGroq } from './groq-parser.js';
-import { uploadExamToSupabase } from './supabase-uploader.js';
+import { uploadExamToSupabase, generateSQLFile } from './supabase-uploader.js';
 
-const __dirname  = dirname(fileURLToPath(import.meta.url));
+const __dirname    = dirname(fileURLToPath(import.meta.url));
 const SOURCES_FILE = join(__dirname, 'exam-sources.json');
 const LOG_FILE     = join(__dirname, 'processed-exams.json');
+const SQL_OUT_DIR  = join(__dirname, 'generated-sql');
 const CURRENT_YEAR = new Date().getFullYear();
+
+// Modo: 'sql' genera archivos SQL, 'upload' sube directamente a Supabase
+const MODE = process.env.IMPORT_MODE || 'sql';
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -234,14 +238,24 @@ async function main() {
             throw new Error('Groq no extrajo preguntas del PDF');
           }
 
-          // 6. Subir a Supabase
-          const convStr = month ? ` ${month}` : '';
-          const title = `Examen ${licenseType} ${source.region}${convStr} ${year}`;
+          // 6. Generar SQL o subir a Supabase
+          const title = licenseType; // igual que inserts.sql: title = 'PER', 'PNB'...
 
-          const result = await uploadExamToSupabase(
-            { title, region: source.region, year, month, pdfUrl, licenseType },
-            questions
-          );
+          let result;
+          if (MODE === 'upload') {
+            result = await uploadExamToSupabase(
+              { title, region: source.region, year, month, pdfUrl, licenseType },
+              questions
+            );
+          } else {
+            const sqlPath = generateSQLFile(
+              { title, region: source.region, year, month, pdfUrl, licenseType },
+              questions,
+              SQL_OUT_DIR
+            );
+            result = { examId: null, questionsInserted: questions.length, skipped: false };
+            console.log(`      💾 SQL → ${sqlPath}`);
+          }
 
           // 7. Registrar en log para no reprocesar
           log[pdfUrl] = {
