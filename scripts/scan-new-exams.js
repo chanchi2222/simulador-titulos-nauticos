@@ -14,7 +14,13 @@ import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { extractTextFromUrl } from './pdf-extractor.js';
 import { parseExamWithGroq } from './groq-parser.js';
+import { parseExamWithGemini } from './gemini-parser.js';
 import { uploadExamToSupabase, generateSQLFile } from './supabase-uploader.js';
+
+function parseExam(text, examMeta) {
+  if (process.env.GEMINI_API_KEY) return parseExamWithGemini(text, examMeta);
+  return parseExamWithGroq(text, examMeta);
+}
 
 const __dirname    = dirname(fileURLToPath(import.meta.url));
 const SOURCES_FILE = join(__dirname, 'exam-sources.json');
@@ -230,7 +236,7 @@ async function main() {
           }
 
           // 5. Parsear con Groq
-          const questions = await parseExamWithGroq(text, {
+          const questions = await parseExam(text, {
             region: source.region, year, month, licenseType
           });
 

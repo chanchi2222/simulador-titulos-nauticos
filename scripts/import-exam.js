@@ -17,7 +17,18 @@
 import 'dotenv/config';
 import { extractTextFromUrl, extractTextFromFile, savePdfLocally } from './pdf-extractor.js';
 import { parseExamWithGroq } from './groq-parser.js';
+import { parseExamWithGemini } from './gemini-parser.js';
 import { uploadExamToSupabase, generateSQLFile } from './supabase-uploader.js';
+
+// Usar Gemini si está disponible (más generoso en plan gratuito), Groq como fallback
+async function parseExam(text, examMeta) {
+  if (process.env.GEMINI_API_KEY) {
+    console.log('   📡 Usando Google Gemini Flash (gratis, sin límites estrictos)');
+    return parseExamWithGemini(text, examMeta);
+  }
+  console.log('   📡 Usando Groq (puede ser lento en plan gratuito)');
+  return parseExamWithGroq(text, examMeta);
+}
 
 // ── Parsear argumentos de línea de comandos ───────────────────────────────
 function parseArgs() {
@@ -118,7 +129,7 @@ async function main() {
 
     // ── PASO 2: Parsear con Groq ───────────────────────────────────────────
     console.log('\n🤖 PASO 2: Extrayendo preguntas con Groq (Llama 3)...');
-    const questions = await parseExamWithGroq(extracted.text, {
+    const questions = await parseExam(extracted.text, {
       region, year, month, licenseType
     });
 
