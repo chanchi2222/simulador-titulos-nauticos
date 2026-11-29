@@ -22,3 +22,11 @@ admin-scripts/
 *.bak
 temp/
 incompletos/
+
+# Archivos temporales de calibración
+scripts/tmp_*
+scripts/sol_*
+scripts/test_*
+scripts/calibrate_*
+scripts/debug_*
+scripts/*.jpg
