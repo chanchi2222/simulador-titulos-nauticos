@@ -8,7 +8,6 @@ import { handleAuth, handleLogout, signInWithGoogle } from '../auth.js';
 import { showToast } from './toast.ui.js';
 import { state } from '../state.js';
 import { getSupabase } from '../services/supabaseClient.js';
-import { openAuthModal } from './modals.ui.js';
 
 
 import {
