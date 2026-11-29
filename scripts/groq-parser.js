@@ -8,7 +8,7 @@
  */
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const MODEL        = 'qwen/qwen3.8-27b'; // Modelo más capaz disponible en Groq (nov 2026)
+const MODEL        = 'qwen/qwen3.8-27b';
 
 /**
  * Divide el texto del PDF en fragmentos manejables para la IA.
@@ -17,7 +17,7 @@ const MODEL        = 'qwen/qwen3.8-27b'; // Modelo más capaz disponible en Groq
  * @param {number} maxChars
  * @returns {string[]}
  */
-function chunkText(text, maxChars = 12000) {
+function chunkText(text, maxChars = 1800) {
   if (text.length <= maxChars) return [text];
   const chunks = [];
   let start = 0;
@@ -51,8 +51,12 @@ export async function parseExamWithGroq(text, examMeta) {
   for (let i = 0; i < chunks.length; i++) {
     if (chunks.length > 1) {
       console.log(`🤖 Procesando fragmento ${i + 1}/${chunks.length} con Groq...`);
+      if (i > 0) {
+        console.log('   ⏳ Esperando 65s...');
+        await new Promise(r => setTimeout(r, 65000));
+      }
     } else {
-      console.log(`🤖 Procesando examen con Groq (Llama 3)...`);
+      console.log(`🤖 Procesando examen con Groq (Qwen 3.8-27B)...`);
     }
 
     const prompt = buildPrompt(chunks[i], examMeta);
@@ -122,9 +126,10 @@ async function callGroq(apiKey, prompt) {
     body: JSON.stringify({
       model: MODEL,
       messages: [{ role: 'user', content: prompt }],
-      temperature: 0.1,      // Baja temperatura = más preciso y consistente
-      max_tokens: 8000,
-      response_format: { type: 'json_object' }, // Forzar JSON válido
+      temperature: 0.1,
+      max_tokens: 850,
+      // Desactivar el thinking de Qwen para evitar tokens extra que truncan la respuesta
+      ...(MODEL.includes('qwen') ? { reasoning_format: 'hidden' } : {}),
     }),
   });
 
@@ -137,15 +142,30 @@ async function callGroq(apiKey, prompt) {
   const content = data.choices?.[0]?.message?.content;
   if (!content) throw new Error('Groq no devolvió contenido');
 
-  // Parsear el JSON — Groq puede devolver { questions: [...] } o [...] directamente
+  // Parsear el JSON — tolerante a respuestas truncadas
   let parsed;
   try {
     parsed = JSON.parse(content);
   } catch {
-    // Intentar extraer el array del texto si viene con texto extra
-    const match = content.match(/\[[\s\S]*\]/);
-    if (match) parsed = JSON.parse(match[0]);
-    else throw new Error(`No se pudo parsear la respuesta de Groq: ${content.slice(0, 200)}`);
+    // Intentar extraer el array aunque esté truncado:
+    // buscar objetos JSON completos dentro del texto
+    const objectMatches = content.match(/\{[^{}]*"question_text"[^{}]*"options"[^{}]*\}/g);
+    if (objectMatches && objectMatches.length > 0) {
+      try {
+        parsed = objectMatches.map(s => JSON.parse(s));
+        console.log(`   ⚠️  JSON truncado — recuperadas ${parsed.length} preguntas completas`);
+      } catch {
+        // Si falla, intentar con el array parcial
+        const arrayMatch = content.match(/\[[\s\S]*/);
+        if (arrayMatch) {
+          const partial = arrayMatch[0].replace(/,\s*$/, '').replace(/,\s*\{[^}]*$/, '') + ']';
+          try { parsed = JSON.parse(partial); } catch { parsed = []; }
+        }
+      }
+    }
+    if (!parsed || (Array.isArray(parsed) && parsed.length === 0)) {
+      throw new Error(`No se pudo parsear la respuesta de Groq: ${content.slice(0, 200)}`);
+    }
   }
 
   const questions = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.preguntas || []);
