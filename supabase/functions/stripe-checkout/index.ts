@@ -79,7 +79,7 @@ serve(async (req) => {
       );
     }
 
-    const appUrl = Deno.env.get("APP_URL") ?? "https://simuladorper.pro";
+    const appUrl = Deno.env.get("APP_URL") ?? "https://nauticarecreoespana.es";
 
     // Detectar automáticamente si el precio es recurrente o pago único
     const stripePrice  = await stripe.prices.retrieve(priceId);
