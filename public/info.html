@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GFN7ZFND3J"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataName.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-GFN7ZFND3J');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qué es el PER y cómo prepararlo | Náutica Recreo España</title>
+    <meta name="description" content="Todo sobre las titulaciones náuticas de recreo en España: PER, PNB, Patrón de Yate y Capitán de Yate. Cómo funciona el examen, temario oficial y cómo prepararte con Náutica Recreo España.">
+    <meta property="og:title" content="Titulaciones Náuticas en España | Náutica Recreo España">
+    <meta property="og:description" content="Prepara el PER, PNB, Patrón de Yate y Capitán de Yate con +500 exámenes oficiales reales.">
+    <meta property="og:image" content="https://nauticarecreoespana.es/og-image.png">
+    <meta property="og:url" content="https://nauticarecreoespana.es/info">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚓</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; color: #0f172a; background: #f8fafc; line-height: 1.6; }
+        a { color: #3b82f6; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* HERO */
+        .hero { background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%); color: white; padding: 60px 20px; text-align: center; }
+        .hero .anchor { font-size: 64px; margin-bottom: 20px; display: block; }
+        .hero h1 { font-size: clamp(28px, 5vw, 52px); font-weight: 900; margin-bottom: 16px; }
+        .hero p { font-size: 18px; color: #94a3b8; max-width: 600px; margin: 0 auto 32px; }
+        .hero-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .btn-primary { background: #f59e0b; color: #0f172a; padding: 14px 32px; border-radius: 50px; font-weight: 800; font-size: 16px; transition: all .2s; }
+        .btn-primary:hover { background: #fbbf24; text-decoration: none; transform: translateY(-2px); }
+        .btn-secondary { background: transparent; color: white; padding: 14px 32px; border-radius: 50px; font-weight: 700; font-size: 16px; border: 2px solid rgba(255,255,255,0.3); transition: all .2s; }
+        .btn-secondary:hover { border-color: white; text-decoration: none; }
+
+        /* STATS */
+        .stats { background: white; padding: 40px 20px; border-bottom: 1px solid #e2e8f0; }
+        .stats-grid { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 24px; text-align: center; }
+        .stat-num { font-size: 40px; font-weight: 900; color: #3b82f6; }
+        .stat-label { font-size: 13px; color: #64748b; margin-top: 4px; }
+
+        /* SECTIONS */
+        .section { max-width: 900px; margin: 0 auto; padding: 60px 20px; }
+        .section h2 { font-size: 32px; font-weight: 800; margin-bottom: 12px; color: #0f172a; }
+        .section h2 span { color: #3b82f6; }
+        .section .lead { font-size: 17px; color: #475569; margin-bottom: 32px; }
+        .divider { height: 4px; width: 60px; background: #3b82f6; border-radius: 2px; margin-bottom: 24px; }
+
+        /* TITULACIONES */
+        .tit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 24px; }
+        .tit-card { background: white; border: 2px solid #e2e8f0; border-radius: 16px; padding: 24px; transition: all .2s; }
+        .tit-card:hover { border-color: #3b82f6; transform: translateY(-4px); box-shadow: 0 10px 30px rgba(59,130,246,.1); }
+        .tit-icon { font-size: 36px; margin-bottom: 12px; }
+        .tit-name { font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
+        .tit-full { font-size: 13px; color: #3b82f6; font-weight: 600; margin-bottom: 8px; }
+        .tit-desc { font-size: 13px; color: #64748b; }
+        .tit-badge { display: inline-block; margin-top: 8px; background: #f0f9ff; color: #0369a1; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+
+        /* COMO FUNCIONA */
+        .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin-top: 24px; }
+        .step { background: white; border-radius: 16px; padding: 24px; border: 1px solid #e2e8f0; }
+        .step-num { width: 40px; height: 40px; background: #3b82f6; color: white; border-radius: 50%; font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+        .step h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+        .step p { font-size: 13px; color: #64748b; }
+
+        /* FEATURES */
+        .features { background: #0f172a; color: white; padding: 60px 20px; }
+        .features-inner { max-width: 900px; margin: 0 auto; }
+        .features h2 { font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+        .features .lead { color: #94a3b8; margin-bottom: 40px; }
+        .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+        .feat { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 20px; }
+        .feat-icon { font-size: 28px; margin-bottom: 10px; }
+        .feat h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+        .feat p { font-size: 13px; color: #94a3b8; }
+
+        /* FAQ */
+        .faq-list { margin-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+        .faq-item { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; }
+        .faq-q { font-weight: 700; color: #0f172a; margin-bottom: 8px; font-size: 15px; }
+        .faq-a { color: #475569; font-size: 14px; }
+
+        /* CTA FINAL */
+        .cta { background: linear-gradient(135deg, #1d4ed8, #3b82f6); color: white; padding: 60px 20px; text-align: center; }
+        .cta h2 { font-size: 36px; font-weight: 900; margin-bottom: 12px; }
+        .cta p { font-size: 17px; color: rgba(255,255,255,.8); margin-bottom: 32px; }
+
+        /* PRECIOS */
+        .precios-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 32px; }
+        .precio-card { background: white; border: 2px solid #e2e8f0; border-radius: 16px; padding: 24px; text-align: left; transition: all .2s; cursor: pointer; }
+        .precio-card:hover { transform: translateY(-4px); box-shadow: 0 10px 30px rgba(0,0,0,.1); }
+        .precio-card.popular { border-color: #10b981; }
+        .precio-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 4px; }
+        .precio-num { font-size: 32px; font-weight: 900; color: #0f172a; }
+        .precio-per { font-size: 13px; color: #94a3b8; }
+        .precio-desc { font-size: 12px; color: #64748b; margin-top: 8px; }
+        .badge-pop { background: #10b981; color: white; font-size: 10px; font-weight: 700; padding: 2px 10px; border-radius: 20px; display: inline-block; margin-bottom: 8px; }
+
+        /* FOOTER */
+        footer { background: #0f172a; color: #64748b; padding: 32px 20px; text-align: center; font-size: 13px; }
+        footer a { color: #94a3b8; }
+        .nav-top { background: #0f172a; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
+        .nav-top .logo { color: white; font-weight: 800; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+        .nav-top .nav-btn { background: #f59e0b; color: #0f172a; padding: 8px 20px; border-radius: 50px; font-weight: 700; font-size: 14px; }
+        .nav-top .nav-btn:hover { background: #fbbf24; text-decoration: none; }
+
+        @media (max-width: 600px) {
+            .hero h1 { font-size: 28px; }
+            .section h2 { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav-top">
+    <a href="/" class="logo" style="text-decoration:none">⚓ Náutica Recreo España</a>
+    <a href="/" class="nav-btn">Entrar a la app →</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+    <span class="anchor">⚓</span>
+    <h1>Aprueba tu titulación náutica<br>con preguntas reales</h1>
+    <p>La plataforma de preparación más completa para el PER, PNB, Patrón de Yate y Capitán de Yate. +500 exámenes oficiales de todas las comunidades autónomas.</p>
+    <div class="hero-btns">
+        <a href="/" class="btn-primary">Empezar gratis →</a>
+        <a href="#titulaciones" class="btn-secondary">¿Qué título necesito?</a>
+    </div>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+    <div class="stats-grid">
+        <div><div class="stat-num">+500</div><div class="stat-label">Exámenes oficiales</div></div>
+        <div><div class="stat-num">4</div><div class="stat-label">Titulaciones náuticas</div></div>
+        <div><div class="stat-num">11</div><div class="stat-label">Comunidades autónomas</div></div>
+        <div><div class="stat-num">100%</div><div class="stat-label">Preguntas reales</div></div>
+    </div>
+</div>
+
+<!-- TITULACIONES -->
+<div class="section" id="titulaciones">
+    <div class="divider"></div>
+    <h2>¿Qué titulación <span>necesitas</span>?</h2>
+    <p class="lead">En España existen 4 titulaciones náuticas de recreo, cada una con diferentes permisos de navegación. Elige la que se adapta a tus necesidades.</p>
+    <div class="tit-grid">
+        <div class="tit-card">
+            <div class="tit-icon">⛵</div>
+            <div class="tit-name">PNB</div>
+            <div class="tit-full">Patrón de Navegación Básica</div>
+            <div class="tit-desc">El título de entrada. Permite navegar hasta 5 millas de la costa en embarcaciones de hasta 8m.</div>
+            <span class="tit-badge">27 preguntas</span>
+        </div>
+        <div class="tit-card">
+            <div class="tit-icon">🚤</div>
+            <div class="tit-name">PER</div>
+            <div class="tit-full">Patrón de Embarcaciones de Recreo</div>
+            <div class="tit-desc">El más popular. Hasta 12 millas de la costa y embarcaciones de hasta 15m de eslora.</div>
+            <span class="tit-badge">45 preguntas</span>
+        </div>
+        <div class="tit-card">
+            <div class="tit-icon">⛴️</div>
+            <div class="tit-name">PY</div>
+            <div class="tit-full">Patrón de Yate</div>
+            <div class="tit-desc">Para navegación oceánica hasta 150 millas. Requiere el PER como requisito previo.</div>
+            <span class="tit-badge">40 preguntas</span>
+        </div>
+        <div class="tit-card">
+            <div class="tit-icon">🛳️</div>
+            <div class="tit-name">CY</div>
+            <div class="tit-full">Capitán de Yate</div>
+            <div class="tit-desc">La titulación más alta. Sin límite de distancia de la costa. Para navegación mundial.</div>
+            <span class="tit-badge">40 preguntas</span>
+        </div>
+    </div>
+</div>
+
+<!-- CÓMO FUNCIONA -->
+<div style="background:#f1f5f9; padding: 60px 20px;">
+    <div class="section" style="padding-top:0; padding-bottom:0;">
+        <div class="divider"></div>
+        <h2>¿Cómo <span>funciona</span> la app?</h2>
+        <p class="lead">En pocos pasos estarás preparando tu examen con preguntas reales.</p>
+        <div class="steps">
+            <div class="step">
+                <div class="step-num">1</div>
+                <h3>Elige tu título</h3>
+                <p>Selecciona el título que quieres preparar: PNB, PER, Patrón de Yate o Capitán de Yate.</p>
+            </div>
+            <div class="step">
+                <div class="step-num">2</div>
+                <h3>Practica con exámenes reales</h3>
+                <p>Accede a +500 exámenes oficiales de convocatorias reales de todas las comunidades autónomas.</p>
+            </div>
+            <div class="step">
+                <div class="step-num">3</div>
+                <h3>Identifica tus fallos</h3>
+                <p>El diagnóstico inteligente analiza tus errores y te dice exactamente qué temas reforzar.</p>
+            </div>
+            <div class="step">
+                <div class="step-num">4</div>
+                <h3>Aprueba a la primera</h3>
+                <p>Con la preparación correcta y preguntas reales, maximizas tus posibilidades de aprobar.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FEATURES -->
+<div class="features">
+    <div class="features-inner">
+        <div class="divider" style="background:#3b82f6;"></div>
+        <h2>Todo lo que necesitas para aprobar</h2>
+        <p class="lead">Funcionalidades diseñadas para maximizar tu preparación</p>
+        <div class="feat-grid">
+            <div class="feat">
+                <div class="feat-icon">📚</div>
+                <h3>Práctica por temas</h3>
+                <p>Entrena tema a tema: Balizamiento, RIPA, Meteorología, Carta de Navegación...</p>
+            </div>
+            <div class="feat">
+                <div class="feat-icon">⏱️</div>
+                <h3>Simulacro oficial</h3>
+                <p>Reproduce las condiciones reales del examen con cronómetro y puntuación exacta.</p>
+            </div>
+            <div class="feat">
+                <div class="feat-icon">💀</div>
+                <h3>Modo Supervivencia</h3>
+                <p>Preguntas infinitas con 3 vidas. El modo más intenso para prepararse bajo presión.</p>
+            </div>
+            <div class="feat">
+                <div class="feat-icon">🧠</div>
+                <h3>Diagnóstico inteligente</h3>
+                <p>Analiza tu historial y te recomienda exactamente qué estudiar para mejorar.</p>
+            </div>
+            <div class="feat">
+                <div class="feat-icon">🎴</div>
+                <h3>Flashcards visuales</h3>
+                <p>Aprende balizamiento y luces RIPA con imágenes reales de las señales.</p>
+            </div>
+            <div class="feat">
+                <div class="feat-icon">📊</div>
+                <h3>Seguimiento de progreso</h3>
+                <p>Gráficas de evolución, nota media, racha de estudio y estadísticas por tema.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FAQ -->
+<div class="section" id="faq">
+    <div class="divider"></div>
+    <h2>Preguntas <span>frecuentes</span></h2>
+    <p class="lead">Todo lo que necesitas saber antes de empezar</p>
+    <div class="faq-list">
+        <div class="faq-item">
+            <div class="faq-q">¿Las preguntas son las mismas que en el examen oficial?</div>
+            <div class="faq-a">Sí. Todas las preguntas son extraídas de convocatorias oficiales reales publicadas por las Comunidades Autónomas. No son preguntas inventadas ni simuladas.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-q">¿Puedo usar la app gratis?</div>
+            <div class="faq-a">Sí. El plan gratuito permite realizar 2 exámenes, 5 prácticas por tema y 2 partidas de supervivencia al día. Para acceso ilimitado necesitas el plan PRO.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-q">¿Hay exámenes de mi comunidad autónoma?</div>
+            <div class="faq-a">Tenemos exámenes de las 11 comunidades autónomas con competencias en titulaciones náuticas: Andalucía, Asturias, Cantabria, Cataluña, Comunidad Valenciana, Galicia, Islas Baleares, Islas Canarias, Madrid, Murcia y País Vasco.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-q">¿Cuándo puedo cancelar mi suscripción?</div>
+            <div class="faq-a">Cuando quieras, sin permanencia. Al cancelar mantienes el acceso hasta el final del período pagado. Los planes mensuales, trimestrales y anuales se pueden cancelar en cualquier momento.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-q">¿La app sustituye a una academia náutica?</div>
+            <div class="faq-a">No. La app es una herramienta de preparación complementaria. Para obtener el título oficial necesitas superar el examen teórico ante el tribunal de tu comunidad autónoma. Algunas academias también exigen prácticas de navegación.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-q">¿Funciona en móvil?</div>
+            <div class="faq-a">Sí, está optimizada para móvil y puede instalarse como app (PWA) en tu teléfono directamente desde el navegador, sin pasar por la App Store.</div>
+        </div>
+    </div>
+</div>
+
+<!-- PRECIOS -->
+<div style="background:#f1f5f9; padding: 60px 20px;" id="precios">
+    <div class="section" style="padding-top:0; padding-bottom:0;">
+        <div class="divider"></div>
+        <h2>Planes y <span>precios</span></h2>
+        <p class="lead">Empieza gratis. Pasa a PRO cuando quieras sin compromiso.</p>
+        <div class="precios-grid">
+            <div class="precio-card">
+                <div class="precio-label">Gratuito</div>
+                <div class="precio-num">0€</div>
+                <div class="precio-per">para siempre</div>
+                <div class="precio-desc">2 exámenes/día · 5 temas/día · 2 supervivencias/día</div>
+            </div>
+            <div class="precio-card">
+                <div class="precio-label">Mensual</div>
+                <div class="precio-num">7,99€</div>
+                <div class="precio-per">/mes · cancela cuando quieras</div>
+                <div class="precio-desc">Acceso ilimitado a todo el contenido</div>
+            </div>
+            <div class="precio-card popular">
+                <div class="badge-pop">🔥 Más popular</div>
+                <div class="precio-label">Anual</div>
+                <div class="precio-num">50€</div>
+                <div class="precio-per">/año · ahorra un 48%</div>
+                <div class="precio-desc">4,17€/mes · ideal para prepararse con tiempo</div>
+            </div>
+            <div class="precio-card">
+                <div class="precio-label">Vitalicio</div>
+                <div class="precio-num">75€</div>
+                <div class="precio-per">pago único · sin renovaciones</div>
+                <div class="precio-desc">Acceso permanente a todas las actualizaciones</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CTA FINAL -->
+<div class="cta">
+    <h2>¿Listo para aprobar?</h2>
+    <p>Únete a los patrones que ya se preparan con Náutica Recreo España.<br>Empieza gratis hoy mismo.</p>
+    <a href="/" class="btn-primary" style="font-size:18px; padding: 16px 40px;">Empezar gratis →</a>
+</div>
+
+<!-- FOOTER -->
+<footer>
+    <p style="margin-bottom:8px;">
+        <a href="/">Inicio</a> &nbsp;·&nbsp;
+        <a href="/#privacidad">Privacidad</a> &nbsp;·&nbsp;
+        <a href="/#terminos">Términos</a> &nbsp;·&nbsp;
+        <a href="mailto:legal@nauticarecreoespana.es">Contacto</a>
+    </p>
+    <p>© 2026 Náutica Recreo España · Francisco Javier Marín Estévez · NIF 78035863Z</p>
+</footer>
+
+</body>
+</html>
