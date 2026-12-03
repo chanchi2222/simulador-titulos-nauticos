@@ -94,7 +94,17 @@ const SOURCES = {
   },
 };
 
-// ── Módulos por posición oficial (RD 875/2014) ────────────────────────────────
+// ── Deduplicación por clave lógica (region+año+licencia+convocatoria) ─────────
+// Los meses de una misma convocatoria varían entre años (Oct 2024 vs Nov 2026).
+// Agrupamos: Mar/Abr=conv1, Jun/Jul=conv2, Oct/Nov=conv3
+function convNum(month) {
+  const m = (month || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if (/marzo|abril|mar|abr/.test(m)) return 1;
+  if (/junio|julio|jun|jul/.test(m)) return 2;
+  if (/octubre|noviembre|oct|nov/.test(m)) return 3;
+  return 0;
+}
+
 function getModuleByPosition(qNum, licenseType = 'PER') {
   if (licenseType === 'PER') {
     if (qNum <= 4)  return 'Nomenclatura náutica';
@@ -251,18 +261,47 @@ async function findNewPdfs(region, existingExams) {
     pdfLinks = extractPdfLinks(html, source, source.baseUrl);
   }
 
-  // Filtrar los que ya están en Supabase
-  const existingUrls = new Set(existingExams.map(e => e.pdf_url).filter(Boolean));
+  // ── Deduplicación por clave lógica (region+año+licencia+convocatoria) ──────
+  // NO comparamos URLs porque los exámenes existentes están en Supabase Storage
+  // con URLs distintas a las de la web oficial.
+  const existingKeys = new Set(
+    existingExams.map(e => {
+      const l = (e.license_type || 'PER').toUpperCase();
+      return `${e.year}|${convNum(e.month)}|${l}`;
+    })
+  );
+
   const newPdfs = pdfLinks
-    .filter(url => !existingUrls.has(url))
-    .filter(url => !/_modelo_[^Aa]/i.test(url) && !/_modelo_B/i.test(url))
+    // Excluir PDFs de soluciones (pueden llamarse _SOL_ o -SOL_)
+    .filter(url => !/[-_]SOL[-_]/i.test(url))
+    // Excluir documentos administrativos (anulaciones, actas, tribunales...)
+    .filter(url => !/anulacion|tribunal|acta|resolucion|correccion|calificacion/i.test(url))
+    // Solo modelo A (evitar B, C, Reducido)
+    .filter(url => !/_modelo_[^Aa]/i.test(url) && !/_modelo_B/i.test(url) && !/_Reducido/i.test(url))
     .filter(url => {
       const year = url.match(/20(\d{2})/)?.[0];
-      return !year || parseInt(year) >= new Date().getFullYear() - 3;
+      return !year || parseInt(year) >= new Date().getFullYear() - 2;
+    })
+    // Filtrar los que YA existen por clave lógica (año+convocatoria+licencia)
+    .filter(url => {
+      const meta = inferMeta(url, region);
+      const key = `${meta.year}|${convNum(meta.month)}|${meta.licenseType.toUpperCase()}`;
+      if (existingKeys.has(key)) return false;
+      return true;
     });
 
-  console.log(`  📄 ${pdfLinks.length} PDFs encontrados, ${newPdfs.length} nuevos`);
-  return { pdfs: newPdfs, subpageUrl: lastSubpageUrl };
+  // Deduplicar PDFs del mismo examen
+  const seenKeys = new Set();
+  const uniquePdfs = newPdfs.filter(url => {
+    const meta = inferMeta(url, region);
+    const key = `${meta.year}|${convNum(meta.month)}|${meta.licenseType}`;
+    if (seenKeys.has(key)) return false;
+    seenKeys.add(key);
+    return true;
+  });
+
+  console.log(`  📄 ${pdfLinks.length} PDFs encontrados, ${uniquePdfs.length} realmente nuevos`);
+  return { pdfs: uniquePdfs, subpageUrl: lastSubpageUrl };
 }
 
 // ── Paso 3: Descargar PDF ─────────────────────────────────────────────────────
