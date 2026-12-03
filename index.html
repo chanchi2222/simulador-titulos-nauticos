@@ -455,6 +455,70 @@
     </div>
     
     <footer class="mt-12 border-t border-slate-200 pt-6 text-center text-xs text-slate-400 pb-20 bg-white">
+
+        <!-- SECCIÓN DE PRECIOS -->
+        <div class="max-w-6xl mx-auto px-4 mb-12">
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-extrabold text-slate-900 dark:text-slate-100 mb-2">Elige tu plan</h2>
+                <p class="text-slate-500 text-sm">Acceso completo a todos los exámenes, modos y estadísticas</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                <!-- Mensual -->
+                <div class="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl p-5 text-left hover:border-blue-400 hover:shadow-md transition-all cursor-pointer" data-action="showPremiumModal">
+                    <div class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Mensual</div>
+                    <div class="text-3xl font-black text-blue-600 mb-1">7,99€<span class="text-sm font-normal text-slate-400">/mes</span></div>
+                    <div class="text-xs text-slate-500 mb-4">Cancela cuando quieras</div>
+                    <ul class="text-xs text-slate-600 space-y-1">
+                        <li>✓ Acceso ilimitado</li>
+                        <li>✓ Todos los títulos</li>
+                        <li>✓ Sin límites diarios</li>
+                    </ul>
+                </div>
+
+                <!-- Trimestral -->
+                <div class="relative bg-white dark:bg-slate-800 border-2 border-purple-400 rounded-2xl p-5 text-left hover:shadow-md transition-all cursor-pointer" data-action="showPremiumModal">
+                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-purple-500 text-white text-[10px] font-bold px-3 py-0.5 rounded-full">Ahorra 37%</div>
+                    <div class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Trimestral</div>
+                    <div class="text-3xl font-black text-purple-600 mb-1">15,00€<span class="text-sm font-normal text-slate-400">/3 meses</span></div>
+                    <div class="text-xs text-slate-500 mb-4">5,00€/mes</div>
+                    <ul class="text-xs text-slate-600 space-y-1">
+                        <li>✓ Acceso ilimitado</li>
+                        <li>✓ Todos los títulos</li>
+                        <li>✓ Sin límites diarios</li>
+                    </ul>
+                </div>
+
+                <!-- Anual -->
+                <div class="relative bg-white dark:bg-slate-800 border-2 border-emerald-400 rounded-2xl p-5 text-left hover:shadow-md transition-all cursor-pointer" data-action="showPremiumModal">
+                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-emerald-500 text-white text-[10px] font-bold px-3 py-0.5 rounded-full">🔥 Más popular</div>
+                    <div class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Anual</div>
+                    <div class="text-3xl font-black text-emerald-600 mb-1">50,00€<span class="text-sm font-normal text-slate-400">/año</span></div>
+                    <div class="text-xs text-slate-500 mb-4">4,17€/mes · Ahorra 48%</div>
+                    <ul class="text-xs text-slate-600 space-y-1">
+                        <li>✓ Acceso ilimitado</li>
+                        <li>✓ Todos los títulos</li>
+                        <li>✓ Sin límites diarios</li>
+                    </ul>
+                </div>
+
+                <!-- Vitalicio -->
+                <div class="relative bg-yellow-50 dark:bg-slate-800 border-2 border-yellow-400 rounded-2xl p-5 text-left hover:shadow-md transition-all cursor-pointer" data-action="showPremiumModal">
+                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-yellow-400 text-white text-[10px] font-bold px-3 py-0.5 rounded-full">🏆 Mejor opción</div>
+                    <div class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Vitalicio</div>
+                    <div class="text-3xl font-black text-yellow-600 mb-1">75,00€<span class="text-sm font-normal text-slate-400"> único</span></div>
+                    <div class="text-xs text-slate-500 mb-4">Sin renovaciones. Nunca más.</div>
+                    <ul class="text-xs text-slate-600 space-y-1">
+                        <li>✓ Acceso permanente</li>
+                        <li>✓ Todos los títulos</li>
+                        <li>✓ Actualizaciones incluidas</li>
+                    </ul>
+                </div>
+
+            </div>
+            <p class="text-xs text-slate-400 mt-4 text-center">🔒 Pago seguro vía Stripe · Cancelación sencilla · Precios con IVA incluido</p>
+        </div>
+        <!-- FIN SECCIÓN PRECIOS -->
         <div id="connection-status" class="inline-flex items-center gap-2 mb-4"><span class="w-2 h-2 rounded-full bg-gray-400"></span> Conectando...</div>
         <div class="flex justify-center gap-4 mb-4">
             <button data-action="openLegalModal" data-tab="privacidad" class="hover:text-blue-600">Privacidad</button>
