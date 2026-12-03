@@ -371,14 +371,17 @@ async function uploadExam(examMeta, questions, answers) {
   const sb = getSupabase();
   const { region, year, month, licenseType, pdfUrl } = examMeta;
 
+  // Construir título completo igual que los exámenes ya existentes
+  const fullTitle = `${licenseType} - ${region} - ${month || year}`;
+
   // Comprobar si ya existe
   const { data: existing } = await sb.from('exams')
-    .select('id').eq('title', licenseType).eq('region', region).eq('year', year)
+    .select('id').eq('title', fullTitle).eq('region', region).eq('year', year)
     .maybeSingle();
   if (existing) return { skipped: true, examId: existing.id };
 
   const { data: exam, error } = await sb.from('exams').insert({
-    title: licenseType, region, year: Number(year),
+    title: fullTitle, region, year: Number(year),
     month: month || null, pdf_url: pdfUrl || null,
     license_type: licenseType, is_active: true,
   }).select('id').single();

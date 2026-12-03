@@ -34,7 +34,15 @@ export function createOptionsGrid(q, index) {
     const correctOpt = getCorrectOption(q);
 
     const letters = ['a', 'b', 'c', 'd'];
-    const options = Array.isArray(q.options) && q.options.length > 0 ? q.options : letters.map(l => q[`option_${l}`] || q[l]);
+    // Soporta tanto array ["op1","op2",...] como objeto {a:"op1",b:"op2",...}
+    let options;
+    if (Array.isArray(q.options) && q.options.length > 0) {
+        options = q.options;
+    } else if (q.options && typeof q.options === 'object') {
+        options = letters.map(l => q.options[l] || '');
+    } else {
+        options = letters.map(l => q[`option_${l}`] || q[l] || '');
+    }
 
     options.forEach((optText, i) => {
         if (!optText) return;

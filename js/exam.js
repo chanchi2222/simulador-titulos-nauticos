@@ -1,4 +1,4 @@
-﻿/**
+/**
  * js/exam.js
  * Motor lógico para la gestión de exámenes.
  */
@@ -1376,7 +1376,15 @@ function renderDetailedResults() {
         html += `<h4 class="font-bold text-slate-800 mb-3">${index + 1}. ${escapeHtml(q.question_text || q.question)}</h4>`;
         
         const letters = ['a', 'b', 'c', 'd'];
-        const options = Array.isArray(q.options) && q.options.length > 0 ? q.options : letters.map(l => q[`option_${l}`] || q[l]);
+        // Soporta tanto array ["op1","op2",...] como objeto {a:"op1",b:"op2",...}
+        let options;
+        if (Array.isArray(q.options) && q.options.length > 0) {
+            options = q.options;
+        } else if (q.options && typeof q.options === 'object') {
+            options = letters.map(l => q.options[l] || '');
+        } else {
+            options = letters.map(l => q[`option_${l}`] || q[l] || '');
+        }
         
         html += '<div class="space-y-2 mb-4">';
         options.forEach((optText, i) => {
