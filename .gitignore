@@ -33,3 +33,7 @@ scripts/*.jpg
 
 .tmp-exam/
 scripts/exam-agent/output/
+
+# Sesiones de agentes
+scripts/*-session.json
+scripts/tmp_*
