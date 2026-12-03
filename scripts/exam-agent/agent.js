@@ -369,7 +369,7 @@ function inferMeta(url, region) {
 // ── Paso 7: Subir a Supabase ──────────────────────────────────────────────────
 async function uploadExam(examMeta, questions, answers) {
   const sb = getSupabase();
-  const { region, year, month, licenseType, pdfUrl } = examMeta;
+  const { region, year, month, licenseType, pdfUrl, solPdfUrl } = examMeta;
 
   // Construir título completo igual que los exámenes ya existentes
   const fullTitle = `${licenseType} - ${region} - ${month || year}`;
@@ -382,7 +382,9 @@ async function uploadExam(examMeta, questions, answers) {
 
   const { data: exam, error } = await sb.from('exams').insert({
     title: fullTitle, region, year: Number(year),
-    month: month || null, pdf_url: pdfUrl || null,
+    month: month || null,
+    pdf_url:       pdfUrl     || null,   // PDF del examen (preguntas)
+    solutions_url: solPdfUrl  || null,   // PDF de soluciones (plantilla respuestas)
     license_type: licenseType, is_active: true,
   }).select('id').single();
 
@@ -547,7 +549,7 @@ export async function runAgent(options = {}) {
       // Si tenemos respuestas, subir. Si no, guardar para después
       if (answers || !item.solUrl) {
         const result = await uploadExam(
-          { ...item, pdfUrl: item.url },
+          { ...item, pdfUrl: item.url, solPdfUrl: item.solUrl },
           questions,
           answers
         );
