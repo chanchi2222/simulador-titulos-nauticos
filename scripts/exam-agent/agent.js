@@ -94,7 +94,46 @@ const SOURCES = {
   },
 };
 
-// ── Cliente Supabase ──────────────────────────────────────────────────────────
+// ── Módulos por posición oficial (RD 875/2014) ────────────────────────────────
+function getModuleByPosition(qNum, licenseType = 'PER') {
+  if (licenseType === 'PER') {
+    if (qNum <= 4)  return 'Nomenclatura náutica';
+    if (qNum <= 6)  return 'Elementos de amarre y fondeo';
+    if (qNum <= 10) return 'Seguridad';
+    if (qNum <= 12) return 'Legislación';
+    if (qNum <= 17) return 'Balizamiento';
+    if (qNum <= 27) return 'Reglamento (RIPA)';
+    if (qNum <= 29) return 'Maniobra';
+    if (qNum <= 32) return 'Emergencias en el mar';
+    if (qNum <= 36) return 'Meteorología';
+    if (qNum <= 41) return 'Teoría de la navegación';
+    return 'Carta de navegación';
+  }
+  if (licenseType === 'PNB') {
+    // PNB: 27 preguntas — igual que PER hasta la P27
+    if (qNum <= 4)  return 'Nomenclatura náutica';
+    if (qNum <= 6)  return 'Elementos de amarre y fondeo';
+    if (qNum <= 10) return 'Seguridad';
+    if (qNum <= 12) return 'Legislación';
+    if (qNum <= 17) return 'Balizamiento';
+    return 'Reglamento (RIPA)'; // P18-27
+  }
+  if (licenseType === 'PY') {
+    if (qNum <= 10) return 'Seguridad en la mar';
+    if (qNum <= 20) return 'Meteorología';
+    if (qNum <= 30) return 'Teoría de navegación';
+    return 'Navegación carta';
+  }
+  if (licenseType === 'CY') {
+    if (qNum <= 10) return 'Teoría de navegación';
+    if (qNum <= 20) return 'Cálculo de navegación';
+    if (qNum <= 30) return 'Meteorología';
+    return 'Inglés';
+  }
+  return 'General';
+}
+
+
 function getSupabase() {
   return createClient(
     process.env.VITE_SUPABASE_URL,
@@ -289,27 +328,40 @@ function solPdfToJpg(pdfPath, outPath) {
 }
 
 // ── Paso 6: Inferir metadatos desde la URL ────────────────────────────────────
+// Mapa convocatoria número → mes para Andalucía (3 conv/año)
+const ANDALUCIA_CONV = { '1': 'Marzo', '2': 'Junio', '3': 'Noviembre' };
+
 function inferMeta(url, region) {
   const yearMatch = url.match(/20(\d{2})/);
   const year = yearMatch ? parseInt('20' + yearMatch[1]) : new Date().getFullYear();
 
-  const meses = { enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,
-    julio:7,agosto:8,septiembre:9,octubre:10,noviembre:11,diciembre:12 };
+  // Detectar mes por nombre en la URL
+  const meses = {
+    enero:'Enero', febrero:'Febrero', marzo:'Marzo', abril:'Abril',
+    mayo:'Mayo', junio:'Junio', julio:'Julio', agosto:'Agosto',
+    septiembre:'Septiembre', octubre:'Octubre', noviembre:'Noviembre', diciembre:'Diciembre'
+  };
   let month = null;
-  for (const [name] of Object.entries(meses)) {
-    if (url.toLowerCase().includes(name)) { month = name.charAt(0).toUpperCase() + name.slice(1); break; }
+  for (const [name, cap] of Object.entries(meses)) {
+    if (url.toLowerCase().includes(name)) { month = cap; break; }
   }
-  // Patrón Andalucía: 2026_3-C → convocatoria 3
-  const convMatch = url.match(/_(\d+)-C_/i);
-  if (convMatch) month = `Convocatoria ${convMatch[1]}`;
+
+  // Patrón Andalucía: 2026_3-C → convocatoria 3 → mes real
+  if (!month) {
+    const convMatch = url.match(/(\d{4})_(\d+)-C_/i);
+    if (convMatch) {
+      const convNum = convMatch[2];
+      month = ANDALUCIA_CONV[convNum] || `Convocatoria ${convNum}`;
+    }
+  }
 
   let licenseType = 'PER';
-  if (/_PNB_/i.test(url)) licenseType = 'PNB';
-  else if (/_PY_/i.test(url))  licenseType = 'PY';
-  else if (/_CY_/i.test(url))  licenseType = 'CY';
-  else if (/pnb/i.test(url))   licenseType = 'PNB';
-  else if (/patron.*yate|py/i.test(url)) licenseType = 'PY';
-  else if (/capitan|cy/i.test(url)) licenseType = 'CY';
+  if (/_PNB_/i.test(url))                        licenseType = 'PNB';
+  else if (/_PY_/i.test(url))                    licenseType = 'PY';
+  else if (/_CY_/i.test(url))                    licenseType = 'CY';
+  else if (/[_-]pnb[_-]/i.test(url))             licenseType = 'PNB';
+  else if (/patron.*yate|[_-]py[_-]/i.test(url)) licenseType = 'PY';
+  else if (/capitan|[_-]cy[_-]/i.test(url))      licenseType = 'CY';
 
   return { region, year, month, licenseType };
 }
@@ -338,7 +390,8 @@ async function uploadExam(examMeta, questions, answers) {
     const opts = q.options;
     return {
       exam_id: exam.id, license_type: licenseType,
-      module: q.module || 'General',
+      // Módulo siempre por posición oficial (más fiable que lo que devuelve la IA)
+      module: getModuleByPosition(q.question_order, licenseType),
       question_text: q.question_text,
       options: opts ? { a: opts[0], b: opts[1], c: opts[2], d: opts[3] } : null,
       correct_index: letter ? ['a','b','c','d'].indexOf(letter) : (q.correct_index ?? null),
