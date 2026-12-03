@@ -128,8 +128,9 @@ async function fetchExamsFromSupabase() {
         region: ex.region,
         year: ex.year,
         license_type: licenseType,
-        pdfUrl: ex.pdf_url || ex.solutions_url,
-        pdfUrlNavigation: ex.pdf_url_navigation || null,
+        pdfUrl: ex.pdf_url || null,
+        // pdfUrlNavigation: pdf de navegación (PY/CY) O pdf de soluciones si existe como segundo PDF
+        pdfUrlNavigation: ex.pdf_url_navigation || ex.solutions_url || null,
         questions: [],
       };
     });
