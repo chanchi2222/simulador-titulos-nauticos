@@ -1,4 +1,4 @@
-/**
+﻿/**
  * js/ui/bindActions.js
  * Registro centralizado de acciones data-action
  * (click + submit)
@@ -106,7 +106,7 @@ import { mutations } from '../state/mutations.js';
 function shareApp() {
   if (navigator.share) {
     navigator.share({
-      title: 'Simulador PER Nacional Pro',
+      title: 'Náutica Recreo España',
       text: '¡Estoy practicando para el PER! ⚓',
       url: window.location.href
     }).catch(() => {});

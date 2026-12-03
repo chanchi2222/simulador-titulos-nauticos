@@ -5,7 +5,7 @@
  *
  * Formato de salida:
  * WITH new_exam AS (INSERT INTO exams(...) VALUES(...) RETURNING id)
- * INSERT INTO questions(exam_id, module, question_text, options, indice_correcto, explanation, image_url)
+ * INSERT INTO questions(exam_id, module, question_text, options, correct_index, explanation, image_url, question_order, license_type)
  * SELECT new_exam.id, * FROM (VALUES (...), (...)) AS t(...), new_exam;
  */
 
@@ -32,27 +32,19 @@ function sqlStr(val) {
 }
 
 /**
- * Convierte el array de opciones [a, b, c, d] al formato jsonb {"a":..., "b":..., "c":..., "d":...}
- * que usa el schema real de Supabase.
+ * Convierte el array de opciones [a, b, c, d] al jsonb de array que usa la BD.
  */
 function optionsToJsonb(options) {
   if (!Array.isArray(options) || options.length < 4) return 'NULL';
-  const obj = {
-    a: options[0],
-    b: options[1],
-    c: options[2],
-    d: options[3],
-  };
-  return `'${JSON.stringify(obj).replace(/'/g, "''")}'::jsonb`;
+  return `'${JSON.stringify(options).replace(/'/g, "''")}'::jsonb`;
 }
 
 /**
- * Convierte correct_index (0-3) al carácter de letra ('a','b','c','d') o NULL.
+ * Devuelve el índice correcto (0-3) como entero SQL, o NULL.
  */
-function correctIndexToLetter(idx) {
-  if (idx === null || idx === undefined) return 'NULL';
-  const letter = ['a', 'b', 'c', 'd'][idx];
-  return letter ? `'${letter}'` : 'NULL';
+function correctIndexValue(idx) {
+  if (!Number.isInteger(idx) || idx < 0 || idx > 3) return 'NULL';
+  return String(idx);
 }
 
 /**
@@ -60,6 +52,7 @@ function correctIndexToLetter(idx) {
  */
 function generateExamSQL(examMeta, questions) {
   const { title, region, year, month, pdfUrl = '', licenseType = 'PER' } = examMeta;
+  const examTitle = title || `${licenseType} - ${region} - ${month ? month + ' ' : ''}${year}`;
 
   const monthVal  = month  ? sqlStr(month)  : 'NULL';
   const pdfVal    = pdfUrl ? sqlStr(pdfUrl) : "''";
@@ -67,7 +60,7 @@ function generateExamSQL(examMeta, questions) {
   // Cabecera del bloque
   const lines = [
     `-- ${'='.repeat(60)}`,
-    `-- ${title} - ${month || year}`,
+    `-- ${examTitle} - ${month || year}`,
     `-- ${'='.repeat(60)}`,
     '',
     `WITH new_exam AS (`,
@@ -80,13 +73,14 @@ function generateExamSQL(examMeta, questions) {
     `    license_type`,
     `  )`,
     `  VALUES (`,
-    `    ${sqlStr(licenseType)},`,
+    `    ${sqlStr(examTitle)},`,
     `    ${sqlStr(region)},`,
     `    ${year},`,
     `    ${monthVal},`,
     `    ${pdfVal},`,
-    `    '${licenseType}'`,
+    `    '${licenseType}'::public.license_type`,
     `  )`,
+    `  ON CONFLICT (title, region, year, month) DO UPDATE SET title = EXCLUDED.title`,
     `  RETURNING id`,
     `)`,
     '',
@@ -95,32 +89,44 @@ function generateExamSQL(examMeta, questions) {
     `  module,`,
     `  question_text,`,
     `  options,`,
-    `  indice_correcto,`,
+    `  correct_index,`,
     `  explanation,`,
-    `  image_url`,
+    `  image_url,`,
+    `  question_order,`,
+    `  license_type`,
     `)`,
     `SELECT`,
     `  new_exam.id,`,
-    `  * FROM (VALUES`,
+    `  t.module,`,
+    `  t.question_text,`,
+    `  t.options::jsonb,`,
+    `  t.correct_index,`,
+    `  t.explanation,`,
+    `  t.image_url,`,
+    `  t.question_order,`,
+    `  t.license_type::public.license_type`,
+    `FROM (VALUES`,
   ];
 
   // Filas de preguntas
   const rows = questions.map((q, idx) => {
-    const module       = q.module ? sqlStr(q.module) : "'NULL'";
+    const module       = q.module ? sqlStr(q.module) : 'NULL';
     const questionText = sqlStr(q.question_text || q.question || '');
     const options      = optionsToJsonb(q.options);
-    const correct      = correctIndexToLetter(q.correct_index);
+    const correct      = correctIndexValue(q.correct_index);
     const explanation  = q.explanation ? sqlStr(q.explanation) : 'NULL';
     const imageUrl     = q.image_url   ? sqlStr(q.image_url)   : 'NULL';
+    const order        = Number.isInteger(q.question_order) ? q.question_order : idx + 1;
 
     const isLast = idx === questions.length - 1;
-    return `    (${module}, ${questionText}, ${options}, ${correct}, ${explanation}, ${imageUrl})${isLast ? '' : ','}`;
+    return `    (${module}, ${questionText}, ${options}, ${correct}, ${explanation}, ${imageUrl}, ${order}, '${licenseType}')${isLast ? '' : ','}`;
   });
 
   lines.push(...rows);
   lines.push(
-    `  ) AS t(module, question_text, options, indice_correcto, explanation, image_url),`,
-    `  new_exam;`,
+    `  ) AS t(module, question_text, options, correct_index, explanation, image_url, question_order, license_type),`,
+    `  new_exam`,
+    `WHERE NOT EXISTS (SELECT 1 FROM questions q WHERE q.exam_id = new_exam.id);`,
     '',
     '',
   );
@@ -135,25 +141,27 @@ function generateExamSQL(examMeta, questions) {
 export async function uploadExamToSupabase(examMeta, questions) {
   const supabase = getSupabaseAdmin();
   const { title, region, year, month = null, pdfUrl = null, pdfUrlNav = null, licenseType = 'PER' } = examMeta;
+  const examTitle = title || `${licenseType} - ${region} - ${month ? month + ' ' : ''}${year}`;
 
-  // Comprobar si ya existe
-  const { data: existing } = await supabase
+  // Comprobar si ya existe (el índice único es title + region + year + month)
+  let existingQuery = supabase
     .from('exams')
     .select('id, title')
-    .eq('title', licenseType)   // el title en la BD es el tipo (PER, PNB...)
+    .eq('title', examTitle)
     .eq('region', region)
-    .eq('year', year)
-    .maybeSingle();
+    .eq('year', year);
+  existingQuery = month ? existingQuery.eq('month', month) : existingQuery.is('month', null);
+  const { data: existing } = await existingQuery.maybeSingle();
 
   if (existing) {
-    console.log(`⏭️  Ya existe (id=${existing.id}): "${title}" — saltando.`);
+    console.log(`⏭️  Ya existe (id=${existing.id}): "${examTitle}" — saltando.`);
     return { examId: existing.id, questionsInserted: 0, skipped: true };
   }
 
   const { data: exam, error: examError } = await supabase
     .from('exams')
     .insert({
-      title:              licenseType,
+      title:              examTitle,
       region,
       year:               Number(year),
       month:              month ? String(month) : null,
@@ -174,9 +182,7 @@ export async function uploadExamToSupabase(examMeta, questions) {
     license_type:  licenseType,
     module:        q.module || null,
     question_text: q.question_text || q.question,
-    options:       q.options && Array.isArray(q.options)
-      ? { a: q.options[0], b: q.options[1], c: q.options[2], d: q.options[3] }
-      : q.options,
+    options:       q.options,
     correct_index: q.correct_index ?? null,
     explanation:   q.explanation   || null,
     image_url:     q.image_url     || null,

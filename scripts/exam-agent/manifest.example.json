@@ -1,0 +1,43 @@
+{
+  "exams": [
+    {
+      "id": "andalucia-2026-03-per-a",
+      "questions": "C:\\ruta\\2026_1-C_PER_modelo_A.pdf",
+      "answers": "C:\\ruta\\2026_1-SOL_PER_modelo_A_1_OCR.pdf",
+      "region": "Andalucía",
+      "year": 2026,
+      "month": "Marzo",
+      "license": "PER",
+      "model": "A",
+      "source_url": "https://www.juntadeandalucia.es/..."
+    },
+    {
+      "id": "murcia-2026-06-per",
+      "questions": "C:\\ruta\\per-junio-2026.pdf",
+      "answers": "C:\\ruta\\per-junio-2026.pdf",
+      "region": "Murcia",
+      "year": 2026,
+      "month": "Junio",
+      "license": "PER"
+    },
+    {
+      "id": "murcia-2026-06-pnb",
+      "questions": "C:\\ruta\\pnb-junio-2026.pdf",
+      "answers": "C:\\ruta\\pnb-junio-2026.pdf",
+      "region": "Murcia",
+      "year": 2026,
+      "month": "Junio",
+      "license": "PNB"
+    },
+    {
+      "id": "dgmm-2026-11-per-test04",
+      "questions": "C:\\ruta\\enunciados-examenes-recreo_noviembre-2026.pdf",
+      "answers": "C:\\ruta\\plantillas-respuestas-examenes_noviembre-2026.pdf",
+      "region": "Nacional",
+      "year": 2026,
+      "month": "Noviembre",
+      "license": "PER",
+      "test_code": "04"
+    }
+  ]
+}

@@ -1,11 +1,11 @@
-/**
+﻿/**
  * js/config.js
  * Configuración global de la aplicación.
  * Centraliza reglas de negocio, límites y estructura del examen.
  */
 
 export const APP_CONFIG = {
-    NAME: "Simulador PER Nacional Pro",
+    NAME: "Náutica Recreo España",
     DESCRIPTION: "Plataforma de entrenamiento con preguntas reales de exámenes oficiales, con corrección y análisis real.",
     VERSION: "2.0.0"
 };

@@ -30,3 +30,6 @@ scripts/test_*
 scripts/calibrate_*
 scripts/debug_*
 scripts/*.jpg
+
+.tmp-exam/
+scripts/exam-agent/output/

@@ -1,0 +1,14 @@
+{
+  "title": "PNB - Murcia - Junio 2026",
+  "region": "Murcia",
+  "year": 2026,
+  "month": "Junio",
+  "license_type": "PNB",
+  "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/exams/pnb/murcia/2026/pnb-murcia-junio-2026.pdf",
+  "source_url": "https://www.carm.es/web/pagina?IDCONTENIDO=75823&IDTIPO=100",
+  "local_file": "C:\\Users\\chanc\\Desktop\\proyecto claude\\titulos de patrones pro\\.tmp-exam\\pnb-junio-2026.pdf",
+  "sha256": "ef9f24e479354ed06c04e192e2089f42f303a72628192801fbb4d01aa0ceda8c",
+  "generated_by": "exam-agent",
+  "carm_pdf_url": "https://www.carm.es/web/descarga?ARCHIVO=5%20WEB%20PNB%20tipo%201%20junio-2026%20con%20respuestas.pdf&ALIAS=ARCH&IDCONTENIDO=209832&IDTIPO=60&RASTRO=c$m75823",
+  "pdf_source_note": "PDF oficial de la CARM obtenido a través de la copia pública de MundoBarco porque la CARM bloquea la descarga directa con captcha."
+}

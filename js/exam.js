@@ -1,4 +1,4 @@
-/**
+﻿/**
  * js/exam.js
  * Motor lógico para la gestión de exámenes.
  */
@@ -1610,7 +1610,7 @@ export async function shareResults() {
   const emoji = results.isPass ? '✅' : '❌';
   const title = data.title || 'Examen PER';
 
-  const text = `${emoji} ${title}\n⚓ Nota: ${results.score}/${results.total}\n${results.isPass ? '🎉 ¡APTO!' : '📚 Sigo practicando...'}\n\n📱 Simulador PER Nacional Pro`;
+  const text = `${emoji} ${title}\n⚓ Nota: ${results.score}/${results.total}\n${results.isPass ? '🎉 ¡APTO!' : '📚 Sigo practicando...'}\n\n📱 Náutica Recreo España`;
 
   if (navigator.share) {
     try {

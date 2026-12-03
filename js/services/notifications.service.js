@@ -1,4 +1,4 @@
-/**
+﻿/**
  * js/services/notifications.service.js
  * Notificaciones del navegador para recordar la racha.
  */
@@ -67,7 +67,7 @@ export const NotificationService = {
 
   _sendNotification(streak) {
     try {
-      new Notification('PER Nacional Pro', {
+      new Notification('Náutica Recreo España', {
         body: `Tu racha de ${streak} días peligra. ¡Practica hoy para no perderla!`,
         icon: '/icons/icon-192.png',
         tag: 'streak-reminder'

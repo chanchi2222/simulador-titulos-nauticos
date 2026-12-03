@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+﻿import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -9,8 +9,8 @@ export default defineConfig({
       includeAssets: ['icons/*.png'],
 
       manifest: {
-        name: 'Simulador PER Nacional Pro',
-        short_name: 'PER Pro',
+        name: 'Náutica Recreo España',
+        short_name: 'Náutica',
         description: 'Plataforma de entrenamiento con preguntas reales de exámenes náuticos oficiales.',
         start_url: '/',
         display: 'standalone',

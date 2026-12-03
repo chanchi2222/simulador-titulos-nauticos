@@ -95,14 +95,15 @@ async function main() {
 
   const region      = args.region;
   const year        = parseInt(args.year);
-  const month       = args.month || null;
+  const monthArg    = args.month || null;
+  const month       = monthArg ? monthArg.charAt(0).toUpperCase() + monthArg.slice(1) : null;
   const licenseType = (args.license || 'PER').toUpperCase();
   const isDryRun    = '--dry-run' in args || args['dry-run'] === 'true';
   const doUpload    = '--upload'  in args || args['upload']  === 'true';
   const savePdf     = '--save-pdf' in args || args['save-pdf'] === 'true';
   const outputDir   = args.out || null;
 
-  const title = licenseType; // igual que en inserts.sql: title = 'PER', 'PNB', etc.
+  const title = `${licenseType} - ${region} - ${month ? month + ' ' : ''}${year}`;
 
   console.log('\n' + '═'.repeat(60));
   console.log(`🚢 Importador de Exámenes PER — ${title}`);

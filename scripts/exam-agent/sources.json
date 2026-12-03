@@ -1,0 +1,31 @@
+{
+  "version": "0.1",
+  "description": "Registro de fuentes oficiales por comunidad. El agente acepta --url/--file; este registro sirve para descubrir convocatorias.",
+  "sources": {
+    "Murcia": {
+      "agency": "Dirección General de Litoral y Puertos — Región de Murcia",
+      "hub": "https://www.carm.es/web/pagina?IDCONTENIDO=74737&IDTIPO=100",
+      "strategy": "hub → convocatoria → PDFs",
+      "notes": "WAF Radware: si bloquea, usar el lector https://r.jina.ai/ o descargar manualmente. Los PDFs suelen traer la respuesta subrayada.",
+      "years": {
+        "2026": {
+          "Marzo": "https://www.carm.es/web/pagina?IDCONTENIDO=75475&IDTIPO=100",
+          "Junio": "https://www.carm.es/web/pagina?IDCONTENIDO=75823&IDTIPO=100"
+        },
+        "2025": {
+          "Marzo": "https://www.carm.es/web/pagina?IDCONTENIDO=74739&IDTIPO=100",
+          "Junio": "https://www.carm.es/web/pagina?IDCONTENIDO=74952&IDTIPO=100",
+          "Noviembre": "https://www.carm.es/web/pagina?IDCONTENIDO=75242&IDTIPO=100"
+        },
+        "2024": "https://www.carm.es/web/pagina?IDCONTENIDO=74740&IDTIPO=100",
+        "2023": "https://www.carm.es/web/pagina?IDCONTENIDO=74744&IDTIPO=100",
+        "2022": "https://www.carm.es/web/pagina?IDCONTENIDO=74748&IDTIPO=100",
+        "2021": "https://www.carm.es/web/pagina?IDCONTENIDO=74752&IDTIPO=100",
+        "2020": "https://www.carm.es/web/pagina?IDCONTENIDO=74756&IDTIPO=100",
+        "2019": "https://www.carm.es/web/pagina?IDCONTENIDO=74760&IDTIPO=100",
+        "2018": "https://www.carm.es/web/pagina?IDCONTENIDO=74764&IDTIPO=100",
+        "2017": "https://www.carm.es/web/pagina?IDCONTENIDO=74768&IDTIPO=100"
+      }
+    }
+  }
+}

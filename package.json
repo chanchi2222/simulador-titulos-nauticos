@@ -14,7 +14,10 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "import-exam": "node scripts/import-exam.js",
-    "scan-exams": "node scripts/scan-new-exams.js"
+    "agent": "python scripts/exam-agent/agent.py",
+    "examctl": "python scripts/exam-agent/examctl.py",
+    "exam:batch": "python scripts/exam-agent/examctl.py batch",
+    "test:exam": "python scripts/exam-agent/test_examlib.py"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",

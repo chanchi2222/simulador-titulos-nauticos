@@ -1,0 +1,12 @@
+{
+  "title": "PER - Murcia - Junio 2026",
+  "region": "Murcia",
+  "year": 2026,
+  "month": "Junio",
+  "license_type": "PER",
+  "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/exams/per/murcia/2026/per-murcia-junio-2026-con-respuestas.pdf",
+  "source_url": "https://www.carm.es/web/pagina?IDCONTENIDO=75823&IDTIPO=100",
+  "questions": 45,
+  "answers_source": "subrayados del PDF oficial",
+  "source_url_note": "La tabla exams no tiene columna source_url; la procedencia se conserva en este JSON de metadatos."
+}

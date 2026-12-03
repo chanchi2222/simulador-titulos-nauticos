@@ -1,0 +1,300 @@
+{
+  "version": "2.0",
+  "description": "Registro de comunidades y formatos. examctl usa answer_format + pistas de la comunidad; si no hay adaptador, cae en auto/visión.",
+  "defaults": {
+    "answer_format": "auto",
+    "question_format": "auto",
+    "exam_sizes": { "PER": 45, "PNB": 27, "PY": 40, "CY": 40 },
+    "ocr_lang": "spa"
+  },
+  "communities": {
+    "DGMM (Nacional)": {
+      "region": "Nacional",
+      "agency": "Dirección General de la Marina Mercante — Ministerio de Transportes",
+      "hub": "https://www.transportes.gob.es/marina-mercante/titulaciones/titulaciones-de-recreo/examenes/examenes-para-la-obtencion-de-titulaciones-de-recreo",
+      "status": "validated",
+      "question_format": "vector",
+      "question_columns": "auto",
+      "answer_format": "table",
+      "notes": [
+        "Los enunciados agrupan varios tests en un solo PDF; usar --test-code (01, 02…).",
+        "La plantilla de respuestas tiene secciones por examen y Código de Test.",
+        "Las preguntas de carta pueden continuar en la página siguiente; el parser exige numeración secuencial."
+      ]
+    },
+    "Andalucía": {
+      "region": "Andalucía",
+      "agency": "Consejería de Cultura y Deporte — Junta de Andalucía",
+      "hub": "https://www.juntadeandalucia.es/organismos/culturapatrimoniohistoricoydeporte/areas/deporte/formacion-investigacion-innovacion/titulaciones-nauticas/paginas/cuestionarios-examenes.html",
+      "status": "validated",
+      "question_format": "vector",
+      "answer_format": "omr",
+      "exam_sizes": { "PER": 45, "PNB": 27 },
+      "notes": [
+        "Los PDFs de preguntas empiezan por C_; las soluciones por SOL_.",
+        "La plantilla SOL_ es una hoja OMR escaneada con 4 bloques de 25.",
+        "El examen PER usa las preguntas 1-45; la plantilla trae 100 huecos.",
+        "Las soluciones también pueden venir como tabla de texto en algunas convocatorias."
+      ],
+      "omr": {
+        "dpi": 150,
+        "page_width_pt": 595.2,
+        "letters": ["a", "b", "c", "d"],
+        "box": 8,
+        "min_gap": 25,
+        "blocks": [
+          {
+            "from": 1,
+            "to": 25,
+            "columns": [114.0, 129.0, 144.0, 159.0],
+            "y0": 493.9,
+            "pitch": 12.03,
+            "y_offset": 4.5
+          },
+          {
+            "from": 26,
+            "to": 45,
+            "columns": [230.0, 245.0, 259.0, 273.0],
+            "y0": 493.8,
+            "pitch": 12.03,
+            "y_offset": 4.5
+          }
+        ]
+      },
+      "vision": {
+        "dpi": 300,
+        "page_width_pt": 595.2,
+        "crops": [
+          { "from": 1, "to": 25, "box": [80, 480, 185, 800] },
+          { "from": 26, "to": 45, "box": [195, 480, 300, 740] }
+        ]
+      }
+    },
+    "Murcia": {
+      "region": "Murcia",
+      "agency": "Dirección General de Deportes — Región de Murcia",
+      "hub": "https://www.carm.es/web/pagina?IDCONTENIDO=74737&IDTIPO=100",
+      "status": "validated",
+      "question_format": "vector",
+      "answer_format": "underline",
+      "exam_sizes": { "PER": 45, "PNB": 27 },
+      "notes": [
+        "Los PDFs suelen traer la respuesta correcta subrayada.",
+        "WAF Radware: si bloquea la descarga directa, usar espejo o descarga manual.",
+        "Algunos PDFs mezclan dos cajas de texto en la misma línea; el extractor las une por Y."
+      ]
+    },
+    "Madrid": {
+      "region": "Madrid",
+      "agency": "Dirección General de Deporte — Comunidad de Madrid",
+      "hub": "https://www.comunidad.madrid/servicios/deporte/titulos-nauticos",
+      "status": "dgmm",
+      "question_format": "auto",
+      "answer_format": "table",
+      "notes": [
+        "Sin litoral: los exámenes se celebran por convocatoria DGMM.",
+        "Usar el registro DGMM Nacional y --test-code."
+      ]
+    },
+    "Cataluña": {
+      "region": "Cataluña",
+      "agency": "Secretaria General de l'Esport i de l'Activitat Física — Generalitat de Catalunya",
+      "hub": "https://esport.gencat.cat/ca/arees_dactuacio/activitats_esportives_de_la_naturalesa/esports_nautics/titols_nautics_despai_de_lleure/",
+      "status": "vision",
+      "question_format": "vector",
+      "question_columns": "auto",
+      "answer_format": "vision",
+      "notes": [
+        "Cuestionario vectorial de 45 preguntas.",
+        "La hoja de respuestas es OMR con numeración no secuencial por columnas; no encaja en el OMR lineal.",
+        "Usar visión (o añadir un mapa 'positions' específico) hasta calibrar la hoja."
+      ],
+      "vision": {
+        "dpi": 300,
+        "page_width_pt": 892
+      }
+    },
+    "Comunidad Valenciana": {
+      "region": "Comunidad Valenciana",
+      "agency": "Conselleria d'Educació, Cultura, Universitats i Ocupació",
+      "hub": "https://www.gva.es/es/inicio/procedimientos?id_proc=1413",
+      "status": "questions",
+      "question_format": "auto",
+      "answer_format": "auto",
+      "notes": [
+        "Cuestionario vectorial de 45 preguntas.",
+        "El PDF de MundoBarco no trae la plantilla; falta localizarla."
+      ]
+    },
+    "Galicia": {
+      "region": "Galicia",
+      "agency": "Secretaría Xeral para o Deporte — Xunta de Galicia",
+      "hub": "https://deporte.xunta.gal/gl/actividade-fisica-e-deporte/titulacions-deportivas/titulacions-nauticas-de-recreo",
+      "status": "vision",
+      "question_format": "ocr",
+      "answer_format": "vision",
+      "notes": [
+        "Cuestionario escaneado: OCR 45/45.",
+        "Hoja de respuestas OMR de una página; usar visión o calibrar su cuadrícula.",
+        "Hay pares de PDFs (cuestionario + hoja) por convocatoria."
+      ]
+    },
+    "Islas Baleares": {
+      "region": "Islas Baleares",
+      "agency": "Direcció General d'Esports — Govern de les Illes Balears",
+      "hub": "https://www.caib.es/govern/sac/visor_proc.do?codi=1697793&lang=ca",
+      "status": "questions",
+      "question_format": "auto",
+      "answer_format": "auto",
+      "notes": [
+        "Cuestionarios vectoriales disponibles (PER 45, PNB 27).",
+        "Falta localizar la plantilla oficial de respuestas."
+      ]
+    },
+    "Islas Canarias": {
+      "region": "Islas Canarias",
+      "agency": "Dirección General de Deportes — Gobierno de Canarias",
+      "hub": "https://www.gobiernodecanarias.org/deportes/tema/titulaciones-deportivas/titulaciones-nautico-deportivas/",
+      "status": "review",
+      "question_format": "vector",
+      "question_columns": "auto",
+      "answer_format": "underline",
+      "notes": [
+        "Cuestionarios vectoriales a dos columnas.",
+        "Respuestas subrayadas: 40/45 en PER y 25/27 en PNB; faltan preguntas de carta.",
+        "Revisar las preguntas sin subrayado detectado antes de dar por bueno el examen."
+      ]
+    },
+    "Asturias": {
+      "region": "Asturias",
+      "agency": "Dirección General de Pesca y Asuntos Marítimos — Principado de Asturias",
+      "hub": "https://www.asturias.es/portal/site/webasturias/menuitem.4b158ea14f4c78f0dc54a210bb30a0a0/?vgnextoid=f1b2e5a5e4f71410VgnVCM10000098030a0aRCRD",
+      "status": "questions",
+      "question_format": "auto",
+      "answer_format": "auto",
+      "notes": [
+        "Cuestionarios vectoriales disponibles (PER 45, PNB 27).",
+        "Falta localizar la plantilla oficial de respuestas."
+      ]
+    },
+    "Cantabria": {
+      "region": "Cantabria",
+      "agency": "Consejería de Turismo — Gobierno de Cantabria",
+      "hub": "https://www.cantabria.es/web/direccion-general-de-turismo/titulos-nauticos",
+      "status": "pending",
+      "question_format": "auto",
+      "answer_format": "auto"
+    },
+    "País Vasco": {
+      "region": "País Vasco",
+      "agency": "Dirección de Deportes — Gobierno Vasco",
+      "hub": "https://www.euskadi.eus/titulos-nauticos/web01-a2kirol/es/",
+      "status": "questions",
+      "question_format": "vector",
+      "question_columns": "auto",
+      "answer_format": "auto",
+      "notes": [
+        "Examen PER reducido de 18 preguntas (para quienes ya tienen PNB).",
+        "Usar --expected 18; el PDF es bilingüe e incluye instrucciones."
+      ]
+    },
+    "Aragón": {
+      "region": "Aragón",
+      "agency": "Dirección General de Deporte — Gobierno de Aragón",
+      "hub": null,
+      "status": "dgmm",
+      "question_format": "auto",
+      "answer_format": "table",
+      "notes": [
+        "Sin litoral: se examina por convocatorias DGMM.",
+        "Usar el registro DGMM Nacional y --test-code."
+      ]
+    },
+    "Castilla-La Mancha": {
+      "region": "Castilla-La Mancha",
+      "agency": "Dirección General de Deportes — Junta de Comunidades de Castilla-La Mancha",
+      "hub": null,
+      "status": "dgmm",
+      "question_format": "auto",
+      "answer_format": "table",
+      "notes": [
+        "Sin litoral: se examina por convocatorias DGMM.",
+        "Usar el registro DGMM Nacional y --test-code."
+      ]
+    },
+    "Castilla y León": {
+      "region": "Castilla y León",
+      "agency": "Dirección General de Deportes — Junta de Castilla y León",
+      "hub": null,
+      "status": "dgmm",
+      "question_format": "auto",
+      "answer_format": "table",
+      "notes": [
+        "Sin litoral: se examina por convocatorias DGMM.",
+        "Usar el registro DGMM Nacional y --test-code."
+      ]
+    },
+    "Extremadura": {
+      "region": "Extremadura",
+      "agency": "Dirección General de Deportes — Junta de Extremadura",
+      "hub": null,
+      "status": "dgmm",
+      "question_format": "auto",
+      "answer_format": "table",
+      "notes": [
+        "Sin litoral: se examina por convocatorias DGMM.",
+        "Usar el registro DGMM Nacional y --test-code."
+      ]
+    },
+    "La Rioja": {
+      "region": "La Rioja",
+      "agency": "Dirección General de Deportes — Gobierno de La Rioja",
+      "hub": null,
+      "status": "dgmm",
+      "question_format": "auto",
+      "answer_format": "table",
+      "notes": [
+        "Sin litoral: se examina por convocatorias DGMM.",
+        "Usar el registro DGMM Nacional y --test-code."
+      ]
+    },
+    "Navarra": {
+      "region": "Navarra",
+      "agency": "Instituto Navarro del Deporte — Gobierno de Navarra",
+      "hub": null,
+      "status": "dgmm",
+      "question_format": "auto",
+      "answer_format": "table",
+      "notes": [
+        "Sin litoral: se examina por convocatorias DGMM.",
+        "Usar el registro DGMM Nacional y --test-code."
+      ]
+    },
+    "Ceuta": {
+      "region": "Ceuta",
+      "agency": "Instituto Ceutí de Deportes — Ciudad Autónoma de Ceuta",
+      "hub": "https://icdceuta.es/",
+      "status": "pending",
+      "question_format": "auto",
+      "answer_format": "auto",
+      "notes": [
+        "El ICD publica las soluciones oficiales del PER en PDF (tabla de 45 respuestas).",
+        "Falta localizar el PDF del cuestionario; el documento 'LLAMADOR' es solo el calendario."
+      ]
+    },
+    "Melilla": {
+      "region": "Melilla",
+      "agency": "Ciudad Autónoma de Melilla — Consejería de Educación, Juventud y Deportes",
+      "hub": "https://www.melilla.es/melillaportal/contenedor.jsp?seccion=s_fdoc_d4_v1.jsp&contenido=33203&nivel=1400&tipo=5&codMenu=7&codMenuPN=601",
+      "status": "review",
+      "question_format": "ocr",
+      "question_columns": "auto",
+      "answer_format": "vision",
+      "notes": [
+        "Examen oficial escaneado; usar --ocr-psm 4.",
+        "El parser de texto OCR recupera 44/45 preguntas; falta la Q11.",
+        "La hoja de respuestas está en el mismo PDF; usar visión o localizar la plantilla."
+      ]
+    }
+  }
+}
