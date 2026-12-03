@@ -32,6 +32,7 @@ export function updateHomeAuthUI() {
   const emailEl = document.getElementById('user-display-email');
   const subStatus = document.getElementById('subscription-status');
   const goPremiumBtn = document.getElementById('go-premium-btn');
+  const welcomeBanner = document.getElementById('welcome-banner');
 
   if (!loggedUI || !authBtn) return;
 
@@ -39,6 +40,8 @@ export function updateHomeAuthUI() {
     loggedUI.classList.remove('hidden');
     loggedUI.classList.add('flex');
     authBtn.classList.add('hidden');
+    // Ocultar banner de bienvenida si ya está logueado
+    if (welcomeBanner) welcomeBanner.classList.add('hidden');
 
     if (emailEl) {
       emailEl.textContent =

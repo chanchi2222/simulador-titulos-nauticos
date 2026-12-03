@@ -177,6 +177,40 @@
             <!-- Selector de Licencia Global -->
             <div id="license-selector-container" class="mb-6"></div>
 
+            <!-- BANNER BIENVENIDA (solo visible si no hay sesión iniciada) -->
+            <div id="welcome-banner" class="mb-6 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-sm animate-fade-in">
+                <div class="bg-gradient-to-r from-slate-900 to-blue-900 p-6 sm:p-8">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                        <div class="text-5xl">⚓</div>
+                        <div class="flex-1">
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-white mb-1">La plataforma nº1 para aprobar tus titulaciones náuticas</h2>
+                            <p class="text-blue-200 text-sm">Prepara el <strong class="text-white">PER, PNB, Patrón de Yate y Capitán de Yate</strong> con más de 500 exámenes oficiales reales de todas las comunidades autónomas.</p>
+                        </div>
+                        <button data-action="openAuthModal" data-mode="signup" class="shrink-0 bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-extrabold px-6 py-3 rounded-xl transition-all shadow-lg text-sm whitespace-nowrap">
+                            Empezar gratis →
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-800/50 px-6 py-4 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center border-t border-slate-200 dark:border-slate-700">
+                    <div>
+                        <div class="text-2xl font-black text-slate-900 dark:text-white">+500</div>
+                        <div class="text-xs text-slate-500">Exámenes oficiales</div>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-black text-slate-900 dark:text-white">4</div>
+                        <div class="text-xs text-slate-500">Tipos de titulación</div>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-black text-slate-900 dark:text-white">11</div>
+                        <div class="text-xs text-slate-500">Comunidades autónomas</div>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-black text-slate-900 dark:text-white">100%</div>
+                        <div class="text-xs text-slate-500">Preguntas reales</div>
+                    </div>
+                </div>
+            </div>
+
             <!-- ONBOARDING (Solo visible si no hay historial) -->
             <div id="onboarding-steps" class="hidden mb-8 bg-blue-50 border border-blue-100 rounded-xl p-6 animate-fade-in">
                 <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">🚀 Primeros pasos para aprobar</h3>
