@@ -216,14 +216,15 @@ function extractPdfLinks(html, source, baseUrl) {
 
 async function findNewPdfs(region, existingExams) {
   const source = SOURCES[region];
-  if (!source) return [];
+  if (!source) return { pdfs: [], subpageUrl: null };
 
   console.log(`  🔍 Buscando en ${region}...`);
   let html;
   try { html = await fetchPage(source.url); }
-  catch (e) { console.log(`  ⚠️  No se pudo acceder: ${e.message}`); return []; }
+  catch (e) { console.log(`  ⚠️  No se pudo acceder: ${e.message}`); return { pdfs: [], subpageUrl: null }; }
 
   let pdfLinks = [];
+  let lastSubpageUrl = null;
 
   // Estrategia two-level (Andalucía)
   if (source.subpagePattern) {
@@ -241,6 +242,7 @@ async function findNewPdfs(region, existingExams) {
       try {
         const subHtml = await fetchPage(sub);
         const pdfs = extractPdfLinks(subHtml, source, source.baseUrl);
+        if (pdfs.length > 0) lastSubpageUrl = sub;
         pdfs.forEach(p => pdfLinks.push(p));
         await new Promise(r => setTimeout(r, 300));
       } catch {}
@@ -253,7 +255,6 @@ async function findNewPdfs(region, existingExams) {
   const existingUrls = new Set(existingExams.map(e => e.pdf_url).filter(Boolean));
   const newPdfs = pdfLinks
     .filter(url => !existingUrls.has(url))
-    // Solo modelo A (evitar duplicados modelo B, C...)
     .filter(url => !/_modelo_[^Aa]/i.test(url) && !/_modelo_B/i.test(url))
     .filter(url => {
       const year = url.match(/20(\d{2})/)?.[0];
@@ -261,13 +262,17 @@ async function findNewPdfs(region, existingExams) {
     });
 
   console.log(`  📄 ${pdfLinks.length} PDFs encontrados, ${newPdfs.length} nuevos`);
-  return newPdfs;
+  return { pdfs: newPdfs, subpageUrl: lastSubpageUrl };
 }
 
 // ── Paso 3: Descargar PDF ─────────────────────────────────────────────────────
 async function downloadPdf(url, destPath) {
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'Mozilla/5.0' },
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      'Accept': 'application/pdf,*/*',
+      'Referer': new URL(url).origin + '/',
+    },
     signal: AbortSignal.timeout(30000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -367,12 +372,30 @@ function inferMeta(url, region) {
 }
 
 // ── Paso 7: Subir a Supabase ──────────────────────────────────────────────────
+// ── Subir PDF al Storage de Supabase ─────────────────────────────────────────
+async function uploadPdfToStorage(localPath, storagePath) {
+  const sb = getSupabase();
+  const fileBuffer = readFileSync(localPath);
+
+  const { error } = await sb.storage
+    .from('exams')
+    .upload(storagePath, fileBuffer, {
+      contentType: 'application/pdf',
+      upsert: true,
+    });
+
+  if (error) throw new Error(`Storage error: ${error.message}`);
+
+  const { data } = sb.storage.from('exams').getPublicUrl(storagePath);
+  return data.publicUrl;
+}
+
 async function uploadExam(examMeta, questions, answers) {
   const sb = getSupabase();
   const { region, year, month, licenseType, pdfUrl, solPdfUrl } = examMeta;
 
-  // Construir título completo igual que los exámenes ya existentes
-  const fullTitle = `${licenseType} - ${region} - ${month || year}`;
+  // Título completo con año igual que los exámenes ya existentes
+  const fullTitle = `${licenseType} - ${region} - ${month ? month + ' ' + year : year}`;
 
   // Comprobar si ya existe
   const { data: existing } = await sb.from('exams')
@@ -455,12 +478,14 @@ export async function runAgent(options = {}) {
 
   if (!resume || session.pending.length === 0) {
     for (const region of regions) {
-      const pdfs = await findNewPdfs(region, existing);
+      const { pdfs, subpageUrl } = await findNewPdfs(region, existing);
       pdfs.forEach(url => {
         const meta = inferMeta(url, region);
-        // Buscar el PDF de soluciones correspondiente
+        // URL del PDF de soluciones (mismo nombre con SOL en vez de C)
         const solUrl = url.replace(/_C_/g, '_SOL_').replace(/-C_/g, '-SOL_');
-        newPdfs.push({ url, solUrl: solUrl !== url ? solUrl : null, ...meta });
+        // URL de la página web oficial (para el botón "Ver PDF oficial")
+        const pageUrl = subpageUrl || SOURCES[region]?.url || null;
+        newPdfs.push({ url, solUrl: solUrl !== url ? solUrl : null, pageUrl, ...meta });
       });
       await new Promise(r => setTimeout(r, 500));
     }
@@ -488,17 +513,18 @@ export async function runAgent(options = {}) {
     try {
       // Usar preguntas ya extraídas si existen en sesión
       let questions = session.questions?.[item.url];
+      let examFilePath = null;
 
       if (!questions) {
         // Descargar PDF del examen
-        const examFile = join(tmpDir, `exam_${Date.now()}.pdf`);
+        examFilePath = join(tmpDir, `exam_${Date.now()}.pdf`);
         console.log('  📥 Descargando examen...');
-        const size = await downloadPdf(item.url, examFile);
+        const size = await downloadPdf(item.url, examFilePath);
         console.log(`  ✅ ${(size/1024).toFixed(0)} KB`);
 
         // Extraer texto del PDF
         const { default: pdfParse } = await import('pdf-parse/lib/pdf-parse.js');
-        const { text } = await pdfParse(readFileSync(examFile));
+        const { text } = await pdfParse(readFileSync(examFilePath));
 
         // Extraer preguntas con OpenRouter — hasta 3 intentos con modelos distintos
         const models = ['openrouter/auto', 'deepseek/deepseek-v4.1-flash', 'google/gemma-3-12b-it'];
@@ -548,8 +574,38 @@ export async function runAgent(options = {}) {
 
       // Si tenemos respuestas, subir. Si no, guardar para después
       if (answers || !item.solUrl) {
+
+        // Subir PDFs al Storage de Supabase
+        let storagePdfUrl  = item.url;
+        let storageSolUrl  = item.solUrl;
+        const safeRegion   = item.region.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
+        const baseName     = `${item.licenseType}_${safeRegion}_${item.month || item.year}_${item.year}`;
+
+        // Subir PDF del examen al Storage (reusar archivo ya descargado)
+        try {
+          if (!examFilePath) {
+            examFilePath = join(tmpDir, `exam_storage_${Date.now()}.pdf`);
+            await downloadPdf(item.url, examFilePath);
+          }
+          storagePdfUrl = await uploadPdfToStorage(examFilePath, `${safeRegion}/${baseName}_examen.pdf`);
+          console.log(`  ☁️  PDF examen → Storage OK`);
+        } catch(e) {
+          console.log(`  ⚠️  PDF examen no subido al Storage: ${e.message}`);
+        }
+
+        if (item.solUrl) {
+          try {
+            const solFile2 = join(tmpDir, `sol_upload_${Date.now()}.pdf`);
+            await downloadPdf(item.solUrl, solFile2);
+            storageSolUrl = await uploadPdfToStorage(solFile2, `${safeRegion}/${baseName}_soluciones.pdf`);
+            console.log(`  ☁️  PDF soluciones → Storage OK`);
+          } catch(e) {
+            console.log(`  ⚠️  PDF soluciones no subido al Storage: ${e.message}`);
+          }
+        }
+
         const result = await uploadExam(
-          { ...item, pdfUrl: item.url, solPdfUrl: item.solUrl },
+          { ...item, pdfUrl: storagePdfUrl, solPdfUrl: storageSolUrl },
           questions,
           answers
         );
