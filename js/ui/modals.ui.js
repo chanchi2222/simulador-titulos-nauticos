@@ -174,18 +174,126 @@ export function closeCheatsheet() { closeModal('cheatsheet-modal'); }
 // --- LEGAL ---
 export function openLegalModal(tab) {
     openModal('legal-modal');
-    const title = document.getElementById('legal-title');
+    const title   = document.getElementById('legal-title');
     const content = document.getElementById('legal-content');
-    
+
     if (tab === 'privacidad') {
-        if(title) title.textContent = "Política de Privacidad";
-        if(content) content.innerHTML = `<p class="text-sm text-slate-600"><strong>1. Responsable:</strong> Simulador PER Pro.<br><strong>2. Datos:</strong> Recopilamos tu email y progreso para sincronizar tus dispositivos.<br><strong>3. Derechos:</strong> Puedes solicitar el borrado de tus datos en cualquier momento.</p>`;
+        if (title) title.textContent = "Política de Privacidad";
+        if (content) content.innerHTML = `
+          <div class="text-sm text-slate-600 space-y-4">
+            <p class="text-xs text-slate-400">Última actualización: diciembre de 2026</p>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">1. Responsable del tratamiento</strong>
+              Francisco Javier Marín Estévez, NIF 78035863Z<br>
+              Correo electrónico: <a href="mailto:legal@nauticarecreoespana.es" class="text-blue-600">legal@nauticarecreoespana.es</a><br>
+              Sitio web: <a href="https://nauticarecreoespana.es" class="text-blue-600">nauticarecreoespana.es</a>
+            </div>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">2. Datos que recopilamos</strong>
+              <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Datos de cuenta:</strong> dirección de correo electrónico y contraseña (cifrada) al registrarse.</li>
+                <li><strong>Datos de uso:</strong> historial de exámenes realizados, respuestas, fallos y progreso de estudio.</li>
+                <li><strong>Datos de pago:</strong> gestionados íntegramente por Stripe. No almacenamos datos de tarjetas bancarias.</li>
+                <li><strong>Datos técnicos:</strong> dirección IP y datos de sesión para garantizar la seguridad del servicio.</li>
+              </ul>
+            </div>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">3. Finalidad y base legal</strong>
+              <ul class="list-disc pl-4 space-y-1">
+                <li>Prestación del servicio de preparación de exámenes náuticos (ejecución de contrato).</li>
+                <li>Gestión de suscripciones y pagos (ejecución de contrato).</li>
+                <li>Mejora del servicio mediante análisis de uso agregado (interés legítimo).</li>
+                <li>Envío de comunicaciones sobre el servicio (consentimiento).</li>
+              </ul>
+            </div>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">4. Conservación de datos</strong>
+              Tus datos se conservan mientras mantengas una cuenta activa. Al eliminar tu cuenta, se borran en un plazo máximo de 30 días, salvo obligación legal de conservación.
+            </div>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">5. Destinatarios</strong>
+              Tus datos se comparten únicamente con:
+              <ul class="list-disc pl-4 space-y-1 mt-1">
+                <li><strong>Supabase Inc.</strong> — almacenamiento de datos (servidores en la UE).</li>
+                <li><strong>Stripe Inc.</strong> — procesamiento de pagos.</li>
+              </ul>
+              No vendemos ni cedemos tus datos a terceros con fines comerciales.
+            </div>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">6. Tus derechos (RGPD)</strong>
+              Tienes derecho a acceder, rectificar, suprimir, oponerte y solicitar la portabilidad de tus datos. También puedes retirar el consentimiento en cualquier momento. Para ejercer estos derechos escríbenos a <a href="mailto:legal@nauticarecreoespana.es" class="text-blue-600">legal@nauticarecreoespana.es</a>. Si consideras que vulneramos tus derechos, puedes reclamar ante la <a href="https://www.aepd.es" target="_blank" class="text-blue-600">Agencia Española de Protección de Datos (AEPD)</a>.
+            </div>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">7. Cookies</strong>
+              Utilizamos únicamente cookies técnicas necesarias para el funcionamiento del servicio (sesión de usuario). No usamos cookies de seguimiento ni publicidad.
+            </div>
+          </div>`;
+
     } else if (tab === 'terminos') {
-        if(title) title.textContent = "Términos de Uso";
-        if(content) content.innerHTML = `<p class="text-sm text-slate-600">Esta aplicación es una herramienta educativa de apoyo. No garantizamos el aprobado oficial ni sustituimos a una escuela náutica certificada.</p>`;
+        if (title) title.textContent = "Términos y Condiciones";
+        if (content) content.innerHTML = `
+          <div class="text-sm text-slate-600 space-y-4">
+            <p class="text-xs text-slate-400">Última actualización: diciembre de 2026</p>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">1. Objeto del servicio</strong>
+              Náutica Recreo España (nauticarecreoespana.es) es una plataforma educativa de preparación de exámenes para titulaciones náuticas de recreo (PNB, PER, Patrón de Yate y Capitán de Yate) según el RD 875/2014. <strong>No sustituye a una escuela náutica homologada ni garantiza la obtención del título oficial.</strong>
+            </div>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">2. Planes y precios</strong>
+              <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Plan Gratuito:</strong> acceso limitado a 2 exámenes, 5 temas y 2 partidas de supervivencia diarias.</li>
+                <li><strong>Plan Mensual:</strong> 7,99 €/mes — acceso completo, renovación automática mensual.</li>
+                <li><strong>Plan Trimestral:</strong> 15,00 € cada 3 meses — acceso completo.</li>
+                <li><strong>Plan Anual:</strong> 50,00 €/año — acceso completo.</li>
+                <li><strong>Plan Vitalicio:</strong> 75,00 € pago único — acceso permanente sin renovaciones.</li>
+              </ul>
+              Los precios incluyen IVA aplicable.
+            </div>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">3. Cancelación y reembolsos</strong>
+              Puedes cancelar tu suscripción en cualquier momento desde tu cuenta de Stripe. Al cancelar, mantendrás el acceso hasta el final del período pagado. <strong>No se realizan reembolsos prorrateados</strong> salvo en los casos previstos por la normativa de consumidores (derecho de desistimiento de 14 días desde la contratación, siempre que no se haya hecho uso del servicio premium).
+            </div>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">4. Propiedad intelectual</strong>
+              Las preguntas de examen son reproducciones de convocatorias oficiales publicadas por las Comunidades Autónomas. El resto del contenido (código, diseño, textos) es propiedad de Francisco Javier Marín Estévez. Queda prohibida su reproducción sin autorización expresa.
+            </div>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">5. Limitación de responsabilidad</strong>
+              El servicio se ofrece "tal cual". No nos responsabilizamos de interrupciones del servicio, pérdida de datos por causas ajenas a nuestra voluntad, ni del resultado en los exámenes oficiales.
+            </div>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">6. Ley aplicable</strong>
+              Estos términos se rigen por la legislación española. Para cualquier controversia, las partes se someten a los juzgados y tribunales del domicilio del consumidor.
+            </div>
+
+            <div>
+              <strong class="text-slate-800 block mb-1">7. Contacto</strong>
+              <a href="mailto:legal@nauticarecreoespana.es" class="text-blue-600">legal@nauticarecreoespana.es</a>
+            </div>
+          </div>`;
+
     } else {
-        if(title) title.textContent = "Soporte";
-        if(content) content.innerHTML = `<p class="text-sm text-slate-600">Para cualquier duda o incidencia, contáctanos en:<br><strong class="text-blue-600">soporte@simuladorper.pro</strong></p>`;
+        if (title) title.textContent = "Soporte";
+        if (content) content.innerHTML = `
+          <div class="text-sm text-slate-600 space-y-3">
+            <p>Para cualquier duda, incidencia técnica o consulta sobre tu suscripción:</p>
+            <p><strong class="text-slate-800">Email:</strong><br>
+            <a href="mailto:legal@nauticarecreoespana.es" class="text-blue-600">legal@nauticarecreoespana.es</a></p>
+            <p class="text-xs text-slate-400">Tiempo de respuesta habitual: 24-48 horas en días laborables.</p>
+          </div>`;
     }
 }
 export function closeLegalModal() { closeModal('legal-modal'); }
