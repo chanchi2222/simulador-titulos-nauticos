@@ -127,7 +127,9 @@ async function callOpenRouter(messages, options = {}) {
   }
 
   const data = await response.json();
-  return data.choices[0].message.content;
+  const content = data.choices?.[0]?.message?.content;
+  if (!content) throw new Error('OpenRouter devolvió respuesta vacía');
+  return content;
 }
 
 // ── Paso 1: Obtener exámenes existentes en Supabase ───────────────────────────
@@ -212,6 +214,8 @@ async function findNewPdfs(region, existingExams) {
   const existingUrls = new Set(existingExams.map(e => e.pdf_url).filter(Boolean));
   const newPdfs = pdfLinks
     .filter(url => !existingUrls.has(url))
+    // Solo modelo A (evitar duplicados modelo B, C...)
+    .filter(url => !/_modelo_[^Aa]/i.test(url) && !/_modelo_B/i.test(url))
     .filter(url => {
       const year = url.match(/20(\d{2})/)?.[0];
       return !year || parseInt(year) >= new Date().getFullYear() - 3;
@@ -234,7 +238,7 @@ async function downloadPdf(url, destPath) {
 }
 
 // ── Paso 4: Extraer preguntas con OpenRouter ──────────────────────────────────
-async function extractQuestionsWithAI(pdfText, examMeta) {
+async function extractQuestionsWithAI(pdfText, examMeta, model = MODEL) {
   const { region, licenseType, year, month } = examMeta;
 
   const prompt = `Eres un experto en exámenes náuticos españoles. 
@@ -257,7 +261,7 @@ Responde SOLO con el array JSON:`;
 
   const content = await callOpenRouter([
     { role: 'user', content: prompt }
-  ], { maxTokens: 8000 });
+  ], { maxTokens: 8000, model });
 
   // Parsear JSON
   let questions = [];
@@ -364,7 +368,7 @@ function saveSession(session) {
 
 // ── MAIN ──────────────────────────────────────────────────────────────────────
 export async function runAgent(options = {}) {
-  const { regionFilter, resume = false, answersInput = {} } = options;
+  const { regionFilter, resume = false, answersInput = {}, max = Infinity } = options;
   const tmpDir = join(__dirname, '..', 'tmp_agent');
   if (!existsSync(tmpDir)) mkdirSync(tmpDir, { recursive: true });
 
@@ -382,7 +386,13 @@ export async function runAgent(options = {}) {
   console.log(`  ✅ ${existing.length} exámenes ya en la BD`);
 
   // 3. Buscar PDFs nuevos en las webs oficiales
-  const regions = regionFilter ? [regionFilter] : Object.keys(SOURCES);
+  // Normalizar nombre de región (sin tildes ni mayúsculas)
+  const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const regions = regionFilter
+    ? Object.keys(SOURCES).filter(r => normalize(r).includes(normalize(regionFilter)))
+    : Object.keys(SOURCES);
+
+  console.log(`  🗺️  Regiones: ${regions.join(', ')}`);
   const newPdfs = []; // { url, region, solUrl? }
 
   if (!resume || session.pending.length === 0) {
@@ -411,27 +421,48 @@ export async function runAgent(options = {}) {
   const jpgsToRead = [];
   let uploaded = 0;
 
-  for (const item of session.pending) {
+  for (const item of session.pending.slice(0, max)) {
     if (session.processed.includes(item.url)) continue;
 
     console.log(`\n🚢 ${item.licenseType} - ${item.region} ${item.month || ''} ${item.year}`);
     console.log(`   ${item.url}`);
 
     try {
-      // Descargar PDF del examen
-      const examFile = join(tmpDir, `exam_${Date.now()}.pdf`);
-      console.log('  📥 Descargando examen...');
-      const size = await downloadPdf(item.url, examFile);
-      console.log(`  ✅ ${(size/1024).toFixed(0)} KB`);
+      // Usar preguntas ya extraídas si existen en sesión
+      let questions = session.questions?.[item.url];
 
-      // Extraer texto del PDF
-      const { default: pdfParse } = await import('pdf-parse/lib/pdf-parse.js');
-      const { text } = await pdfParse(readFileSync(examFile));
+      if (!questions) {
+        // Descargar PDF del examen
+        const examFile = join(tmpDir, `exam_${Date.now()}.pdf`);
+        console.log('  📥 Descargando examen...');
+        const size = await downloadPdf(item.url, examFile);
+        console.log(`  ✅ ${(size/1024).toFixed(0)} KB`);
 
-      // Extraer preguntas con OpenRouter
-      console.log('  🤖 Extrayendo preguntas con OpenRouter...');
-      const questions = await extractQuestionsWithAI(text, item);
-      console.log(`  ✅ ${questions.length} preguntas extraídas`);
+        // Extraer texto del PDF
+        const { default: pdfParse } = await import('pdf-parse/lib/pdf-parse.js');
+        const { text } = await pdfParse(readFileSync(examFile));
+
+        // Extraer preguntas con OpenRouter — hasta 3 intentos con modelos distintos
+        const models = ['openrouter/auto', 'deepseek/deepseek-v4.1-flash', 'google/gemma-3-12b-it'];
+        console.log('  🤖 Extrayendo preguntas con OpenRouter...');
+        for (const model of models) {
+          try {
+            questions = await extractQuestionsWithAI(text, item, model);
+            if (questions.length > 0) break;
+            console.log(`  ⚠️  ${model}: 0 preguntas, reintentando...`);
+          } catch(e) {
+            console.log(`  ⚠️  ${model}: ${e.message}, reintentando...`);
+          }
+        }
+        console.log(`  ✅ ${questions.length} preguntas extraídas`);
+
+        // Guardar preguntas en sesión para no re-extraer
+        if (!session.questions) session.questions = {};
+        session.questions[item.url] = questions;
+        saveSession(session);
+      } else {
+        console.log(`  ✅ ${questions.length} preguntas (cargadas de sesión)`);
+      }
 
       if (questions.length === 0) {
         console.log('  ⚠️  Sin preguntas, saltando...');
@@ -533,6 +564,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   runAgent({
     regionFilter: args.region,
     resume: !!args.resume,
+    max: args.max ? parseInt(args.max) : Infinity,
     answersInput: args.answers ? (() => {
       try { return JSON.parse(args.answers); } catch { return {}; }
     })() : {},
