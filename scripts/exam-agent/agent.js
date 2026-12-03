@@ -1,0 +1,543 @@
+/**
+ * scripts/exam-agent/agent.js
+ * Agente autónomo de importación de exámenes náuticos.
+ *
+ * Usa OpenRouter (modelo auto, contexto 2M, gratis) para:
+ *   - Consultar Supabase y detectar exámenes que faltan
+ *   - Buscar y descargar PDFs de las webs oficiales
+ *   - Extraer preguntas de los PDFs
+ *   - Generar el SQL final
+ *
+ * El agente pide ayuda humana solo para leer las burbujas (JPG de soluciones).
+ *
+ * USO:
+ *   node scripts/exam-agent/agent.js                        # buscar todo
+ *   node scripts/exam-agent/agent.js --region "Andalucía"   # solo una CC.AA.
+ *   node scripts/exam-agent/agent.js --resume               # continuar sesión anterior
+ */
+
+import 'dotenv/config';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+import { execSync } from 'child_process';
+import { createClient } from '@supabase/supabase-js';
+
+const __dirname  = dirname(fileURLToPath(import.meta.url));
+const STATE_FILE = join(__dirname, 'session.json');
+const PDFTOPPM   = 'C:\\poppler\\Library\\bin\\pdftoppm.exe';
+
+const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY ||
+  'literal:OPENROUTER_API_KEY_REMOVED_FROM_HISTORY';
+
+const MODEL = 'openrouter/auto'; // 2M contexto, visión, gratis
+
+// ── URLs oficiales por CC.AA. ─────────────────────────────────────────────────
+const SOURCES = {
+  'Andalucía': {
+    url: 'https://www.juntadeandalucia.es/organismos/culturapatrimoniohistoricoydeporte/areas/deporte/formacion-investigacion-innovacion/titulaciones-nauticas/paginas/cuestionarios-examenes.html',
+    subpagePattern: 'pruebas-nauticas-(cuestionarios|tests)-soluciones',
+    pdfPattern: '_PER_|_PNB_|_PY_|_CY_',
+    excludePattern: '_SOL_',
+    solPattern: '_SOL_',
+    baseUrl: 'https://www.juntadeandalucia.es',
+  },
+  'Murcia': {
+    url: 'https://www.carm.es/web/pagina?IDCONTENIDO=47&IDTIPO=140',
+    pdfPattern: 'per|pnb|nautic|examen',
+    baseUrl: 'https://www.carm.es',
+  },
+  'Galicia': {
+    url: 'https://deporte.xunta.gal/gl/actividade-fisica-e-deporte/titulacions-deportivas/titulacions-nauticas-de-recreo',
+    pdfPattern: 'per|pnb|nautic|exame',
+    baseUrl: 'https://deporte.xunta.gal',
+  },
+  'Cataluña': {
+    url: 'https://esport.gencat.cat/ca/arees_dactuacio/activitats_esportives_de_la_naturalesa/esports_nautics/titols_nautics_despai_de_lleure/',
+    pdfPattern: 'per|pnb|nautic|examen',
+    baseUrl: 'https://esport.gencat.cat',
+  },
+  'Comunidad Valenciana': {
+    url: 'https://www.gva.es/es/inicio/procedimientos?id_proc=1413',
+    pdfPattern: 'per|pnb|nautic',
+    baseUrl: 'https://www.gva.es',
+  },
+  'Islas Canarias': {
+    url: 'https://www.gobiernodecanarias.org/deportes/tema/titulaciones-deportivas/titulaciones-nautico-deportivas/',
+    pdfPattern: 'per|pnb|nautic',
+    baseUrl: 'https://www.gobiernodecanarias.org',
+  },
+  'Madrid': {
+    url: 'https://www.comunidad.madrid/servicios/deporte/titulos-nauticos',
+    pdfPattern: 'per|pnb|examen',
+    baseUrl: 'https://www.comunidad.madrid',
+  },
+  'País Vasco': {
+    url: 'https://www.euskadi.eus/titulos-nauticos/web01-a2kirol/es/',
+    pdfPattern: 'per|pnb|examen|nautic',
+    baseUrl: 'https://www.euskadi.eus',
+  },
+  'Islas Baleares': {
+    url: 'https://www.caib.es/govern/sac/visor_proc.do?codi=1697793&lang=ca',
+    pdfPattern: 'per|pnb|examen',
+    baseUrl: 'https://www.caib.es',
+  },
+  'Cantabria': {
+    url: 'https://www.cantabria.es/web/direccion-general-de-turismo/titulos-nauticos',
+    pdfPattern: 'per|pnb|examen',
+    baseUrl: 'https://www.cantabria.es',
+  },
+  'Asturias': {
+    url: 'https://www.asturias.es/portal/site/webasturias/menuitem.4b158ea14f4c78f0dc54a210bb30a0a0/',
+    pdfPattern: 'per|pnb|examen',
+    baseUrl: 'https://www.asturias.es',
+  },
+};
+
+// ── Cliente Supabase ──────────────────────────────────────────────────────────
+function getSupabase() {
+  return createClient(
+    process.env.VITE_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    { auth: { persistSession: false } }
+  );
+}
+
+// ── Llamada a OpenRouter ──────────────────────────────────────────────────────
+async function callOpenRouter(messages, options = {}) {
+  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${OPENROUTER_KEY}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': 'https://nauticarecreoespana.es',
+      'X-Title': 'Náutica Recreo España - Exam Agent',
+    },
+    body: JSON.stringify({
+      model: options.model || MODEL,
+      messages,
+      max_tokens: options.maxTokens || 4000,
+      temperature: options.temperature ?? 0.1,
+    }),
+  });
+
+  if (!response.ok) {
+    const err = await response.text();
+    throw new Error(`OpenRouter error ${response.status}: ${err}`);
+  }
+
+  const data = await response.json();
+  return data.choices[0].message.content;
+}
+
+// ── Paso 1: Obtener exámenes existentes en Supabase ───────────────────────────
+async function getExistingExams() {
+  const sb = getSupabase();
+  const { data, error } = await sb
+    .from('exams')
+    .select('id, title, region, year, month, license_type')
+    .eq('is_active', true);
+
+  if (error) throw new Error(`Error Supabase: ${error.message}`);
+  return data || [];
+}
+
+// ── Paso 2: Buscar PDFs nuevos en web oficial ─────────────────────────────────
+async function fetchPage(url) {
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; NauticaBot/1.0)' },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`);
+  return await res.text();
+}
+
+function extractPdfLinks(html, source, baseUrl) {
+  const pdfPattern = new RegExp(source.pdfPattern, 'i');
+  const excludePattern = source.excludePattern ? new RegExp(source.excludePattern, 'i') : null;
+  const links = new Set();
+
+  const regex = /href="([^"]+\.pdf[^"]*)"/gi;
+  let match;
+  const base = new URL(baseUrl);
+
+  while ((match = regex.exec(html)) !== null) {
+    let href = match[1];
+    if (href.startsWith('/'))  href = `${base.protocol}//${base.host}${href}`;
+    else if (!href.startsWith('http')) href = new URL(href, baseUrl).href;
+
+    if (excludePattern && excludePattern.test(href)) continue;
+    if (pdfPattern.test(href)) links.add(href);
+  }
+
+  return [...links];
+}
+
+async function findNewPdfs(region, existingExams) {
+  const source = SOURCES[region];
+  if (!source) return [];
+
+  console.log(`  🔍 Buscando en ${region}...`);
+  let html;
+  try { html = await fetchPage(source.url); }
+  catch (e) { console.log(`  ⚠️  No se pudo acceder: ${e.message}`); return []; }
+
+  let pdfLinks = [];
+
+  // Estrategia two-level (Andalucía)
+  if (source.subpagePattern) {
+    const subPattern = new RegExp(source.subpagePattern, 'i');
+    const allLinks = [...html.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
+    const subpages = allLinks
+      .filter(l => subPattern.test(l))
+      .map(l => l.startsWith('/') ? `${new URL(source.url).protocol}//${new URL(source.url).host}${l}` : l)
+      .filter(l => {
+        const year = l.match(/20(\d{2})/)?.[0];
+        return !year || parseInt(year) >= new Date().getFullYear() - 2;
+      });
+
+    for (const sub of [...new Set(subpages)].slice(0, 10)) {
+      try {
+        const subHtml = await fetchPage(sub);
+        const pdfs = extractPdfLinks(subHtml, source, source.baseUrl);
+        pdfs.forEach(p => pdfLinks.push(p));
+        await new Promise(r => setTimeout(r, 300));
+      } catch {}
+    }
+  } else {
+    pdfLinks = extractPdfLinks(html, source, source.baseUrl);
+  }
+
+  // Filtrar los que ya están en Supabase
+  const existingUrls = new Set(existingExams.map(e => e.pdf_url).filter(Boolean));
+  const newPdfs = pdfLinks
+    .filter(url => !existingUrls.has(url))
+    .filter(url => {
+      const year = url.match(/20(\d{2})/)?.[0];
+      return !year || parseInt(year) >= new Date().getFullYear() - 3;
+    });
+
+  console.log(`  📄 ${pdfLinks.length} PDFs encontrados, ${newPdfs.length} nuevos`);
+  return newPdfs;
+}
+
+// ── Paso 3: Descargar PDF ─────────────────────────────────────────────────────
+async function downloadPdf(url, destPath) {
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const buffer = Buffer.from(await res.arrayBuffer());
+  writeFileSync(destPath, buffer);
+  return buffer.length;
+}
+
+// ── Paso 4: Extraer preguntas con OpenRouter ──────────────────────────────────
+async function extractQuestionsWithAI(pdfText, examMeta) {
+  const { region, licenseType, year, month } = examMeta;
+
+  const prompt = `Eres un experto en exámenes náuticos españoles. 
+Extrae TODAS las preguntas de este examen oficial ${licenseType} de ${region} ${month || ''} ${year}.
+
+REGLAS:
+1. Extrae TODAS las preguntas numeradas (del 1 al ${licenseType === 'PER' ? 45 : licenseType === 'PNB' ? 27 : 40})
+2. Las opciones son siempre 4: a, b, c, d
+3. correct_index: 0=a, 1=b, 2=c, 3=d (pon null si no está en el texto)
+4. module debe ser UNO de: "Nomenclatura náutica" | "Elementos de amarre y fondeo" | "Seguridad" | "Legislación" | "Balizamiento" | "Reglamento (RIPA)" | "Maniobra" | "Emergencias en el mar" | "Meteorología" | "Teoría de la navegación" | "Carta de navegación"
+5. Responde SOLO con un array JSON válido y completo.
+
+FORMATO DE CADA PREGUNTA:
+{"question_order":1,"question_text":"texto completo","options":["A","B","C","D"],"correct_index":null,"module":"Balizamiento"}
+
+TEXTO DEL EXAMEN:
+${pdfText.slice(0, 50000)}
+
+Responde SOLO con el array JSON:`;
+
+  const content = await callOpenRouter([
+    { role: 'user', content: prompt }
+  ], { maxTokens: 8000 });
+
+  // Parsear JSON
+  let questions = [];
+  try {
+    const clean = content.replace(/^```json?\n?/, '').replace(/\n?```$/, '').trim();
+    questions = JSON.parse(clean);
+  } catch {
+    const match = content.match(/\[[\s\S]+\]/);
+    if (match) {
+      try { questions = JSON.parse(match[0]); } catch {}
+    }
+  }
+
+  return questions.filter(q => q.question_text && Array.isArray(q.options) && q.options.length === 4);
+}
+
+// ── Paso 5: Convertir PDF de soluciones a JPG ─────────────────────────────────
+function solPdfToJpg(pdfPath, outPath) {
+  const safePdf = pdfPath.replace(/\//g, '\\');
+  const safeOut = outPath.replace(/\//g, '\\').replace(/\.jpg$/, '');
+  execSync(`"${PDFTOPPM}" -jpeg -r 200 -f 1 -l 1 "${safePdf}" "${safeOut}"`);
+  const jpg = outPath.replace(/\.jpg$/, '') + '-1.jpg';
+  if (!existsSync(jpg)) throw new Error('pdftoppm no generó el JPG');
+  return jpg;
+}
+
+// ── Paso 6: Inferir metadatos desde la URL ────────────────────────────────────
+function inferMeta(url, region) {
+  const yearMatch = url.match(/20(\d{2})/);
+  const year = yearMatch ? parseInt('20' + yearMatch[1]) : new Date().getFullYear();
+
+  const meses = { enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,
+    julio:7,agosto:8,septiembre:9,octubre:10,noviembre:11,diciembre:12 };
+  let month = null;
+  for (const [name] of Object.entries(meses)) {
+    if (url.toLowerCase().includes(name)) { month = name.charAt(0).toUpperCase() + name.slice(1); break; }
+  }
+  // Patrón Andalucía: 2026_3-C → convocatoria 3
+  const convMatch = url.match(/_(\d+)-C_/i);
+  if (convMatch) month = `Convocatoria ${convMatch[1]}`;
+
+  let licenseType = 'PER';
+  if (/_PNB_/i.test(url)) licenseType = 'PNB';
+  else if (/_PY_/i.test(url))  licenseType = 'PY';
+  else if (/_CY_/i.test(url))  licenseType = 'CY';
+  else if (/pnb/i.test(url))   licenseType = 'PNB';
+  else if (/patron.*yate|py/i.test(url)) licenseType = 'PY';
+  else if (/capitan|cy/i.test(url)) licenseType = 'CY';
+
+  return { region, year, month, licenseType };
+}
+
+// ── Paso 7: Subir a Supabase ──────────────────────────────────────────────────
+async function uploadExam(examMeta, questions, answers) {
+  const sb = getSupabase();
+  const { region, year, month, licenseType, pdfUrl } = examMeta;
+
+  // Comprobar si ya existe
+  const { data: existing } = await sb.from('exams')
+    .select('id').eq('title', licenseType).eq('region', region).eq('year', year)
+    .maybeSingle();
+  if (existing) return { skipped: true, examId: existing.id };
+
+  const { data: exam, error } = await sb.from('exams').insert({
+    title: licenseType, region, year: Number(year),
+    month: month || null, pdf_url: pdfUrl || null,
+    license_type: licenseType, is_active: true,
+  }).select('id').single();
+
+  if (error) throw new Error(`Error examen: ${error.message}`);
+
+  const rows = questions.map(q => {
+    const letter = answers?.[String(q.question_order)];
+    const opts = q.options;
+    return {
+      exam_id: exam.id, license_type: licenseType,
+      module: q.module || 'General',
+      question_text: q.question_text,
+      options: opts ? { a: opts[0], b: opts[1], c: opts[2], d: opts[3] } : null,
+      correct_index: letter ? ['a','b','c','d'].indexOf(letter) : (q.correct_index ?? null),
+      explanation: null, image_url: null,
+      question_order: q.question_order,
+    };
+  });
+
+  let inserted = 0;
+  for (let i = 0; i < rows.length; i += 50) {
+    const { error: qErr } = await sb.from('questions').insert(rows.slice(i, i + 50));
+    if (!qErr) inserted += Math.min(50, rows.length - i);
+  }
+
+  return { skipped: false, examId: exam.id, inserted };
+}
+
+// ── Gestión de sesión (para continuar si se interrumpe) ───────────────────────
+function loadSession() {
+  if (!existsSync(STATE_FILE)) return { processed: [], pending: [], answers: {} };
+  try { return JSON.parse(readFileSync(STATE_FILE, 'utf8')); } catch { return { processed: [], pending: [], answers: {} }; }
+}
+
+function saveSession(session) {
+  writeFileSync(STATE_FILE, JSON.stringify(session, null, 2), 'utf8');
+}
+
+// ── MAIN ──────────────────────────────────────────────────────────────────────
+export async function runAgent(options = {}) {
+  const { regionFilter, resume = false, answersInput = {} } = options;
+  const tmpDir = join(__dirname, '..', 'tmp_agent');
+  if (!existsSync(tmpDir)) mkdirSync(tmpDir, { recursive: true });
+
+  console.log('\n' + '═'.repeat(60));
+  console.log('🤖 AGENTE DE IMPORTACIÓN DE EXÁMENES');
+  console.log('═'.repeat(60));
+
+  // 1. Cargar/iniciar sesión
+  let session = resume ? loadSession() : { processed: [], pending: [], answers: {}, jpgsToRead: [] };
+  Object.assign(session.answers, answersInput);
+
+  // 2. Obtener exámenes existentes
+  console.log('\n📊 Consultando Supabase...');
+  const existing = await getExistingExams();
+  console.log(`  ✅ ${existing.length} exámenes ya en la BD`);
+
+  // 3. Buscar PDFs nuevos en las webs oficiales
+  const regions = regionFilter ? [regionFilter] : Object.keys(SOURCES);
+  const newPdfs = []; // { url, region, solUrl? }
+
+  if (!resume || session.pending.length === 0) {
+    for (const region of regions) {
+      const pdfs = await findNewPdfs(region, existing);
+      pdfs.forEach(url => {
+        const meta = inferMeta(url, region);
+        // Buscar el PDF de soluciones correspondiente
+        const solUrl = url.replace(/_C_/g, '_SOL_').replace(/-C_/g, '-SOL_');
+        newPdfs.push({ url, solUrl: solUrl !== url ? solUrl : null, ...meta });
+      });
+      await new Promise(r => setTimeout(r, 500));
+    }
+    session.pending = newPdfs;
+    saveSession(session);
+  }
+
+  console.log(`\n📋 ${session.pending.length} exámenes nuevos encontrados`);
+
+  if (session.pending.length === 0) {
+    console.log('✅ No hay exámenes nuevos. ¡Todo al día!');
+    return { done: true, uploaded: 0 };
+  }
+
+  // 4. Procesar cada examen pendiente
+  const jpgsToRead = [];
+  let uploaded = 0;
+
+  for (const item of session.pending) {
+    if (session.processed.includes(item.url)) continue;
+
+    console.log(`\n🚢 ${item.licenseType} - ${item.region} ${item.month || ''} ${item.year}`);
+    console.log(`   ${item.url}`);
+
+    try {
+      // Descargar PDF del examen
+      const examFile = join(tmpDir, `exam_${Date.now()}.pdf`);
+      console.log('  📥 Descargando examen...');
+      const size = await downloadPdf(item.url, examFile);
+      console.log(`  ✅ ${(size/1024).toFixed(0)} KB`);
+
+      // Extraer texto del PDF
+      const { default: pdfParse } = await import('pdf-parse/lib/pdf-parse.js');
+      const { text } = await pdfParse(readFileSync(examFile));
+
+      // Extraer preguntas con OpenRouter
+      console.log('  🤖 Extrayendo preguntas con OpenRouter...');
+      const questions = await extractQuestionsWithAI(text, item);
+      console.log(`  ✅ ${questions.length} preguntas extraídas`);
+
+      if (questions.length === 0) {
+        console.log('  ⚠️  Sin preguntas, saltando...');
+        continue;
+      }
+
+      // Buscar/descargar soluciones si existen
+      let answers = null;
+      if (session.answers[item.url]) {
+        answers = parseAnswers(session.answers[item.url]);
+        console.log(`  ✅ Respuestas disponibles: ${Object.keys(answers).length}`);
+      } else if (item.solUrl) {
+        try {
+          const solFile = join(tmpDir, `sol_${Date.now()}.pdf`);
+          await downloadPdf(item.solUrl, solFile);
+          const jpgOut = join(tmpDir, `sol_${Date.now()}.jpg`);
+          const jpgPath = solPdfToJpg(solFile, jpgOut);
+          jpgsToRead.push({ jpg: jpgPath, url: item.url, meta: item });
+          console.log(`  📸 JPG de soluciones generado: ${jpgPath}`);
+          console.log(`  ⏳ Esperando lectura de burbujas...`);
+        } catch (e) {
+          console.log(`  ⚠️  Sin soluciones: ${e.message}`);
+        }
+      }
+
+      // Si tenemos respuestas, subir. Si no, guardar para después
+      if (answers || !item.solUrl) {
+        const result = await uploadExam(
+          { ...item, pdfUrl: item.url },
+          questions,
+          answers
+        );
+        if (result.skipped) {
+          console.log(`  ⏭️  Ya existía (id=${result.examId})`);
+        } else {
+          console.log(`  ✅ Subido: id=${result.examId}, ${result.inserted} preguntas`);
+          uploaded++;
+        }
+        session.processed.push(item.url);
+        saveSession(session);
+      } else {
+        // Guardar preguntas extraídas para cuando lleguen las respuestas
+        const qFile = join(tmpDir, `questions_${Date.now()}.json`);
+        writeFileSync(qFile, JSON.stringify({ item, questions }), 'utf8');
+        console.log(`  💾 Preguntas guardadas, esperando respuestas`);
+      }
+
+    } catch (err) {
+      console.error(`  ❌ Error: ${err.message}`);
+    }
+
+    await new Promise(r => setTimeout(r, 1000));
+  }
+
+  // 5. Informe final
+  console.log('\n' + '═'.repeat(60));
+  console.log('📊 RESUMEN');
+  console.log('═'.repeat(60));
+  console.log(`✅ Exámenes subidos: ${uploaded}`);
+
+  if (jpgsToRead.length > 0) {
+    console.log(`\n📸 ${jpgsToRead.length} hojas de soluciones esperando lectura:`);
+    jpgsToRead.forEach(j => {
+      console.log(`  → ${j.jpg}`);
+      console.log(`    Para: ${j.meta.licenseType} ${j.meta.region} ${j.meta.month || ''} ${j.meta.year}`);
+    });
+    console.log('\n👉 Manda los JPGs al agente para que lea las burbujas.');
+    console.log('   Luego ejecuta con --resume y --answers para completar.');
+  }
+
+  return { done: jpgsToRead.length === 0, uploaded, jpgsToRead };
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function parseAnswers(str) {
+  const answers = {};
+  str.match(/(\d+)\s*:?\s*([abcd])/gi)?.forEach(m => {
+    const match = m.match(/(\d+)\s*:?\s*([abcd])/i);
+    if (match) answers[match[1]] = match[2].toLowerCase();
+  });
+  if (Object.keys(answers).length === 0) {
+    str.trim().split(/\s+/).forEach((letter, idx) => {
+      if (/^[abcd]$/i.test(letter)) answers[String(idx + 1)] = letter.toLowerCase();
+    });
+  }
+  return answers;
+}
+
+// ── CLI ───────────────────────────────────────────────────────────────────────
+const args = {};
+process.argv.slice(2).forEach((a, i, arr) => {
+  if (!a.startsWith('--')) return;
+  const key = a.slice(2);
+  const next = arr[i + 1];
+  args[key] = (!next || next.startsWith('--')) ? true : next;
+});
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  runAgent({
+    regionFilter: args.region,
+    resume: !!args.resume,
+    answersInput: args.answers ? (() => {
+      try { return JSON.parse(args.answers); } catch { return {}; }
+    })() : {},
+  }).catch(err => {
+    console.error('Error fatal:', err);
+    process.exit(1);
+  });
+}

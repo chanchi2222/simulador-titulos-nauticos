@@ -15,6 +15,7 @@
     "test:coverage": "vitest run --coverage",
     "import-exam": "node scripts/import-exam.js",
     "import-auto": "node scripts/import-exam-auto.js",
+    "exam-agent": "node scripts/exam-agent/agent.js",
     "agent": "python scripts/exam-agent/agent.py",
     "examctl": "python scripts/exam-agent/examctl.py",
     "exam:batch": "python scripts/exam-agent/examctl.py batch",
