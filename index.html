@@ -460,10 +460,12 @@
                 <!-- FILA 3: ACCIONES (Secundarias izq / Principales der) -->
                 <div class="flex flex-col sm:flex-row justify-between items-center gap-3 mb-4">
                     <!-- Secundarias -->
-                    <div class="flex gap-2 w-full sm:w-auto">
+                    <div class="flex gap-2 w-full sm:w-auto flex-wrap">
                         <button data-action="showCheatsheet" class="px-3 py-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded hover:bg-amber-100 transition">💡 Repaso</button>
                         <button data-action="toggleNav" id="nav-btn" class="px-3 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 rounded hover:bg-slate-50 transition">🗺️ Mapa</button>
                         <button data-action="toggleStudyMode" id="study-mode-button" class="px-3 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 rounded hover:bg-slate-50 transition">Estudio: OFF</button>
+                        <!-- Tablas náuticas: solo visible en Capitán de Yate -->
+                        <button data-action="openReferenceTables" id="tables-btn" class="hidden px-3 py-1.5 text-xs font-bold text-orange-700 bg-orange-50 border border-orange-200 rounded hover:bg-orange-100 transition" title="Correcciones de altura, incrementos y Luna">📐 Tablas</button>
                     </div>
 
                     <!-- Principales -->

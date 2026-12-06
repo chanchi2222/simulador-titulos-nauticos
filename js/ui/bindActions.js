@@ -75,6 +75,7 @@ import {
   openReferenceTables,
   closeReferenceTables,
   openReferenceTable,
+  backToTablesList,
 } from './referenceTables.ui.js';
 
 // Home
@@ -346,6 +347,7 @@ export function bindGlobalActions() {
       openReferenceTables,
       closeReferenceTables,
       openReferenceTable: (target) => openReferenceTable(target),
+      backToTablesList,
       openWelcomeModal,
       closeWelcomeModal,
       closeWelcome: showHomeScreen,

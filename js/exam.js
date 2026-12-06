@@ -244,6 +244,16 @@ async function launchExamEngine(examData) {
         studyBtn.className = "px-3 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 rounded hover:bg-slate-50 transition";
     }
 
+    // 📐 TABLAS NÁUTICAS: solo para Capitán de Yate (correcciones astronómicas)
+    const tablesBtn = document.getElementById('tables-btn');
+    if (tablesBtn) {
+        if (licenseType === 'CY') {
+            tablesBtn.classList.remove('hidden');
+        } else {
+            tablesBtn.classList.add('hidden');
+        }
+    }
+
     updateTimerDisplay();
     const timerBtn = document.getElementById('timer-button');
     if (timerBtn) {
