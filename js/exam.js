@@ -35,6 +35,26 @@ import { initSwipeNavigation } from './ui/swipe.ui.js';
 
 // --- LÓGICA PRINCIPAL ---
 
+/**
+ * Muestra u oculta el botón de tablas náuticas según la titulación.
+ * Las tablas de correcciones astronómicas solo aplican a Capitán de Yate.
+ */
+function updateTablesButton() {
+  const btn = document.getElementById('tables-btn');
+  if (!btn) return;
+
+  const lic = state.exam.licenseType
+    || state.exam.data?.licenseType
+    || state.exam.data?.license_type
+    || state.app.activeLicense;
+
+  if (lic === 'CY') {
+    btn.classList.remove('hidden');
+  } else {
+    btn.classList.add('hidden');
+  }
+}
+
 export async function startExam(examKey) {
   AccessService.executeProtectedAction('exam', async () => {
     const examData = state.exams.allExams?.[examKey];
@@ -142,6 +162,9 @@ async function renderExam() {
       studyBtn.className = "px-3 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 rounded hover:bg-slate-50 transition";
   }
 
+  // 📐 TABLAS NÁUTICAS: solo para Capitán de Yate (correcciones astronómicas)
+  updateTablesButton();
+
   // ✅ FIX Bug 2: Inicializar timer, autosave y swipe también en exámenes oficiales
   stopTimer();
   const chosenSeconds = await TimerPickerUI.show();
@@ -245,14 +268,7 @@ async function launchExamEngine(examData) {
     }
 
     // 📐 TABLAS NÁUTICAS: solo para Capitán de Yate (correcciones astronómicas)
-    const tablesBtn = document.getElementById('tables-btn');
-    if (tablesBtn) {
-        if (licenseType === 'CY') {
-            tablesBtn.classList.remove('hidden');
-        } else {
-            tablesBtn.classList.add('hidden');
-        }
-    }
+    updateTablesButton();
 
     updateTimerDisplay();
     const timerBtn = document.getElementById('timer-button');
