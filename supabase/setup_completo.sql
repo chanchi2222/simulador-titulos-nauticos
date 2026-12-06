@@ -377,7 +377,17 @@ DROP POLICY IF EXISTS "profiles_insert_own" ON public.profiles;
 CREATE POLICY "profiles_insert_own" ON public.profiles FOR INSERT TO authenticated WITH CHECK (id = auth.uid());
 
 DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
-CREATE POLICY "profiles_update_own" ON public.profiles FOR UPDATE TO authenticated USING (id = auth.uid()) WITH CHECK (id = auth.uid());
+CREATE POLICY "profiles_update_own" ON public.profiles FOR UPDATE TO authenticated
+  USING (id = auth.uid())
+  WITH CHECK (
+    id = auth.uid()
+    -- SECURITY: users cannot elevate their own premium status.
+    -- is_premium, plan_type, premium_until, is_admin are immutable by the client.
+    AND is_premium    = (SELECT is_premium    FROM public.profiles WHERE id = auth.uid())
+    AND plan_type     = (SELECT plan_type     FROM public.profiles WHERE id = auth.uid())
+    AND premium_until = (SELECT premium_until FROM public.profiles WHERE id = auth.uid())
+    AND is_admin      = (SELECT is_admin      FROM public.profiles WHERE id = auth.uid())
+  );
 
 DROP POLICY IF EXISTS "profiles_admin_all" ON public.profiles;
 CREATE POLICY "profiles_admin_all" ON public.profiles FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());

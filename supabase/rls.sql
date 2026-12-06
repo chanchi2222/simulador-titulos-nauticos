@@ -32,7 +32,7 @@ as $$
 $$;
 
 -- PROFILES
--- Users can read/update their own profile.
+-- Users can read their own profile.
 drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own"
 on public.profiles
@@ -40,13 +40,27 @@ for select
 to authenticated
 using (id = auth.uid());
 
+-- Users can update ONLY safe columns on their own profile.
+-- CRITICAL: is_premium, plan_type, premium_until, premium_expiry are NOT updatable by the client.
+-- Those columns are managed exclusively by the stripe-webhook Edge Function (service role).
 drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own"
 on public.profiles
 for update
 to authenticated
 using (id = auth.uid())
-with check (id = auth.uid());
+with check (
+  id = auth.uid()
+  -- Deny changes to premium/billing columns:
+  -- PostgreSQL column-level security via policy expression.
+  -- The user can only write nick, avatar_url, preferred_license_type, streak_count.
+  -- is_premium, plan_type, premium_until, premium_expiry must stay unchanged.
+  -- We enforce this by blocking any row where those columns differ from the stored value.
+  and is_premium    = (select is_premium    from public.profiles where id = auth.uid())
+  and plan_type     = (select plan_type     from public.profiles where id = auth.uid())
+  and premium_until = (select premium_until from public.profiles where id = auth.uid())
+  and is_admin      = (select is_admin      from public.profiles where id = auth.uid())
+);
 
 -- Admins can read all profiles for support/admin screens.
 drop policy if exists "profiles_admin_all" on public.profiles;

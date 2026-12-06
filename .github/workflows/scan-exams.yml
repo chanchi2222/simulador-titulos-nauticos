@@ -1,72 +1,67 @@
-name: 🚢 Escanear Nuevos Exámenes PER
+name: 🚢 Escanear Nuevos Exámenes
 
 on:
-  # Ejecutar cada lunes a las 8:00 AM (hora española)
-  schedule:
-    - cron: '0 7 * * 1'
+  # Desactivado por schedule hasta que el pipeline de importación
+  # esté completamente operativo en producción.
+  # schedule:
+  #   - cron: '0 7 * * 1'
 
-  # Permitir ejecución manual desde GitHub
+  # Solo ejecución manual por ahora
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: 'Modo prueba (no sube a Supabase)'
+      region:
+        description: 'Región a escanear (ej: Andalucia) — vacío = todas'
         required: false
-        default: 'false'
-        type: boolean
+        default: ''
+      max:
+        description: 'Número máximo de exámenes a procesar'
+        required: false
+        default: '1'
 
-# Permisos necesarios para que el bot pueda hacer commit del log
 permissions:
   contents: write
 
 jobs:
   scan-and-import:
-    name: Escanear y subir exámenes nuevos
+    name: Escanear exámenes nuevos
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
-      # 1. Checkout del repositorio
       - name: 📦 Checkout
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      # 2. Node.js
       - name: 🟢 Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
 
-      # 3. Instalar dependencias
       - name: 📥 Instalar dependencias
-        run: npm ci --omit=dev
+        run: npm ci
 
-      # 4. Ejecutar el escáner
-      - name: 🔍 Escanear webs oficiales
+      - name: 🔍 Escanear mundobarco.com
         env:
-          GROQ_API_KEY:              ${{ secrets.GROQ_API_KEY }}
           VITE_SUPABASE_URL:         ${{ secrets.VITE_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          DRY_RUN:                   ${{ inputs.dry_run || 'false' }}
-        run: node scripts/scan-new-exams.js
+          OPENROUTER_API_KEY:        ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          REGION="${{ inputs.region }}"
+          MAX="${{ inputs.max || '1' }}"
+          if [ -n "$REGION" ]; then
+            node scripts/archive/mundobarco-agent.js --region "$REGION" --max "$MAX" --list
+          else
+            echo "Especifica una región en workflow_dispatch para procesar exámenes."
+            echo "Uso: --region 'Andalucia' --max 5"
+          fi
 
-      # 5. Guardar el log de PDFs procesados como artefacto
-      - name: 💾 Guardar log de procesados
+      - name: 💾 Guardar sesión
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: processed-exams-log
-          path: scripts/processed-exams.json
-          retention-days: 90
-
-      # 6. Hacer commit del log actualizado para persistirlo en el repo
-      - name: 📝 Commit del log actualizado
-        if: success()
-        run: |
-          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add scripts/processed-exams.json 2>/dev/null || true
-          git diff --staged --quiet || git commit -m "chore(bot): actualizar log de exámenes procesados [skip ci]"
-          git push 2>/dev/null || true
-
+          name: mundobarco-session
+          path: scripts/mundobarco-session.json
+          retention-days: 30
+          if-no-files-found: ignore

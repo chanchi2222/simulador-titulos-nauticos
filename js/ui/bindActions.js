@@ -238,12 +238,13 @@ async function processPayment() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        // The Edge Function derives the user identity from this token server-side.
+        // We do NOT send userId in the body (security: prevents impersonation).
         'Authorization': `Bearer ${token}`
       },
       body: JSON.stringify({
-        plan:      state.ui.selectedPlan,
-        userId:    state.user.data.id,
-        userEmail: state.user.data.email,
+        plan: state.ui.selectedPlan,
+        // userId and userEmail removed — server derives them from the JWT.
       })
     });
 
