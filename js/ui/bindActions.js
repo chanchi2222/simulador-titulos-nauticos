@@ -70,6 +70,13 @@ import {
   openSyllabusPdf,
 } from './syllabus.ui.js';
 
+// Tablas náuticas de referencia
+import {
+  openReferenceTables,
+  closeReferenceTables,
+  openReferenceTable,
+} from './referenceTables.ui.js';
+
 // Home
 import { initHomeScreen } from './home.ui.js';
 import { openExamDatePicker } from './countdown.ui.js';
@@ -335,6 +342,10 @@ export function bindGlobalActions() {
       openSyllabus,
       closeSyllabus,
       openSyllabusPdf: (target) => openSyllabusPdf(target),
+      // TABLAS NÁUTICAS
+      openReferenceTables,
+      closeReferenceTables,
+      openReferenceTable: (target) => openReferenceTable(target),
       openWelcomeModal,
       closeWelcomeModal,
       closeWelcome: showHomeScreen,

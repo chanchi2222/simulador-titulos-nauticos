@@ -59,3 +59,6 @@ scripts/archive/mundobarco-session.json
 scripts/exam-agent/archive/session.json
 scripts/exam-agent/archive/sources.json
 
+
+# Manifiesto local de tablas
+scripts/reference-tables-manifest.json
