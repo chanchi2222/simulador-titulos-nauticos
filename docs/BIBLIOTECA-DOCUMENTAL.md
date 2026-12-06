@@ -115,6 +115,22 @@ Punta Paloma, Barbate, Cádiz, Chipiona, Conil, Mazagón).
 **Estado en la app:** los PDF de examen almacenados son en su mayoría de 1 página
 (hoja de respuestas escaneada). **Las cartas no están incluidas.**
 
+### Cartas identificadas como relevantes
+
+Del análisis de la zona geográfica de los ejercicios, la carta imprescindible es la
+**Carta del Estrecho de Gibraltar** (cubre Tarifa, Punta Carnero, Punta Cires,
+Punta Almina, Punta Europa, Cabo Trafalgar, Punta Paloma).
+
+Cartas complementarias que aparecen en ejercicios de otras zonas:
+- Aproche de Málaga, Marbella, Puerto Banús, Sotogrande, Algeciras
+- Cabo Finisterre a Cádiz
+- Estepona a Punta Calaburras
+- Ría de Vigo / San Ciprián
+- Islas Canarias (Arrecife, Tenerife)
+
+Todas son publicaciones comerciales del IHM. **No se pueden descargar ni
+redistribuir sin licencia.**
+
 ---
 
 ### 2.D Tablas complementarias
@@ -324,6 +340,66 @@ CREATE POLICY "nautical_documents_public_read"
 | 7 | SRVH | ✅ PDF libre |
 | 8 | Datos de marea vía API IHM | ✅ Gratuito (2020+) |
 | 9 | Catálogo de cartas | ✅ Consulta web |
+
+---
+
+## 8.bis FUENTE ALTERNATIVA ENCONTRADA: Navsoft (almanaques gratuitos)
+
+**URL:** http://navsoft.com/downloads.html
+
+Navsoft publica **gratuitamente** almanaques náuticos en PDF para los años
+**1990–2020**, además de tres tablas complementarias:
+
+- `Sight_Corrections.pdf` — correcciones de altura
+- `Increments_and_Corrections.pdf` — incrementos y correcciones
+- `Moon_Corrections.pdf` — correcciones totales de la Luna
+
+### Contenido verificado (descargado y analizado el de 2019, 136 páginas):
+
+| Dato | ¿Está? |
+|---|---|
+| GHA de Aries | ✅ |
+| SHA y declinación de estrellas | ✅ |
+| Declinación del Sol | ✅ |
+| Incrementos horarios | ✅ |
+| Paralajes y semidiámetros | ✅ |
+
+**Tabla de estrellas:** 56 estrellas con SHA y declinación, **ordenadas
+alfabéticamente y SIN numeración**. Ejemplo real:
+
+```
+Acrux     173°05.0   63°11.8 S
+Aldebaran 290°44.7   16°32.7 N
+Capella   280°28.4   46°00.9 N
+Denebola  182°29.8   14°27.9 N
+Diphda    348°52.1   17°53.2 S
+```
+
+### ⚠️ Limitaciones críticas para tus exámenes
+
+1. **No usa la numeración del Almanaque Náutico español.** Tus ejercicios de CY
+   dicen «estrella 26 del Almanaque Náutico», «estrella 55», etc. El almanaque de
+   Navsoft no numera las estrellas.
+2. **Faltan estrellas que sí aparecen en tus exámenes:** Alnitak (nº 26) y
+   Algol (nº 15) **no están** en la tabla de Navsoft.
+3. **Solo cubre hasta 2020.** Tus exámenes de CY son mayoritariamente de
+   2023–2026, fuera de cobertura.
+
+### Veredicto
+
+El almanaque de Navsoft **no sustituye** al Almanaque Náutico oficial para
+resolver los ejercicios tal y como están redactados, porque la numeración de
+estrellas es la clave del enunciado.
+
+**Sí es útil** como fuente gratuita de:
+- GHA de Aries (necesario en todos los ejercicios de astronomía)
+- SHA y declinación de las 56 estrellas comunes
+
+### Cómo obtenerlo legalmente
+La web de Navsoft ofrece las descargas abiertamente. **Antes de redistribuirlas
+dentro de una plataforma de pago conviene pedir permiso por escrito a Navsoft**
+(la academia «Estudias o Navegas» indica que las usa «con autorización de
+Navsoft»). Contacto en http://navsoft.com/contact.html
 
 ---
 
