@@ -1,0 +1,134 @@
+[
+  {
+    "license_type": "PER",
+    "unit_number": 1,
+    "title": "Nomenclatura náutica",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PER/ut-01.pdf"
+  },
+  {
+    "license_type": "PER",
+    "unit_number": 2,
+    "title": "Elementos de amarre y fondeo",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PER/ut-02.pdf"
+  },
+  {
+    "license_type": "PER",
+    "unit_number": 3,
+    "title": "Seguridad en el mar",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PER/ut-03.pdf"
+  },
+  {
+    "license_type": "PER",
+    "unit_number": 4,
+    "title": "Legislación",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PER/ut-04.pdf"
+  },
+  {
+    "license_type": "PER",
+    "unit_number": 5,
+    "title": "Balizamiento (Normativa IALA)",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PER/ut-05.pdf"
+  },
+  {
+    "license_type": "PER",
+    "unit_number": 6,
+    "title": "RIPA",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PER/ut-06.pdf"
+  },
+  {
+    "license_type": "PER",
+    "unit_number": 7,
+    "title": "Maniobras y navegación",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PER/ut-07.pdf"
+  },
+  {
+    "license_type": "PER",
+    "unit_number": 8,
+    "title": "Emergencias en el mar",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PER/ut-08.pdf"
+  },
+  {
+    "license_type": "PER",
+    "unit_number": 9,
+    "title": "Meteorología",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PER/ut-09.pdf"
+  },
+  {
+    "license_type": "PER",
+    "unit_number": 10,
+    "title": "Teoría de la navegación",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PER/ut-10.pdf"
+  },
+  {
+    "license_type": "PER",
+    "unit_number": 11,
+    "title": "Carta de navegación",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PER/ut-11.pdf"
+  },
+  {
+    "license_type": "PNB",
+    "unit_number": 1,
+    "title": "Nomenclatura náutica",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PNB/ut-01.pdf"
+  },
+  {
+    "license_type": "PNB",
+    "unit_number": 2,
+    "title": "Elementos de amarre y fondeo",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PNB/ut-02.pdf"
+  },
+  {
+    "license_type": "PNB",
+    "unit_number": 3,
+    "title": "Seguridad en el mar",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PNB/ut-03.pdf"
+  },
+  {
+    "license_type": "PNB",
+    "unit_number": 4,
+    "title": "Legislación",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PNB/ut-04.pdf"
+  },
+  {
+    "license_type": "PNB",
+    "unit_number": 5,
+    "title": "Balizamiento (Normativa IALA)",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PNB/ut-05.pdf"
+  },
+  {
+    "license_type": "PNB",
+    "unit_number": 6,
+    "title": "RIPA",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PNB/ut-06.pdf"
+  },
+  {
+    "license_type": "PY",
+    "unit_number": 1,
+    "title": "Seguridad en el mar",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PY/ut-01.pdf"
+  },
+  {
+    "license_type": "PY",
+    "unit_number": 2,
+    "title": "Meteorología",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PY/ut-02.pdf"
+  },
+  {
+    "license_type": "PY",
+    "unit_number": 3,
+    "title": "Teoría de la navegación",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PY/ut-03.pdf"
+  },
+  {
+    "license_type": "PY",
+    "unit_number": 4,
+    "title": "Navegación por carta",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/PY/ut-04.pdf"
+  },
+  {
+    "license_type": "CY",
+    "unit_number": 1,
+    "title": "Temario completo Capitán de Yate",
+    "pdf_url": "https://lizdcgchdwoejgvsywnn.supabase.co/storage/v1/object/public/temario/CY/ut-01.pdf"
+  }
+]

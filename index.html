@@ -177,6 +177,22 @@
             <!-- Selector de Licencia Global -->
             <div id="license-selector-container" class="mb-6"></div>
 
+            <!-- ACCESO AL TEMARIO TEÓRICO -->
+            <button
+                data-action="openSyllabus"
+                class="w-full mb-4 group flex items-center gap-3 p-4 rounded-xl
+                       bg-gradient-to-r from-emerald-600 to-teal-600 text-white
+                       shadow-lg hover:shadow-xl hover:from-emerald-500 hover:to-teal-500
+                       transition-all border border-emerald-500"
+            >
+                <span class="text-2xl">📚</span>
+                <span class="flex-1 text-left">
+                    <span class="block font-extrabold text-sm">Temario oficial</span>
+                    <span class="block text-[11px] text-emerald-100">Teoría completa de tu titulación</span>
+                </span>
+                <span class="text-emerald-200 group-hover:text-white text-lg transition-colors">→</span>
+            </button>
+
             <!-- BANNER BIENVENIDA (solo visible si no hay sesión iniciada) -->
             <div id="welcome-banner" class="mb-6 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-sm animate-fade-in">
                 <div class="bg-gradient-to-r from-slate-900 to-blue-900 p-6 sm:p-8">
@@ -767,6 +783,35 @@
                 <div class="bg-slate-50 p-4 rounded-lg border border-slate-200"><h3 class="font-bold text-blue-800 mb-3 border-b border-blue-200 pb-2">💡 Luces</h3><ul class="text-sm space-y-2 text-slate-700"><li>🔴 Babor 112,5°</li><li>🟢 Estribor 112,5°</li><li>⚪ Tope 225° / Alcance 135°</li><li>🟡 Remolque 135°</li></ul></div>
                 <div class="bg-slate-50 p-4 rounded-lg border border-slate-200"><h3 class="font-bold text-blue-800 mb-3 border-b border-blue-200 pb-2">🚩 Balizamiento (Región A)</h3><ul class="text-sm space-y-2 text-slate-700"><li>Verde (Cónica): Estribor</li><li>Roja (Cilíndrica): Babor</li><li>⚫⚫ Peligro Aislado</li><li>🔴⚪ Aguas Navegables</li></ul></div>
                 <div class="bg-slate-50 p-4 rounded-lg border border-slate-200"><h3 class="font-bold text-blue-800 mb-3 border-b border-blue-200 pb-2">⚙️ Maniobra (Dextrógira)</h3><ul class="text-sm space-y-2 text-slate-700"><li><strong>Avante:</strong> Proa a Estribor (leve), Popa a Babor.</li><li><strong>Atrás:</strong> Popa cae a <strong>Babor</strong> (fuerte presión lateral).</li></ul></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TEMARIO -->
+    <div id="syllabus-modal" class="fixed inset-0 bg-slate-900/85 hidden items-center justify-center p-4 z-50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Temario oficial">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col animate-fade-in">
+            <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-900 rounded-t-2xl shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                        <span class="text-xl">📚</span> Temario
+                    </h3>
+                    <p id="syllabus-title" class="text-[11px] text-slate-500 dark:text-slate-400 truncate"></p>
+                </div>
+                <button data-action="closeSyllabus" class="shrink-0 text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
+            </div>
+
+            <div class="p-4 overflow-y-auto flex-1">
+                <div id="syllabus-loader" class="hidden text-center py-12">
+                    <div class="spinner mb-3"></div>
+                    <p class="text-sm text-slate-500">Cargando temario…</p>
+                </div>
+
+                <div id="syllabus-empty" class="hidden text-center py-12 text-slate-400">
+                    <p class="text-4xl mb-2">📖</p>
+                    <p class="text-sm">Este temario estará disponible próximamente.</p>
+                </div>
+
+                <div id="syllabus-list"></div>
             </div>
         </div>
     </div>

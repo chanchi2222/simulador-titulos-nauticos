@@ -1,4 +1,4 @@
-﻿/**
+/**
  * js/ui/bindActions.js
  * Registro centralizado de acciones data-action
  * (click + submit)
@@ -62,6 +62,13 @@ import {
   closeImageModal,
   closePredictionModal
 } from './modals.ui.js';
+
+// Temario
+import {
+  openSyllabus,
+  closeSyllabus,
+  openSyllabusPdf,
+} from './syllabus.ui.js';
 
 // Home
 import { initHomeScreen } from './home.ui.js';
@@ -323,6 +330,10 @@ export function bindGlobalActions() {
       closeLegalModal,
       showCheatsheet,
       closeCheatsheet,
+      // TEMARIO
+      openSyllabus,
+      closeSyllabus,
+      openSyllabusPdf: (target) => openSyllabusPdf(target),
       openWelcomeModal,
       closeWelcomeModal,
       closeWelcome: showHomeScreen,
