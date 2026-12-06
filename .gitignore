@@ -23,7 +23,7 @@ admin-scripts/
 temp/
 incompletos/
 
-# Archivos temporales de calibración
+# Archivos temporales de calibración y desarrollo
 scripts/tmp_*
 scripts/sol_*
 scripts/test_*
@@ -31,9 +31,31 @@ scripts/calibrate_*
 scripts/debug_*
 scripts/*.jpg
 
+# Sesiones y datos de agentes (archivos locales de trabajo)
 .tmp-exam/
 scripts/exam-agent/output/
-
-# Sesiones de agentes
 scripts/*-session.json
+scripts/processed-exams.json
 scripts/tmp_*
+scripts/tmp_convert/
+scripts/tmp_mundobarco/
+scripts/downloaded-pdfs/
+scripts/generated-sql/
+scripts/syllabus-manifest.json
+
+# Datos de archivo de importaciones (historial local de trabajo)
+data/
+
+# Manifiestos temporales
+*.md5
+
+
+# Compilados Python
+**/__pycache__/
+*.pyc
+
+# Sesiones de trabajo de scripts
+scripts/archive/mundobarco-session.json
+scripts/exam-agent/archive/session.json
+scripts/exam-agent/archive/sources.json
+
