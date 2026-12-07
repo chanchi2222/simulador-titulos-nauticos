@@ -97,11 +97,20 @@ FOOTER_PATTERNS = [
     r'Generalitat de Catalunya.*',
     r'Departament d.*',
     r'Alimentació i Agenda Rural.*',
+    r'Ramaderia, Pesca i Alimentació.*',
     r'Direcció General de Política Marítima.*',
     r'i Pesca Sostenible.*',
     r'Escola de Capacitació Nauticopesquera.*',
     r'Clau / Clave:.*',
     r'Examen teòric de.*',
+    r'Examen teórico de.*',
+    r'Data convocat.ria.*',
+    r'Lloc/Lugar:.*',
+    r'Nom i cognoms:.*',
+    r'Nombre y apellidos:.*',
+    r'NIF/.*',
+    r'^\s*UT\d+ .*',                    # cabecera de unidad "UT1 Nomenclatura..."
+    r'^\s*\(\d+-\d+\)\s*$',             # rango "(1-4)"
     r'^\s*\d+\s*/\s*\d+\s*$',           # numeración de página
 ]
 FOOTER_RE = re.compile('|'.join(FOOTER_PATTERNS), re.IGNORECASE)
@@ -109,17 +118,27 @@ FOOTER_RE = re.compile('|'.join(FOOTER_PATTERNS), re.IGNORECASE)
 def clean_text(s):
     """Limpia marcas de agua, pies de página y bilingüismo."""
     s = re.sub(r'\s+', ' ', s).strip()
+
     # Cortar en cuanto aparezca un pie de página
     m = FOOTER_RE.search(s)
     if m:
         s = s[:m.start()].strip()
+
     # Quitar fragmentos de marca de agua sueltos al final (mayúsculas cortas)
     s = re.sub(r'\s+[A-ZÁÉÍÓÚÑ\'’\s\.]{1,15}$', '', s).strip()
-    # Bilingüe "català / castellano" → quedarse con el castellano
-    if ' / ' in s or ' /' in s or '/¿' in s or '/ ¿' in s:
-        partes_ = s.split(' / ')
+
+    # Bilingüe en la MISMA línea: "català / castellano" → castellano
+    if ' / ' in s or '/¿' in s or '/ ¿' in s:
+        partes_ = re.split(r'\s*/\s*', s)
         if len(partes_) >= 2 and len(partes_[-1]) > 2:
             s = partes_[-1].strip()
+
+    # Bilingüe en LÍNEAS separadas: catalán primero, castellano empieza por "¿"
+    if '¿' in s:
+        i = s.index('¿')
+        if i > 0:
+            s = s[i:]
+
     return s.strip()
 
 def extract_questions(pdf_path, work_dir, n_questions=45):
@@ -141,8 +160,9 @@ def extract_questions(pdf_path, work_dir, n_questions=45):
 
     joined = '\n'.join(lineas)
 
-    # Separar por número de pregunta  "N.-"
-    partes = re.split(r'(?:^|\n)\s*(\d{1,2})\.-', joined)
+    # Separar por número de pregunta.
+    # Formatos soportados: "1.- texto"  (2026)  y  "1. texto"  (2025 y anteriores)
+    partes = re.split(r'(?:^|\n)\s*(\d{1,2})\.(?:-|\s)', joined)
 
     preguntas = []
     for i in range(1, len(partes) - 1, 2):

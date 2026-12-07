@@ -60,17 +60,23 @@ function mesDe(info) {
 
 /**
  * Variante del examen dentro de la convocatoria:
- *   "PER Cataluña 2026 Junio examen 1" → " (examen 1)"
- *   "PER Cataluña 2026 Mayo Girona examen 2" → " (Girona, examen 2)"
+ *   "PER Cataluña 2026 Junio examen 1"        → " (examen 1)"
+ *   "PER Cataluña 2025 Septiembre Tarragona"  → " (Tarragona)"
+ *   "Capitán de Yate Cataluña 2025 Convocatoria 2025" → " (convocatoria 2025)"
  */
 function varianteDe(info) {
   const t = info.toLowerCase();
   const partes = [];
 
-  if (t.includes('girona')) partes.push('Girona');
+  for (const ciudad of ['girona', 'tarragona', 'barcelona', 'lleida']) {
+    if (t.includes(ciudad)) { partes.push(ciudad.charAt(0).toUpperCase() + ciudad.slice(1)); break; }
+  }
 
   const mex = t.match(/examen\s+(\d)/);
   if (mex) partes.push(`examen ${mex[1]}`);
+
+  const mconv = t.match(/convocatoria\s+(\d{4})/);
+  if (mconv && !mesDe(info)) partes.push(`convocatoria ${mconv[1]}`);
 
   if (!partes.length) return '';
   return ` (${partes.join(', ')})`;

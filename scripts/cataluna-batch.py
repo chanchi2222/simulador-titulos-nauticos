@@ -12,6 +12,7 @@ import sys
 import json
 import time
 import urllib.request
+import urllib.error
 import subprocess
 import cv2
 import numpy as np
@@ -25,13 +26,29 @@ OUT_DIR = 'scripts/tmp_vis/batch'
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
-def fetch(url, dest=None, referer='https://mundobarco.com/'):
-    req = urllib.request.Request(url, headers={'User-Agent': UA, 'Referer': referer})
-    data = urllib.request.urlopen(req, timeout=90).read()
-    if dest:
-        with open(dest, 'wb') as f:
-            f.write(data)
-    return data
+def fetch(url, dest=None, referer='https://mundobarco.com/', retries=4):
+    """Descarga con reintentos y espera exponencial (mundobarco limita a 429)."""
+    last = None
+    for intento in range(retries):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': UA, 'Referer': referer})
+            data = urllib.request.urlopen(req, timeout=90).read()
+            if dest:
+                with open(dest, 'wb') as f:
+                    f.write(data)
+            return data
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code == 429:
+                espera = 5 * (intento + 1) ** 2   # 5, 20, 45 s
+                print(f'   ⏳ 429, esperando {espera}s...')
+                time.sleep(espera)
+                continue
+            raise
+        except Exception as e:
+            last = e
+            time.sleep(3)
+    raise last if last else RuntimeError('descarga fallida')
 
 
 def get_pairs(year):
@@ -117,7 +134,7 @@ def main():
             'questions': questions, 'answers': answers, 'ok': ok,
         })
 
-        time.sleep(0.6)
+        time.sleep(3.5)
 
     path = os.path.join(OUT_DIR, f'cataluna-{year}.json')
     json.dump(resultados, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
@@ -132,3 +149,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
