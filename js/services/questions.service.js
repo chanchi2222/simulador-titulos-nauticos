@@ -116,7 +116,9 @@ export const QuestionService = {
       .from('questions')
       .select('*, exams!inner(region)') 
       .ilike('module', `%${topic}%`)
-      .eq('license_type', licenseType);
+      .eq('license_type', licenseType)
+      // Excluir preguntas que necesitan material externo no disponible
+      .is('needs_material', null);
 
     // 2. Filtro de región
     if (region !== 'all') {
@@ -146,6 +148,7 @@ export const QuestionService = {
         .select('*')
         .ilike('module', `%${topic}%`)
         .eq('license_type', licenseType)
+        .is('needs_material', null)
         .limit(limit);
 
       return data || [];
@@ -159,6 +162,7 @@ export const QuestionService = {
       .select('*')
       .ilike('module', `%${topic}%`)
       .eq('license_type', licenseType)
+      .is('needs_material', null)
       .not('image_url', 'is', null)
       .limit(limit * 3);
 
@@ -216,6 +220,9 @@ export const QuestionService = {
         .from('questions')
         .select(selectStr)
         .eq('license_type', licenseType)
+        // ✅ Excluir preguntas que necesitan material externo (Anuario, Almanaque,
+        // carta) y que la app no puede proporcionar: aparecerían como irresolubles.
+        .is('needs_material', null)
         .range(0, pageSize - 1);
 
       if (excludeCarta) {

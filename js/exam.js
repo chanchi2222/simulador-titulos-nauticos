@@ -532,6 +532,57 @@ document.body.classList.remove('mode-survival');
 
 
 
+/**
+ * Construye el bloque visual con la tabla de mareas de referencia.
+ * Los datos proceden de la API oficial del Instituto Hidrográfico de la Marina.
+ */
+function buildTideTableBlock(data) {
+    const wrap = document.createElement('div');
+    wrap.className = "mb-4 rounded-lg border border-blue-200 bg-blue-50 overflow-hidden";
+
+    const fecha = (data.date || '').split('-').reverse().join('/');
+
+    const filas = (data.tides || []).map(t => {
+        const esPlea = /plea/i.test(t.tipo);
+        return `
+          <tr class="border-t border-blue-100">
+            <td class="py-1.5 px-3 text-xs font-bold ${esPlea ? 'text-blue-700' : 'text-slate-600'}">
+              ${esPlea ? 'Pleamar' : 'Bajamar'}
+            </td>
+            <td class="py-1.5 px-3 text-xs font-mono text-slate-700">${escapeHtml(t.hora)}</td>
+            <td class="py-1.5 px-3 text-xs font-mono font-bold text-slate-800">${Number(t.altura).toFixed(3)} m</td>
+          </tr>`;
+    }).join('');
+
+    wrap.innerHTML = `
+      <div class="px-3 py-2 bg-blue-100 flex items-center justify-between gap-2">
+        <span class="text-[11px] font-extrabold text-blue-900 uppercase tracking-wide">
+          🌊 Tabla de mareas
+        </span>
+        <span class="text-[10px] text-blue-700 font-bold">
+          ${escapeHtml(data.port || '')} · ${escapeHtml(fecha)}
+        </span>
+      </div>
+      <table class="w-full">
+        <thead>
+          <tr class="text-[10px] uppercase text-blue-700">
+            <th class="py-1 px-3 text-left font-bold">Marea</th>
+            <th class="py-1 px-3 text-left font-bold">Hora</th>
+            <th class="py-1 px-3 text-left font-bold">Altura</th>
+          </tr>
+        </thead>
+        <tbody>${filas}</tbody>
+      </table>
+      <div class="px-3 py-1.5 bg-blue-50 border-t border-blue-100">
+        <span class="text-[10px] text-blue-600">
+          Fuente: ${escapeHtml(data.source || 'IHM')}
+        </span>
+      </div>
+    `;
+
+    return wrap;
+}
+
 function createQuestionCard(q, index) {
     const card = document.createElement('div');
     card.id = `question-card-${index}`;
@@ -578,6 +629,11 @@ function createQuestionCard(q, index) {
         </div>
         <h3 class="text-lg font-bold text-slate-800 mb-4">${index + 1}. ${escapeHtml(q.question_text || q.question)}</h3>
     `;
+
+    // 📐 DATOS DE REFERENCIA (p. ej. tabla de mareas oficial del IHM)
+    if (q.reference_data && q.reference_data.type === 'tide_table') {
+        card.appendChild(buildTideTableBlock(q.reference_data));
+    }
 
     // ⭐ EVENTO CLICK ESTRELLA
     const starBtn = card.querySelector('.vip-star-btn');
