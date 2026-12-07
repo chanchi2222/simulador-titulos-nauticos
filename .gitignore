@@ -62,3 +62,5 @@ scripts/exam-agent/archive/sources.json
 
 # Manifiesto local de tablas
 scripts/reference-tables-manifest.json
+
+scripts/tmp_vis/
