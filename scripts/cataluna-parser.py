@@ -85,8 +85,13 @@ def extract_answers(pdf_path, work_dir, n_questions=45):
 
 
 # ── 2. Extraer PREGUNTAS del examen ──────────────────────────────────────
-# Líneas de marca de agua y pie de página que hay que eliminar
-WATERMARK = re.compile(r'^[A-ZÁÉÍÓÚÑ\'’\s\.]{1,18}$')
+# Líneas de marca de agua y pie de página que hay que eliminar.
+# OJO: los PDF de Cataluña usan glifos de fuentes de símbolos (U+F0B7 y
+# similares) como viñeta. Hay que limpiarlos antes de comparar, si no la
+# cabecera "UT2 ..." no se detecta y se cuela como si fuera una opción.
+PRIVATE_USE = re.compile(r'[\ue000-\uf8ff]')
+
+WATERMARK = re.compile(r'^[A-ZÁÉÍÓÚÑ\'’\s\.,:]{1,22}$')
 FOOTER_PATTERNS = [
     r'Carrer del Mediterrani.*',
     r'43860 L.Ametlla de Mar.*',
@@ -109,29 +114,35 @@ FOOTER_PATTERNS = [
     r'Nom i cognoms:.*',
     r'Nombre y apellidos:.*',
     r'NIF/.*',
-    r'^\s*UT\d+ .*',                    # cabecera de unidad "UT1 Nomenclatura..."
-    r'^\s*\(\d+-\d+\)\s*$',             # rango "(1-4)"
-    r'^\s*\d+\s*/\s*\d+\s*$',           # numeración de página
+    r'^\W*UT\d*\b.*',                  # cabecera de unidad: "UT1 Nomenclatura..."
+    r'^\W*\(\d+-\d+\)\W*$',            # rango "(1-4)"
+    r'^\W*\d+\s*/\s*\d+\W*$',          # numeración de página
 ]
 FOOTER_RE = re.compile('|'.join(FOOTER_PATTERNS), re.IGNORECASE)
 
+def limpiar_simbolos(s):
+    """Quita glifos de fuentes de símbolos (viñetas, adornos)."""
+    return PRIVATE_USE.sub('', s)
+
 def clean_text(s):
     """Limpia marcas de agua, pies de página y bilingüismo."""
+    s = limpiar_simbolos(s)
     s = re.sub(r'\s+', ' ', s).strip()
 
-    # Cortar en cuanto aparezca un pie de página
+    # Cortar en cuanto aparezca un pie de página o cabecera de unidad
     m = FOOTER_RE.search(s)
     if m:
         s = s[:m.start()].strip()
 
     # Quitar fragmentos de marca de agua sueltos al final (mayúsculas cortas)
-    s = re.sub(r'\s+[A-ZÁÉÍÓÚÑ\'’\s\.]{1,15}$', '', s).strip()
+    s = re.sub(r'\s+[A-ZÁÉÍÓÚÑ\'’\s\.,:]{1,22}$', '', s).strip()
 
-    # Bilingüe en la MISMA línea: "català / castellano" → castellano
-    if ' / ' in s or '/¿' in s or '/ ¿' in s:
-        partes_ = re.split(r'\s*/\s*', s)
+    # Bilingüe: "català / castellano" → quedarse con el castellano (último
+    # segmento), pero solo si el resultado tiene contenido real.
+    if ' / ' in s:
+        partes_ = [x.strip() for x in re.split(r'\s*/\s*', s) if x.strip()]
         if len(partes_) >= 2 and len(partes_[-1]) > 2:
-            s = partes_[-1].strip()
+            s = partes_[-1]
 
     # Bilingüe en LÍNEAS separadas: catalán primero, castellano empieza por "¿"
     if '¿' in s:
@@ -149,7 +160,7 @@ def extract_questions(pdf_path, work_dir, n_questions=45):
     # Quitar líneas de marca de agua y pies
     lineas = []
     for ln in text.split('\n'):
-        s = ln.strip()
+        s = limpiar_simbolos(ln).strip()
         if not s:
             continue
         if WATERMARK.match(s) and len(s) <= 18:
@@ -222,5 +233,6 @@ if __name__ == '__main__':
     json.dump({'questions': questions, 'answers': answers},
               open('scripts/tmp_vis/parsed.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
     print('\nGuardado parsed.json')
+
 
 
