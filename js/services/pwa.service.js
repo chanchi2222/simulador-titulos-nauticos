@@ -72,6 +72,15 @@ export class PWAService {
    * Muestra prompt para actualizar la app
    */
   static showUpdatePrompt(updateSW) {
+    // Nunca cambiamos el bundle a mitad de un examen: esperamos a que termine.
+    const examContainer = document.getElementById('exam-container');
+    const inExam = examContainer && !examContainer.classList.contains('hidden');
+    if (inExam) {
+      logger.log('[PWA] Actualización aplazada hasta terminar el examen');
+      document.addEventListener('history-updated', () => PWAService.showUpdatePrompt(updateSW), { once: true });
+      return;
+    }
+
     const banner = document.createElement('div');
     banner.id = 'pwa-update-banner';
     banner.className = 'fixed top-0 left-0 w-full bg-blue-600 text-white p-3 text-center z-50 shadow-lg animate-fade-in';

@@ -3,6 +3,7 @@
  * Gestiona el modal de "Función Bloqueada" (Upselling contextual).
  */
 import { showPremiumModal } from './modals.ui.js';
+import { track } from '../utils/analytics.js';
 
 export const ProModalUI = {
     /**
@@ -12,6 +13,9 @@ export const ProModalUI = {
     show(featureKey) {
         const modal = document.getElementById('feature-locked-modal');
         if (!modal) return;
+
+        // 📈 Cada vez que se topa con el muro PRO
+        track('pro_wall_shown', { feature: featureKey || 'unknown' });
 
         const content = this.getContent(featureKey);
         

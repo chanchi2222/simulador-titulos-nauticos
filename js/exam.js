@@ -25,8 +25,11 @@ import { ProModalUI } from './ui/proModal.ui.js';
 import { renderResultsRadarChart } from './ui/charts.ui.js';
 import { createOptionsGrid } from './ui/question.ui.js';
 import { escapeHtml } from './utils/html.js';
+import { createExplanationBlock } from './ui/feedback.ui.js';
+import { renderDetailedResults } from './ui/results.ui.js';
 import confetti from 'canvas-confetti';
 import { logger } from './utils/logger.js';
+import { track } from './utils/analytics.js';
 import { TimerPickerUI } from './ui/timerPicker.ui.js';
 import { QuestionTimer } from './ui/questionTimer.ui.js';
 import { getLicenseConfig } from './config.js';
@@ -422,6 +425,15 @@ async function handleSurvivalAnswer(option) {
     const correct = getCorrectOption(question);
     const isCorrect = option === correct;
 
+    // 🧾 Guardamos la jugada para que el servidor pueda recalcular la puntuación.
+    const questionId = Number(question?.id);
+    if (Number.isFinite(questionId)) {
+      mutations.addSurvivalAnswer({
+        question_id: questionId,
+        selected: ['a', 'b', 'c', 'd'].indexOf(String(option).toLowerCase())
+      });
+    }
+
     // 👉 FEEDBACK VISUAL
     mutations.setAnswers({ 0: option });
     renderSurvivalQuestion();
@@ -471,6 +483,34 @@ async function saveSurvivalScore(score) {
   if (!supabase || !state.user?.data || score <= 0) return;
 
   try {
+    // 🔒 El servidor recuenta los aciertos con la secuencia de la partida.
+    // Ver supabase/migrations/20261207_secure_survival_scores.sql
+    const items = (state.survival.answered || []).filter(i => i.selected >= 0);
+
+    if (items.length > 0) {
+      const { data, error } = await supabase.rpc('submit_survival_score', {
+        p_license_type: licenseType,
+        p_items: items
+      });
+
+      if (!error) {
+        logger.log('Puntuación de supervivencia verificada en servidor:', data);
+        track('survival_finished', {
+          license: licenseType,
+          score: data?.score ?? score,
+          is_record: data?.saved === true
+        });
+        return;
+      }
+
+      if (!isMissingRpc(error)) {
+        logger.error('submit_survival_score rechazó la partida:', error);
+        return;
+      }
+
+      logger.warn('Migración de supervivencia pendiente; guardando con el método antiguo.');
+    }
+
     // Obtenemos el mejor score previo del usuario
     const { data: best, error } = await supabase
       .from('survival_scores')
@@ -677,11 +717,9 @@ function createQuestionCard(q, index) {
     const showFeedback = state.exam.isFinished || 
   ((state.exam.isStudyMode || state.exam.mode === 'survival') && isAnswered);
 
-    if (showFeedback && (q.explanation || q.rationale)) {
-        const feedbackDiv = document.createElement('div');
-        feedbackDiv.className = "mt-4 p-4 bg-blue-50 border-l-4 border-blue-500 text-slate-700 text-sm rounded-r-lg shadow-sm";
-        feedbackDiv.innerHTML = `<div class="flex items-start gap-3"><span class="text-xl">💡</span><div><span class="font-bold text-blue-900 block mb-1">Explicación:</span><div class="leading-relaxed">${escapeHtml(q.explanation || q.rationale)}</div></div></div>`;
-        card.appendChild(feedbackDiv);
+    if (showFeedback) {
+        const feedback = createExplanationBlock(q);
+        if (feedback) card.appendChild(feedback);
     }
 
     // Nota personal (si la pregunta está marcada o tiene nota)
@@ -1350,6 +1388,45 @@ export async function startSurvivalMode() {
 
 // --- RESULTADOS Y FINALIZACIÓN ---
 
+/**
+ * Convierte el examen en la lista que espera submit_exam_result():
+ * [{ question_id, selected }] con selected 0-3, o null si no se respondió.
+ * Las respuestas visibles son letras ('a'-'d'), así que se traducen aquí.
+ */
+function buildAnswerItems() {
+  const questions = state.exam?.data?.questions || [];
+  const answers = state.exam?.answers || {};
+  const letters = ['a', 'b', 'c', 'd'];
+  const items = [];
+
+  questions.forEach((q, index) => {
+    const questionId = Number(q?.id);
+    if (!Number.isFinite(questionId)) return;
+
+    const raw = answers[index];
+    let selected = null;
+
+    if (raw !== undefined && raw !== null) {
+      const asNumber = Number(raw);
+      selected = Number.isInteger(asNumber) && asNumber >= 0 && asNumber <= 3
+        ? asNumber
+        : letters.indexOf(String(raw).toLowerCase());
+      if (selected < 0) selected = null;
+    }
+
+    items.push({ question_id: questionId, selected });
+  });
+
+  return items;
+}
+
+/** true cuando la migración de 20261207 aún no está aplicada en la BD. */
+function isMissingRpc(error) {
+  const code = error?.code || '';
+  const message = error?.message || '';
+  return code === 'PGRST202' || /could not find the function|submit_(?:exam_result|survival_score).*does not exist/i.test(message);
+}
+
 async function saveResultToDB(score, total, examId, examTitle) {
   const supabase = getSupabase();
   if (!supabase || !state.user.data) return;
@@ -1366,6 +1443,40 @@ async function saveResultToDB(score, total, examId, examTitle) {
   const mode = state.exam.usageType || state.exam.mode || 'exam';
 
   try {
+    // 🔒 La nota la calcula el servidor comparando con questions.correct_index.
+    // Ver supabase/migrations/20261207_secure_exam_results.sql
+    const items = buildAnswerItems();
+
+    if (items.length > 0) {
+      const { data, error } = await supabase.rpc('submit_exam_result', {
+        p_exam_id: safeExamId,
+        p_license_type: licenseType,
+        p_mode: mode,
+        p_items: items
+      });
+
+      if (!error) {
+        logger.log('Resultado verificado en servidor:', data);
+        track('exam_finished', {
+          mode,
+          license: licenseType,
+          score: data?.score ?? score,
+          total: data?.total ?? total
+        });
+        return;
+      }
+
+      if (!isMissingRpc(error)) {
+        logger.error('submit_exam_result rechazó el resultado:', error);
+        if (String(error.message || '').includes('daily_limit_reached')) {
+          showToast('Has llegado al límite de hoy. Vuelve mañana o pásate a PRO.', 'info', 6000);
+        }
+        return;
+      }
+
+      logger.warn('Migración 20261207 pendiente; guardando con el método antiguo.');
+    }
+
     const payload = {
       user_id: state.user.data.id,
       // exam_title: examTitle || 'Examen', // ⚠️ COMENTADO: Error PGRST204 (Columna no existe en DB)
@@ -1395,7 +1506,11 @@ async function saveResultToDB(score, total, examId, examTitle) {
         }
     }
 
-    if (error) logger.error('Error saving result:', error);
+    if (error) {
+      logger.error('Error saving result:', error);
+    } else {
+      track('exam_finished', { mode, license: licenseType, score, total });
+    }
   } catch (e) {
     logger.error('Error en saveResultToDB:', e);
   }
@@ -1428,78 +1543,6 @@ async function saveFailuresToDB(questions, answers, examId) {
     if (records.length > 0) {
         await supabase.from('user_failures').insert(records);
     }
-}
-
-function renderDetailedResults() {
-    const container = document.getElementById('results-content');
-    if (!container) return;
-
-    let html = '<div class="space-y-4">';
-    const questions = state.exam.data.questions;
-    const answers = state.exam.answers;
-
-    questions.forEach((q, index) => {
-        const userAnswer = answers[index];
-        const correctOpt = getCorrectOption(q);
-        
-        const isCorrect = userAnswer === correctOpt;
-        const isUnanswered = userAnswer === undefined;
-
-        let cardClasses = 'p-4 rounded-lg border review-card ';
-        if (isCorrect) {
-            cardClasses += 'bg-emerald-50 border-emerald-200 review-correct';
-        } else if (isUnanswered) {
-            cardClasses += 'bg-slate-100 border-slate-200 review-failed review-unanswered';
-        } else {
-            cardClasses += 'bg-red-50 border-red-200 review-failed';
-        }
-
-        html += `<div class="${cardClasses}">`;
-        html += `<h4 class="font-bold text-slate-800 mb-3">${index + 1}. ${escapeHtml(q.question_text || q.question)}</h4>`;
-        
-        const letters = ['a', 'b', 'c', 'd'];
-        // Soporta tanto array ["op1","op2",...] como objeto {a:"op1",b:"op2",...}
-        let options;
-        if (Array.isArray(q.options) && q.options.length > 0) {
-            options = q.options;
-        } else if (q.options && typeof q.options === 'object') {
-            options = letters.map(l => q.options[l] || '');
-        } else {
-            options = letters.map(l => q[`option_${l}`] || q[l] || '');
-        }
-        
-        html += '<div class="space-y-2 mb-4">';
-        options.forEach((optText, i) => {
-            if (!optText) return;
-            const letter = letters[i];
-            const isSelected = userAnswer === letter;
-            const isTheCorrect = letter === correctOpt;
-
-            let optClasses = 'p-3 rounded-md text-sm flex items-start gap-3 ';
-            if (isTheCorrect) {
-                optClasses += 'bg-emerald-100 text-emerald-800 font-medium';
-            } else if (isSelected) {
-                optClasses += 'bg-red-100 text-red-800';
-            } else {
-                optClasses += 'bg-white text-slate-700';
-            }
-            
-            html += `<div class="${optClasses}"><span class="font-bold uppercase">${letter})</span><span>${escapeHtml(optText)}</span></div>`;
-        });
-        html += '</div>';
-
-        if (q.explanation || q.rationale) {
-            if (state.user.isPremium || state.user.isTrialActive) {
-                html += `<div class="mt-4 p-3 bg-blue-50 border-l-4 border-blue-500 text-slate-700 text-sm rounded-r-lg"><p class="font-bold text-blue-900 mb-1">💡 Explicación:</p><div class="leading-relaxed">${escapeHtml(q.explanation || q.rationale)}</div></div>`;
-            } else {
-                html += `<div class="mt-4 p-3 bg-gray-100 text-gray-500 text-sm rounded flex items-center gap-2 cursor-pointer" data-action="showPremiumModal"><span>🔒 Desbloquear explicación</span><span class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">PRO</span></div>`;
-            }
-        }
-        html += `</div>`;
-    });
-
-    html += '</div>';
-    container.innerHTML = html;
 }
 
 export function filterResultsFailures(target) {

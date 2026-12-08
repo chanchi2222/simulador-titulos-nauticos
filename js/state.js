@@ -64,7 +64,8 @@ export const state = {
     licenseType: null,   // Tipo de licencia en modo survival
     lives: 3,
     score: 0,
-    currentQuestion: null
+    currentQuestion: null,
+    answered: []         // [{ question_id, selected }] para verificar la puntuación en servidor
   },
 
   /* =========================

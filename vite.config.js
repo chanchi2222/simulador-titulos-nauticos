@@ -5,7 +5,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   plugins: [
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt' en vez de 'autoUpdate': el service worker nuevo espera y avisa,
+      // así no se cambia el bundle a mitad de un examen.
+      registerType: 'prompt',
       includeAssets: ['icons/*.png'],
 
       manifest: {

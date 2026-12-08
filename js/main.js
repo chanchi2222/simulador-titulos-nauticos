@@ -31,11 +31,18 @@ import { showWeeklyReportIfNeeded } from './ui/weeklyReport.ui.js';
 import { AchievementsService } from './services/achievements.service.js';
 import { NotificationService } from './services/notifications.service.js';
 import { QuestionService } from './services/questions.service.js';
+import { ErrorReporting } from './services/errorReporting.service.js';
+import { track, trackDailyReturn } from './utils/analytics.js';
 
 // ---------------------------------
 // SUPABASE
 // ---------------------------------
 const supabase = getSupabase();
+
+// 🚨 Errores a Supabase (antes de cualquier otra cosa)
+ErrorReporting.init();
+// 📅 Visita del día para el embudo
+trackDailyReturn();
 
 // ---------------------------------
 // UI HELPERS
@@ -238,6 +245,12 @@ async function initApp() {
           id: session.user.id,
           email: session.user.email,
         });
+
+        // 📈 Alta nueva: la cuenta se creó hace menos de 10 minutos
+        const createdAt = new Date(session.user.created_at || 0).getTime();
+        if (createdAt && Date.now() - createdAt < 10 * 60 * 1000) {
+          track('signup');
+        }
 
         await loadUserHistorySafe(session.user.id);
         

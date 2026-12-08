@@ -70,11 +70,32 @@ export function renderStudyPlan() {
 
   const plan = generateWeekPlan();
   const today = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  const daysLeft = getDaysUntilExam();
+  const weakTopics = getWeakTopics();
+  const focus = weakTopics[0] || plan[0].text;
+
+  const todayBlock = daysLeft !== null && daysLeft <= 3
+    ? { text: 'Simulacro oficial', detail: 'Un examen completo, con tiempo real.', action: 'startOfficialSimulacro', limit: 0 }
+    : { text: focus, detail: '10 preguntas de lo que más fallas.', action: 'startTopicPracticeExam', limit: 10 };
+
+  const actionAttrs = todayBlock.action === 'startOfficialSimulacro'
+    ? 'data-action="startOfficialSimulacro"'
+    : `data-action="startTopicPracticeExam" data-topic="${escapeHtml(todayBlock.text)}" data-limit="${todayBlock.limit}" data-mode="failures"`;
 
   container.classList.remove('hidden');
   container.innerHTML = `
     <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-xl p-4 mb-4">
-      <h3 class="text-sm font-bold text-slate-700 mb-3">📋 Tu plan de esta semana</h3>
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-700">📋 Hoy toca</h3>
+          <p class="text-base font-extrabold text-slate-800 leading-tight">${escapeHtml(todayBlock.text)}</p>
+          <p class="text-[11px] text-slate-500">${escapeHtml(todayBlock.detail)}</p>
+        </div>
+        <button ${actionAttrs}
+          class="shrink-0 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition">
+          Empezar
+        </button>
+      </div>
       <div class="grid grid-cols-7 gap-1 text-center">
         ${plan.map(day => `
           <div class="flex flex-col items-center gap-1 p-1 rounded-lg ${day.date === today ? 'bg-blue-100 ring-2 ring-blue-400' : ''}">

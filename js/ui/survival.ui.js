@@ -7,6 +7,7 @@ import { state } from '../state.js';
 import { mutations } from '../state/mutations.js';
 import { createOptionsGrid } from './question.ui.js';
 import { escapeHtml } from '../utils/html.js';
+import { createExplanationBlock } from './feedback.ui.js';
 import { getCorrectOption } from '../core/exam.engine.js';
 
 let lastRenderedLives = null;
@@ -114,11 +115,9 @@ if (scoreEl) {
 
   // Mostrar explicación tras responder
   const isAnswered = !!state.exam.answers[0];
-  if (isAnswered && (q.explanation || q.rationale)) {
-    const feedbackDiv = document.createElement('div');
-    feedbackDiv.className = "mt-4 p-4 bg-blue-50 border-l-4 border-blue-500 text-slate-700 text-sm rounded-r-lg shadow-sm";
-    feedbackDiv.innerHTML = `<div class="flex items-start gap-3"><span class="text-xl">💡</span><div><span class="font-bold text-blue-900 block mb-1">Explicación:</span><div class="leading-relaxed">${escapeHtml(q.explanation || q.rationale)}</div></div></div>`;
-    card.appendChild(feedbackDiv);
+  if (isAnswered) {
+    const feedback = createExplanationBlock(q);
+    if (feedback) card.appendChild(feedback);
   }
 
   container.appendChild(card);

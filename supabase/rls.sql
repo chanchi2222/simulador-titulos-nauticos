@@ -124,12 +124,11 @@ for select
 to authenticated
 using (user_id = auth.uid());
 
+-- INSERT cerrado a propósito: la fila solo la escribe public.submit_exam_result(),
+-- que recalcula la nota contra questions.correct_index. Sin esto, cualquier
+-- cliente podía insertar un 100/100 directamente.
+-- Ver supabase/migrations/20261207_secure_exam_results.sql
 drop policy if exists "exam_results_own_insert" on public.exam_results;
-create policy "exam_results_own_insert"
-on public.exam_results
-for insert
-to authenticated
-with check (user_id = auth.uid());
 
 drop policy if exists "exam_results_own_delete" on public.exam_results;
 create policy "exam_results_own_delete"
@@ -171,12 +170,10 @@ for select
 to authenticated
 using (true);
 
+-- INSERT cerrado: la fila solo la escribe public.submit_survival_score(), que
+-- recalcula los aciertos contra questions.correct_index.
+-- Ver supabase/migrations/20261207_secure_survival_scores.sql
 drop policy if exists "survival_scores_own_insert" on public.survival_scores;
-create policy "survival_scores_own_insert"
-on public.survival_scores
-for insert
-to authenticated
-with check (user_id = auth.uid());
 
 drop policy if exists "survival_scores_own_delete" on public.survival_scores;
 create policy "survival_scores_own_delete"

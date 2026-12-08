@@ -142,6 +142,11 @@ export const mutations = {
     state.survival.lives = 3;
     state.survival.score = 0;
     state.survival.currentQuestion = null;
+    state.survival.answered = [];
+  },
+
+  addSurvivalAnswer(item) {
+    state.survival.answered.push(item);
   },
 
   setSurvivalActive(val) {
