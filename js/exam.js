@@ -623,6 +623,106 @@ function buildTideTableBlock(data) {
     return wrap;
 }
 
+/**
+ * Construye el bloque visual con los datos del Almanaque Náutico.
+ * Se usa en las preguntas CY de astronomía: el alumno interpola con la tabla
+ * de incrementos, igual que con el libro en papel.
+ *
+ * reference_data.type === 'almanac'
+ *   body: 'aries'  → gha_aries_0h
+ *         'sun'    → hourly: [{h, gha, dec}]
+ *         'star:N' → star, star_number, sha, dec, gha_aries_0h
+ */
+function buildAlmanacBlock(data) {
+    const wrap = document.createElement('div');
+    wrap.className = "mb-4 rounded-lg border border-amber-200 bg-amber-50 overflow-hidden";
+
+    const fecha = (data.date || '').split('-').reverse().join('/');
+    const esAries = data.body === 'aries';
+    const esSol = data.body === 'sun';
+    const esEstrella = typeof data.body === 'string' && data.body.startsWith('star');
+
+    const grados = v => {
+        const g = ((Number(v) % 360) + 360) % 360;
+        const d = Math.floor(g);
+        const m = (g - d) * 60;
+        return `${d}° ${m.toFixed(1).padStart(4, '0')}′`;
+    };
+
+    let cuerpo = '';
+
+    if (esAries) {
+        cuerpo = `
+          <div class="px-3 py-3">
+            <div class="text-[11px] text-amber-800 font-bold mb-1">Horario de Aries a 0h UT</div>
+            <div class="font-mono text-lg font-bold text-amber-900">${grados(data.gha_aries_0h)}</div>
+            <div class="text-[10px] text-amber-700 mt-2">
+              Suma los incrementos de la tabla de incrementos y correcciones para la hora UT del ejercicio.
+            </div>
+          </div>`;
+    } else if (esSol) {
+        const filas = (data.hourly || []).map(r => `
+          <tr class="border-t border-amber-100">
+            <td class="py-0.5 px-2 text-[11px] font-mono text-amber-700">${String(r.h).padStart(2, '0')}h</td>
+            <td class="py-0.5 px-2 text-[11px] font-mono font-bold text-amber-900">${grados(r.gha)}</td>
+            <td class="py-0.5 px-2 text-[11px] font-mono text-amber-800">${Number(r.dec) >= 0 ? '+' : '−'}${grados(Math.abs(r.dec))}</td>
+          </tr>`).join('');
+        cuerpo = `
+          <div class="max-h-64 overflow-y-auto">
+            <table class="w-full">
+              <thead class="sticky top-0 bg-amber-100">
+                <tr class="text-[10px] uppercase text-amber-700">
+                  <th class="py-1 px-2 text-left font-bold">UT</th>
+                  <th class="py-1 px-2 text-left font-bold">hG ☉</th>
+                  <th class="py-1 px-2 text-left font-bold">Dec ☉</th>
+                </tr>
+              </thead>
+              <tbody>${filas}</tbody>
+            </table>
+          </div>`;
+    } else if (esEstrella) {
+        cuerpo = `
+          <div class="px-3 py-3 grid grid-cols-2 gap-3">
+            <div>
+              <div class="text-[10px] text-amber-700 font-bold uppercase">Estrella</div>
+              <div class="text-sm font-bold text-amber-900">${escapeHtml(data.star || '')} (nº ${escapeHtml(String(data.star_number || ''))})</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-amber-700 font-bold uppercase">Ángulo sidéreo</div>
+              <div class="font-mono text-sm font-bold text-amber-900">${grados(data.sha)}</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-amber-700 font-bold uppercase">Declinación</div>
+              <div class="font-mono text-sm font-bold text-amber-900">${Number(data.dec) >= 0 ? '+' : '−'}${grados(Math.abs(data.dec))}</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-amber-700 font-bold uppercase">Aries 0h UT</div>
+              <div class="font-mono text-sm font-bold text-amber-900">${grados(data.gha_aries_0h)}</div>
+            </div>
+          </div>
+          <div class="px-3 pb-2 text-[10px] text-amber-700">
+            hG★ = horario de Aries a la hora UT + ángulo sidéreo de la estrella.
+          </div>`;
+    }
+
+    wrap.innerHTML = `
+      <div class="px-3 py-2 bg-amber-100 flex items-center justify-between gap-2">
+        <span class="text-[11px] font-extrabold text-amber-900 uppercase tracking-wide">
+          🧭 Almanaque Náutico
+        </span>
+        <span class="text-[10px] text-amber-700 font-bold">
+          ${escapeHtml(String(data.year || ''))} · ${escapeHtml(fecha)}
+        </span>
+      </div>
+      ${cuerpo}
+      <div class="px-3 py-1.5 bg-amber-50 border-t border-amber-100">
+        <span class="text-[10px] text-amber-600">Fuente: ${escapeHtml(data.source || 'Almanaque Náutico Perseis')}</span>
+      </div>
+    `;
+
+    return wrap;
+}
+
 function createQuestionCard(q, index) {
     const card = document.createElement('div');
     card.id = `question-card-${index}`;
@@ -673,6 +773,11 @@ function createQuestionCard(q, index) {
     // 📐 DATOS DE REFERENCIA (p. ej. tabla de mareas oficial del IHM)
     if (q.reference_data && q.reference_data.type === 'tide_table') {
         card.appendChild(buildTideTableBlock(q.reference_data));
+    }
+
+    // 🧭 DATOS DEL ALMANAQUE NÁUTICO (CY: Aries, Sol, estrellas)
+    if (q.reference_data && q.reference_data.type === 'almanac') {
+        card.appendChild(buildAlmanacBlock(q.reference_data));
     }
 
     // ⭐ EVENTO CLICK ESTRELLA
