@@ -7,6 +7,7 @@ import { state } from './state.js';
 import { mutations } from './state/mutations.js';
 import { showToast } from './ui/toast.ui.js';
 import { closeAuthModal, openAuthModal } from './ui/modals.ui.js';
+import { logger } from './utils/logger.js';
 
 const supabase = getSupabase();
 
@@ -100,7 +101,7 @@ export async function handleAuth(event) {
             closeAuthModal();
         }
     } catch (e) {
-        console.error("Error Auth:", e.message);
+        logger.error("Error Auth:", e.message);
         showToast("Error: Credenciales incorrectas o fallo de red", "error");
     } finally {
         if (submitBtn) {
@@ -124,7 +125,7 @@ export async function signInWithGoogle() {
     });
 
     if (error) {
-        console.error("Google Auth Error:", error);
+        logger.error("Google Auth Error:", error);
         showToast("Error al conectar con Google", "error");
     }
 }
@@ -150,7 +151,7 @@ export async function resetPassword() {
       5000
     );
   } catch (e) {
-    console.error("Reset password error:", e);
+    logger.error("Reset password error:", e);
     showToast("Error enviando el email de recuperación", "error");
   }
 }
@@ -175,7 +176,7 @@ export async function handleLogout() {
       openAuthModal('login');
     }, 300);
   } catch (e) {
-    console.error("Logout error:", e);
+    logger.error("Logout error:", e);
     showToast("Error al cerrar sesión", "error");
   }
 }

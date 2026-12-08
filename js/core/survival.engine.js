@@ -7,6 +7,7 @@
 
 import { QuestionService } from '../services/questions.service.js';
 import { getCorrectOption } from './exam.engine.js';
+import { logger } from '../utils/logger.js';
 
 let questionQueue = [];
 let isFetching = false;
@@ -44,10 +45,10 @@ export const SurvivalEngine = {
       if (questions && questions.length > 0) {
         questionQueue.push(...questions);
       } else {
-        console.warn("⚠️ SurvivalEngine: Servidor devolvió 0 preguntas.");
+        logger.warn("⚠️ SurvivalEngine: Servidor devolvió 0 preguntas.");
       }
     } catch (e) {
-      console.error('Error recargando cola de supervivencia', e);
+      logger.error('Error recargando cola de supervivencia', e);
     } finally {
       isFetching = false;
     }

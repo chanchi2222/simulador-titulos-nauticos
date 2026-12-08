@@ -1,3 +1,4 @@
+import { logger } from '../utils/logger.js';
 /**
  * js/services/offlineCache.service.js
  * Cache de preguntas en IndexedDB para modo offline.
@@ -35,7 +36,7 @@ export const OfflineCacheService = {
       });
       db.close();
     } catch (e) {
-      console.warn('[OfflineCache] Error caching:', e);
+      logger.warn('[OfflineCache] Error caching:', e);
     }
   },
 
@@ -59,7 +60,7 @@ export const OfflineCacheService = {
       }
       return filtered.slice(0, limit);
     } catch (e) {
-      console.warn('[OfflineCache] Error reading:', e);
+      logger.warn('[OfflineCache] Error reading:', e);
       return [];
     }
   },

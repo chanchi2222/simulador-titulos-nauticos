@@ -7,6 +7,7 @@ import { state } from '../state.js';
 import { mutations } from '../state/mutations.js';
 import { LICENSE_CONFIGS } from '../config.js';
 import { showToast } from './toast.ui.js';
+import { logger } from '../utils/logger.js';
 
 /**
  * Renderiza el selector de licencia en el home
@@ -76,7 +77,7 @@ export function handleLicenseChange(licenseType) {
   const config = LICENSE_CONFIGS[licenseType];
 
   if (!config) {
-    console.error('Invalid license type:', licenseType);
+    logger.error('Invalid license type:', licenseType);
     return;
   }
 
@@ -105,7 +106,7 @@ export function initLicenseSelector() {
       localStorage.setItem('preferred_license', 'PER');
     }
   } catch (e) {
-    console.error('Error loading license preference:', e);
+    logger.error('Error loading license preference:', e);
     mutations.setActiveLicense('PER');
   }
 

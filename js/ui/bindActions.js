@@ -114,6 +114,7 @@ import { filterResultsFailures } from "../exam.js";
 
 // Estado
 import { mutations } from '../state/mutations.js';
+import { logger } from '../utils/logger.js';
 
 /**
  * Acción: salir de examen y volver al menú
@@ -277,7 +278,7 @@ async function processPayment() {
     window.location.href = responseData.url;
 
   } catch (err) {
-    console.error('Error en processPayment:', err);
+    logger.error('Error en processPayment:', err);
     const errorMsg = err?.message || 'Fallo desconocido';
     showToast(`Error iniciando pago: ${errorMsg}`, 'error', 6000);
     if (payBtn) { payBtn.disabled = false; payBtn.textContent = originalText; }
@@ -416,7 +417,7 @@ export function bindGlobalActions() {
     };
 
     if (!actions[action]) {
-      console.warn('⚠️ Acción no registrada:', action);
+      logger.warn('⚠️ Acción no registrada:', action);
       return;
     }
 
@@ -440,7 +441,7 @@ export function bindGlobalActions() {
     };
 
     if (!actions[action]) {
-      console.warn('⚠️ Acción no registrada (submit):', action);
+      logger.warn('⚠️ Acción no registrada (submit):', action);
       return;
     }
 

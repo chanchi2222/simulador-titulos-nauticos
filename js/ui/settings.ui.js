@@ -3,6 +3,7 @@ import { mutations } from '../state/mutations.js';
 import { getSupabase } from '../services/supabaseClient.js';
 import { showToast } from './toast.ui.js';
 import { openWelcomeModal } from './modals.ui.js';
+import { logger } from '../utils/logger.js';
 
 const supabase = getSupabase();
 
@@ -85,7 +86,7 @@ export async function updateProfile() {
     .eq('id', userId);
 
   if (error) {
-    console.error(error);
+    logger.error(error);
     showToast('Error guardando el perfil', 'error');
     return;
   }
@@ -136,7 +137,7 @@ export async function clearHistory() {
         setTimeout(() => window.location.reload(), 1000);
 
     } catch (e) {
-        console.error("Error borrando historial:", e);
+        logger.error("Error borrando historial:", e);
         showToast("Error al borrar datos", "error");
     }
 }

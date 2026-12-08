@@ -4,6 +4,7 @@
  */
 import { getSupabase } from './supabaseClient.js';
 import { state } from '../state.js';
+import { logger } from '../utils/logger.js';
 
 export const RankingService = {
   
@@ -26,7 +27,7 @@ export const RankingService = {
     // 2. FALLBACK: Si falla el JOIN (Error PGRST200), hacemos la mezcla manual
     // Esto permite que el ranking funcione aunque falte la Foreign Key en la BD.
     if (error && error.code === 'PGRST200') {
-        console.warn("⚠️ Falta Foreign Key en survival_scores. Usando modo manual.");
+        logger.warn("⚠️ Falta Foreign Key en survival_scores. Usando modo manual.");
         
         // A) Traemos solo scores
         const { data: scores } = await supabase
@@ -55,7 +56,7 @@ export const RankingService = {
         }));
     }
 
-    console.error('Error fetching ranking:', error);
+    logger.error('Error fetching ranking:', error);
     return [];
   },
 

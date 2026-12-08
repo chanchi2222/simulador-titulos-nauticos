@@ -6,6 +6,7 @@
 
 import { state } from '../state.js';
 import { getSupabase } from '../services/supabaseClient.js';
+import { logger } from '../utils/logger.js';
 
 export const mutations = {
 
@@ -233,7 +234,7 @@ export const mutations = {
       supabase.from('profiles')
         .update({ user_favorites: list })
         .eq('id', state.user.data.id)
-        .then(({ error }) => { if(error) console.error("Error guardando VIPs:", error); });
+        .then(({ error }) => { if(error) logger.error("Error guardando VIPs:", error); });
     }
   },
 
@@ -248,7 +249,7 @@ export const mutations = {
       if (saved && state.history.vipReview) {
         state.history.vipReview.starredIds = JSON.parse(saved);
       }
-    } catch (e) { console.error("Error cargando VIPs", e); }
+    } catch (e) { logger.error("Error cargando VIPs", e); }
   },
 
   /* =========================
@@ -260,7 +261,7 @@ export const mutations = {
     try {
       localStorage.setItem('preferred_license', licenseType);
     } catch (e) {
-      console.error('Error saving license preference:', e);
+      logger.error('Error saving license preference:', e);
     }
 
     document.dispatchEvent(new CustomEvent('license-changed', {

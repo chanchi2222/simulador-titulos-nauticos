@@ -4,6 +4,7 @@
  */
 
 import { state } from '../state.js';
+import { logger } from '../utils/logger.js';
 
 const STORAGE_KEY = 'per_notification_scheduled';
 const CHECK_HOUR = 18; // 6 PM
@@ -73,7 +74,7 @@ export const NotificationService = {
         tag: 'streak-reminder'
       });
     } catch (e) {
-      console.warn('[Notifications] Error:', e);
+      logger.warn('[Notifications] Error:', e);
     }
   }
 };

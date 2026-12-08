@@ -4,6 +4,7 @@
  */
 
 import { canPerformAction, incrementUsage } from './protectedActions.service.js';
+import { logger } from '../utils/logger.js';
 
 export async function executeProtectedAction(type, actionFn) {
   if (!canPerformAction(type)) return;
@@ -12,6 +13,6 @@ export async function executeProtectedAction(type, actionFn) {
     await actionFn();
     incrementUsage(type);
   } catch (e) {
-    console.error(`❌ Error ejecutando acción (${type})`, e);
+    logger.error(`❌ Error ejecutando acción (${type})`, e);
   }
 }

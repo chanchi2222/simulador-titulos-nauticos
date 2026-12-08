@@ -537,7 +537,7 @@ async function saveSurvivalScore(score) {
     });
 
   } catch (e) {
-    console.error('Error guardando score de supervivencia', e);
+    logger.error('Error guardando score de supervivencia', e);
   }
 }
 
