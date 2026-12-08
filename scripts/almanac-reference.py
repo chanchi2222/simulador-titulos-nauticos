@@ -273,6 +273,16 @@ def parse_datetime(text, exam_year):
     return y, mo, d, h, mi, s
 
 
+STAR_ALIASES = {
+    'polar': 'polaris',      # los enunciados dicen «la Polar»
+    'almak': 'almak',
+    'almach': 'almak',
+    'sirio': 'sirius',
+    'espiga': 'spica',
+    'arturo': 'arcturus',
+}
+
+
 def detect_body(text):
     tl = _norm(text)
     if re.search(r'\baries\b', tl):
@@ -282,7 +292,10 @@ def detect_body(text):
     m = re.search(r'estrella\s*(?:n[º°]?\s*)?(\d{1,2})', tl)
     if m:
         return f'star:{int(m.group(1))}'
-    # por nombre (sin acentos): se resuelve luego contra la tabla del año
+    # alias y nombres (sin acentos): se resuelve luego contra la tabla del año
+    for alias, canon in sorted(STAR_ALIASES.items(), key=lambda kv: -len(kv[0])):
+        if re.search(r'\b' + alias + r'\b', tl):
+            return f'star:name:{canon}'
     for name in sorted(STAR_NAMES, key=len, reverse=True):
         if _norm(name) in tl:
             return f'star:name:{_norm(name)}'
