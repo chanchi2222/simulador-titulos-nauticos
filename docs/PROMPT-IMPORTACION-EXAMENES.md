@@ -70,6 +70,8 @@ pdf_url         text        -- URL pública de Supabase Storage
 solutions_url   text        -- opcional
 pdf_url_navigation text     -- opcional (módulo de navegación)
 is_active       boolean default true
+position_offset integer default 0   -- 20 en exámenes partidos («Módulo Navegación» de PY/CY)
+module_source   text default 'position' -- 'position' | 'content' (etiqueta revisada a mano)
 ```
 
 **Storage:** bucket `exams` (público). Ruta recomendada:
@@ -83,7 +85,7 @@ exam_id         bigint FK → exams.id
 license_type    enum
 module          text        -- nombre EXACTO de config.js
 question_text   text        -- enunciado limpio
-options         jsonb       -- {"a":"...","b":"...","c":"...","d":"..."}
+options         jsonb       -- ["opción a","opción b","opción c","opción d"]  (array de 4, índice 0=a)
 correct_index   integer NOT NULL   -- 0=a, 1=b, 2=c, 3=d
 explanation     text        -- justificación breve
 image_url       text        -- opcional (preguntas con figura)
@@ -93,7 +95,19 @@ needs_material  text        -- motivo si no es resoluble (ver §5)
 ```
 
 **⚠️ `correct_index` es NOT NULL.** Si una pregunta no tiene respuesta, NO se
-inserta (o se inserta el examen sin ella). Nunca dejar null.
+inserta (o se inserta el examen sin ella). Nunca dejar null. Tampoco usar `-1`
+como «sin respuesta»: la app lo pinta como opción 0. Si no hay respuesta válida,
+la fila no se inserta.
+
+**⚠️ Exámenes partidos.** Asturias y Canarias publican PY/CY en dos mitades
+(«Módulo Genérico» y «Módulo Navegación»), cada una de 20 preguntas renumeradas
+1..20. En ellos la regla de posición pura no vale: se guarda el desplazamiento
+en `exams.position_offset` (PY: Genérico 0 / Navegación 20; CY: Navegación 0 /
+Genérico 20) y el módulo se calcula con `question_order + position_offset`.
+Cuando el reparto de un examen no sigue el estándar (p. ej. exámenes antiguos
+con el bloque de inglés en 11-20), se conserva la etiqueta de contenido y el
+examen se marca `module_source='content'`; la auditoría no lo compara con la
+posición.
 
 ---
 
@@ -378,9 +392,9 @@ gratuitos (`google/gemma-3-12b-it`, `mistralai/mistral-small-3.2-24b-instruct`).
 □ nº preguntas == esperado (PER 45, PNB 27, PY 40, CY 40)
 □ question_order consecutivo 1..N sin huecos
 □ question_text no vacío y ≥ 8 caracteres
-□ options tiene exactamente 4 claves a,b,c,d, todas no vacías
+□ options es un array de 4 textos no vacíos (índice 0=a … 3=d)
 □ correct_index entero entre 0 y 3
-□ module asignado y distinto de 'General'
+□ module canónico para la titulación (y coherente con la posición si module_source='position')
 □ explanation no vacía
 ```
 
@@ -461,6 +475,16 @@ No se pueden importar: sin respuesta correcta no hay pregunta válida.
 | Almanaque Navsoft | Gratuito 1990-2020, pero SIN numeración española de estrellas |
 
 **Nunca alojar publicaciones comerciales sin autorización escrita.**
+
+### 8.6 Galicia: OCR defectuoso (pendiente de reimportar)
+
+Los 52 exámenes de Galicia (2022-2026) se importaron de PDFs escaneados en
+gallego/castellano y el OCR destroza el texto («Distintos que el equilibrio es
+estable cender», «La zafa hidrostática de una radiobúa»). Además **ninguno tiene
+`pdf_url`**, así que no se puede verificar contra el original. No merece la pena
+parchear el texto: hay que reimportar desde el PDF fuente o desactivarlos.
+Generar explicaciones sobre esos enunciados solo produce justificaciones
+inventadas.
 
 ---
 
@@ -554,7 +578,9 @@ No se pueden importar: sin respuesta correcta no hay pregunta válida.
 | `scripts/upload-cataluna.mjs` | Sube PDF + examen + preguntas a Supabase |
 | `scripts/batch-explanations.mjs` | Genera explicaciones para todos los exámenes de una región |
 | `scripts/clean-bilingual.mjs` | Limpia texto bilingüe residual |
-| `scripts/audit-cataluna.mjs` | Auditoría completa de calidad |
+| `scripts/audit-cataluna.mjs` | Auditoría completa de calidad (solo Cataluña) |
+| `scripts/audit-all.mjs` | Auditoría global: errores, avisos y PDFs (`--pdf`) |
+| `scripts/db-sql.mjs` | Ejecuta SQL de mantenimiento vía Management API |
 | `scripts/test-app-completo.mjs` | 34 comprobaciones de la app |
 | `scripts/build-tide-extracts.mjs` | Genera extractos de marea desde la API del IHM |
 | `scripts/apply-reference-data.mjs` | Aplica `reference_data` y `needs_material` |

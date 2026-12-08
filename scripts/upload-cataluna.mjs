@@ -154,7 +154,7 @@ for (const r of validos) {
       license_type: r.license,
       module: moduloDe(r.license, q.question_order),
       question_text: q.question_text,
-      options: { a: q.options[0], b: q.options[1], c: q.options[2], d: q.options[3] },
+      options: [q.options[0], q.options[1], q.options[2], q.options[3]],
       correct_index: idx,
       explanation: null,
       image_url: null,

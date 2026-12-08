@@ -53,11 +53,11 @@ for (const exam of exams) {
   for (let i = 0; i < qs.length; i += LOTE) {
     const trozo = qs.slice(i, i + LOTE);
 
-    const payload = trozo.map(q => {
+    const payload = trozo.map((q, idx) => {
       const o = q.options || {};
       const opts = Array.isArray(o) ? o : [o.a, o.b, o.c, o.d];
       return {
-        n: q.question_order,
+        n: idx + 1,
         t: (q.question_text || '').replace(/\s+/g, ' ').substring(0, 350),
         o: opts.map(x => String(x || '').substring(0, 120)),
         r: q.correct_index,
@@ -109,7 +109,7 @@ Responde SOLO con un array JSON: [{"n":1,"e":"..."}]`;
       catch { const m = content.match(/\[[\s\S]*\]/); if (m) { try { expl = JSON.parse(m[0]); } catch {} } }
 
       for (const ex of expl) {
-        const q = trozo.find(x => x.question_order === ex.n);
+        const q = trozo[Number(ex.n) - 1];
         if (!q || !ex.e || ex.e.trim().length < 10) continue;
         const { error } = await sb.from('questions')
           .update({ explanation: ex.e.trim().substring(0, 400) }).eq('id', q.id);
