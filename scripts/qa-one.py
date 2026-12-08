@@ -105,7 +105,21 @@ def main():
             marca = 'OK ' if r['estado'] == 'OK' else '⚠️ '
             print(f"  {marca}P{r['orden']}: {r['estado']} {r['nota'][:110]}", flush=True)
 
-    filas = [json.loads(l) for l in open(path, encoding='utf-8') if l.strip()]
+    # el fichero puede haberse escrito en varios formatos si se relanzó el
+    # script a la vez que otra herramienta lo reescribía: se decodifica objeto a
+    # objeto en vez de asumir una línea = un JSON
+    txt = open(path, encoding='utf-8').read()
+    dec, pos, filas = json.JSONDecoder(), 0, []
+    while pos < len(txt):
+        while pos < len(txt) and txt[pos] in ' \r\n\t,':
+            pos += 1
+        if pos >= len(txt):
+            break
+        try:
+            obj, pos = dec.raw_decode(txt, pos)
+            filas.extend(obj if isinstance(obj, list) else [obj])
+        except json.JSONDecodeError:
+            pos += 1
     por = {f['orden']: f for f in filas}
     mal = [f for f in por.values() if f['estado'] == 'MAL']
     sin = [f['orden'] for f in por.values() if f['estado'] == 'SIN_DATO']
