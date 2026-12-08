@@ -42,9 +42,18 @@ BLOCKS = {
 
 
 def env():
+    """Claves del proyecto + entorno + .env de Hermes (de ahí sale TokenRouter)."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    raw = open(os.path.join(root, '.env'), encoding='utf-8').read()
-    return dict(re.findall(r'^([A-Z_]+)=(.+)$', raw, re.M))
+    kv = dict(re.findall(r'^([A-Z_]+)=(.+)$', open(os.path.join(root, '.env'), encoding='utf-8').read(), re.M))
+    hermes_env = os.path.join(os.path.expanduser('~'), 'AppData', 'Local', 'hermes', '.env')
+    if os.path.exists(hermes_env):
+        for k, v in re.findall(r'^([A-Za-z0-9_]+)\s*=\s*(.+)$',
+                               open(hermes_env, encoding='utf-8').read(), re.M):
+            kv.setdefault(k, v)
+    for k, v in os.environ.items():
+        if k.endswith('_API_KEY'):
+            kv.setdefault(k, v)
+    return kv
 
 
 def block_for(license_type, order):
@@ -66,6 +75,9 @@ def merge_pdfs(paths, out):
 
 
 PROVIDERS = [
+    # TokenRouter es el proveedor de Hermes: la clave vive en ~/AppData/Local/hermes/.env
+    ('tokenrouter', 'https://api.tokenrouter.com/v1/chat/completions',
+     'HERMES_PROVIDER_TOKENROUTER_F043DF95_API_KEY', 'deepseek/deepseek-v4.1-flash-1017-free'),
     ('groq', 'https://api.groq.com/openai/v1/chat/completions', 'GROQ_API_KEY', 'qwen/qwen3.8-27b'),
     ('deepseek', 'https://api.deepseek.com/v1/chat/completions', 'DEEPSEEK_API_KEY', 'deepseek-flash'),
     ('gemini', 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
