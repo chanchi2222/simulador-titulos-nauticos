@@ -723,6 +723,45 @@ function buildAlmanacBlock(data) {
     return wrap;
 }
 
+/**
+ * Aviso cuando el ejercicio necesita material que la app no puede mostrar
+ * (carta náutica, Anuario de Mareas pre-2020, Almanaque de una edición
+ * concreta). El alumno ve por qué no puede resolverlo y qué le falta.
+ */
+const MATERIAL_NOTICES = {
+    anuario_mareas: {
+        icon: '🌊',
+        title: 'Necesita el Anuario de Mareas',
+        body: 'Este ejercicio se resuelve con la tabla de mareas del día. Para estas fechas no hay datos públicos digitales: usa el Anuario de Mareas en papel del año del examen.',
+    },
+    almanaque: {
+        icon: '🧭',
+        title: 'Necesita el Almanaque Náutico',
+        body: 'Este ejercicio se resuelve con el Almanaque Náutico del año. Consulta el Almanaque en papel o la sección de tablas de referencia.',
+    },
+    carta_nautica: {
+        icon: '🗺️',
+        title: 'Necesita la carta náutica',
+        body: 'Este ejercicio se resuelve situándose sobre la carta del Estrecho de Gibraltar, que se entrega con el examen. Con la carta a mano puedes resolverlo: las opciones son válidas tal cual.',
+    },
+};
+
+function buildMaterialNoticeBlock(kind) {
+    const info = MATERIAL_NOTICES[kind];
+    if (!info) return null;
+
+    const wrap = document.createElement('div');
+    wrap.className = "mb-4 rounded-lg border border-slate-300 bg-slate-100 overflow-hidden";
+    wrap.innerHTML = `
+      <div class="px-3 py-2 bg-slate-200 flex items-center gap-2">
+        <span class="text-sm">${info.icon}</span>
+        <span class="text-[11px] font-extrabold text-slate-700 uppercase tracking-wide">${info.title}</span>
+      </div>
+      <div class="px-3 py-2 text-[11px] text-slate-600 leading-relaxed">${info.body}</div>
+    `;
+    return wrap;
+}
+
 function createQuestionCard(q, index) {
     const card = document.createElement('div');
     card.id = `question-card-${index}`;
@@ -778,6 +817,12 @@ function createQuestionCard(q, index) {
     // 🧭 DATOS DEL ALMANAQUE NÁUTICO (CY: Aries, Sol, estrellas)
     if (q.reference_data && q.reference_data.type === 'almanac') {
         card.appendChild(buildAlmanacBlock(q.reference_data));
+    }
+
+    // 📋 MATERIAL QUE LA APP NO PUEDE MOSTRAR (carta náutica, Anuario, Almanaque)
+    if (q.needs_material && !q.reference_data) {
+        const notice = buildMaterialNoticeBlock(q.needs_material);
+        if (notice) card.appendChild(notice);
     }
 
     // ⭐ EVENTO CLICK ESTRELLA
