@@ -64,3 +64,12 @@ scripts/exam-agent/archive/sources.json
 scripts/reference-tables-manifest.json
 
 scripts/tmp_vis/
+
+# Informe de calidad generado por npm run quality
+scripts/quality-report.json
+scripts/audit-all-report.json
+scripts/links-report.json
+
+# Archivos temporales de scripts (datos de sesión, extracciones)
+scripts/tmp-*.json
+scripts/rec.txt
