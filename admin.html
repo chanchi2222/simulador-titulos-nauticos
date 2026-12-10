@@ -59,6 +59,21 @@
     </div>
 </div>
 
+<div class="container mt-4 d-none" id="doc-admin-panel"><div class="card p-4">
+<h3 class="text-primary mb-2">📚 Asociar documentación a preguntas</h3>
+<p class="text-muted small">Asocia páginas exactas a preguntas. Por defecto quedan pendientes. Solo se publican fragmentos verificados y con derechos de uso autorizados.</p>
+<div class="row g-3">
+<div class="col-md-4"><label class="form-label" for="qdoc-question-id">ID de pregunta</label><input id="qdoc-question-id" type="number" min="1" class="form-control"><div id="qdoc-question-preview" class="form-text">Comprueba el enunciado antes de asociar.</div></div>
+<div class="col-md-8"><label class="form-label" for="qdoc-document-id">Documento</label><select id="qdoc-document-id" class="form-select"></select><div id="qdoc-rights-note" class="form-text"></div></div>
+<div class="col-md-3"><label class="form-label" for="qdoc-page-start">Página inicial</label><input id="qdoc-page-start" type="number" min="1" value="1" class="form-control"></div>
+<div class="col-md-3"><label class="form-label" for="qdoc-page-end">Página final</label><input id="qdoc-page-end" type="number" min="1" class="form-control"></div>
+<div class="col-md-6"><label class="form-label" for="qdoc-fragment-title">Nombre del fragmento</label><input id="qdoc-fragment-title" maxlength="180" class="form-control"></div>
+<div class="col-md-6"><label class="form-label" for="qdoc-fragment-type">Tipo</label><select id="qdoc-fragment-type" class="form-select"><option value="required">Necesario</option><option value="complementary">Complementario</option><option value="example">Ejemplo</option></select></div>
+<div class="col-md-6"><label class="form-label" for="qdoc-fragment-status">Estado</label><select id="qdoc-fragment-status" class="form-select"><option value="pending">Pendiente</option><option value="verified" disabled>Verificado y autorizado</option></select></div>
+</div>
+<div class="d-flex gap-2 mt-3"><button id="qdoc-check-question" type="button" class="btn btn-outline-primary">Comprobar pregunta</button><button id="qdoc-save-fragment" type="button" class="btn btn-primary">Guardar asociación</button></div>
+<div id="qdoc-admin-status" class="alert mt-3 d-none"></div><hr><h5>Asociaciones existentes</h5><div id="qdoc-existing-fragments" class="small text-muted">Introduce un ID de pregunta.</div>
+</div></div>
 <script type="module">
     import 'bootstrap/dist/css/bootstrap.min.css';
     import { getSupabase } from './js/services/supabaseClient.js';
@@ -116,8 +131,48 @@
         btnUpload.disabled = false;
         btnValidate.disabled = false;
         showStatus("Permisos de administrador verificados.", "success");
+        await initQuestionDocumentAdmin();
     }
-
+    let qdocDocuments=[], qdocCurrentQuestion=null;
+    async function initQuestionDocumentAdmin(){
+      document.getElementById('doc-admin-panel')?.classList.remove('d-none');
+      const {data,error}=await supabase.from('nautical_documents').select('id,title,publication_year,edition,usage_rights').eq('is_active',true).order('title');
+      const select=document.getElementById('qdoc-document-id');select.innerHTML='';
+      if(error){select.add(new Option('Error al cargar documentos',''));return qdocStatus(error.message,'danger');}
+      qdocDocuments=data||[];select.add(new Option('Selecciona documento…',''));
+      qdocDocuments.forEach(d=>select.add(new Option([d.title,d.publication_year,d.edition].filter(Boolean).join(' · '),d.id)));
+      select.addEventListener('change',qdocRights);
+      document.getElementById('qdoc-check-question').onclick=qdocLoadQuestion;
+      document.getElementById('qdoc-question-id').addEventListener('keydown',e=>{if(e.key==='Enter')qdocLoadQuestion();});
+      document.getElementById('qdoc-save-fragment').onclick=qdocSave;
+      qdocRights();
+    }
+    function qdocStatus(msg,type='info'){const e=document.getElementById('qdoc-admin-status');e.textContent=msg;e.className='alert alert-'+type+' mt-3';}
+    function qdocRights(){
+      const d=qdocDocuments.find(x=>x.id===document.getElementById('qdoc-document-id').value),s=document.getElementById('qdoc-fragment-status'),v=s.querySelector('[value="verified"]');
+      const allowed=!!d&&['publico','uso_autorizado'].includes(d.usage_rights);v.disabled=!allowed;if(!allowed)s.value='pending';
+      document.getElementById('qdoc-rights-note').textContent=!d?'Selecciona un documento.':allowed?'Derechos de uso registrados; verifica también la página.':`Uso restringido (${d.usage_rights}). Solo se guardará como pendiente.`;
+    }
+    async function qdocLoadQuestion(){
+      const id=Number(document.getElementById('qdoc-question-id').value);if(!Number.isSafeInteger(id)||id<=0)return qdocStatus('ID de pregunta no válido.','warning');
+      const {data,error}=await supabase.from('questions').select('id,question_text,license_type,question_order,exams(title,region,year)').eq('id',id).maybeSingle();
+      if(error||!data){qdocCurrentQuestion=null;document.getElementById('qdoc-question-preview').textContent=error?.message||'Pregunta no encontrada';return qdocStatus(error?.message||'Pregunta no encontrada.','danger');}
+      qdocCurrentQuestion=data;const ex=data.exams||{};document.getElementById('qdoc-question-preview').textContent=`${data.license_type} · ${ex.title||''} · ${ex.region||''} · ${data.question_order||''} — ${data.question_text}`;
+      qdocStatus('Pregunta original localizada; no se modificará.','success');await qdocList(id);
+    }
+    async function qdocList(id){
+      const box=document.getElementById('qdoc-existing-fragments');box.textContent='Cargando…';
+      const {data,error}=await supabase.from('question_document_fragments').select('id,page_start,page_end,fragment_title,verification_status,document:nautical_documents(title)').eq('question_id',id).order('sort_order');
+      if(error){box.textContent=error.message;return;}box.innerHTML='';if(!data?.length){box.textContent='Sin asociaciones todavía.';return;}
+      data.forEach(f=>{const row=document.createElement('div');row.className='d-flex justify-content-between align-items-center gap-2 border rounded p-2 mb-2';const label=document.createElement('span');label.textContent=`${f.fragment_title||f.document?.title||'Documento'} · pág. ${f.page_start}${f.page_end&&f.page_end!==f.page_start?'–'+f.page_end:''} · ${f.verification_status}`;const del=document.createElement('button');del.className='btn btn-sm btn-outline-danger';del.textContent='Eliminar vínculo';del.onclick=async()=>{if(!confirm('¿Eliminar solo esta asociación?'))return;const {error:e}=await supabase.from('question_document_fragments').delete().eq('id',f.id);if(e)qdocStatus(e.message,'danger');else await qdocList(id);};row.append(label,del);box.append(row);});
+    }
+    async function qdocSave(){
+      if(!isAdmin)return;const id=Number(document.getElementById('qdoc-question-id').value);if(!qdocCurrentQuestion||qdocCurrentQuestion.id!==id){await qdocLoadQuestion();if(!qdocCurrentQuestion||qdocCurrentQuestion.id!==id)return;}
+      const docId=document.getElementById('qdoc-document-id').value,d=qdocDocuments.find(x=>x.id===docId),start=Number(document.getElementById('qdoc-page-start').value),endRaw=document.getElementById('qdoc-page-end').value,end=endRaw?Number(endRaw):null,status=document.getElementById('qdoc-fragment-status').value;
+      if(!d)return qdocStatus('Selecciona un documento.','warning');if(!Number.isInteger(start)||start<1)return qdocStatus('Página inicial no válida.','warning');if(end!==null&&(!Number.isInteger(end)||end<start))return qdocStatus('Página final no válida.','warning');if(status==='verified'&&!['publico','uso_autorizado'].includes(d.usage_rights))return qdocStatus('El documento no tiene derechos autorizados.','danger');
+      const btn=document.getElementById('qdoc-save-fragment');btn.disabled=true;
+      try{const {error}=await supabase.from('question_document_fragments').insert({question_id:id,document_id:docId,page_start:start,page_end:end,fragment_title:document.getElementById('qdoc-fragment-title').value.trim()||null,fragment_type:document.getElementById('qdoc-fragment-type').value,verification_status:status,sort_order:0});if(error)throw error;qdocStatus('Asociación guardada; pregunta y PDF originales intactos.','success');await qdocList(id);}catch(e){qdocStatus(e.message,'danger');}finally{btn.disabled=false;}
+    }
     btnValidate.addEventListener('click', () => {
         const result = prepareFromTextarea();
         renderPreview(result);
