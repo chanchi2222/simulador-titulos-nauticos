@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Centro de administración · Náutica Recreo España</title>
+<style>
+:root{color-scheme:light;--navy:#102a43;--blue:#1769aa;--bg:#f3f6fa;--line:#e2e8f0;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#182433;font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(120deg,#0b2239,#164e78);color:white;padding:25px max(22px,calc((100vw - 1400px)/2));display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+header h1{font-size:23px;margin:0}header p{margin:4px 0 0;color:#d5e6f4}.wrap{max-width:1400px;margin:25px auto;padding:0 20px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}.btn,select,input{font:inherit;border:1px solid var(--line);border-radius:9px;padding:10px 13px;background:white}.btn{cursor:pointer;text-decoration:none;color:#18324a;font-weight:650}.btn.primary{background:var(--blue);color:white;border-color:var(--blue)}.btn:disabled{opacity:.5;cursor:wait}
+.cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:13px;margin:18px 0}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:0 3px 12px #16324b08}.card small{color:var(--muted);display:block}.num{font-size:29px;font-weight:750;color:var(--navy);margin-top:5px}.section{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.section h2{margin:0 0 14px;font-size:18px}.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:13px}.filters input{flex:1;min-width:220px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:850px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:#f8fafc}td small{display:block;color:var(--muted)}.pill{display:inline-block;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#edf2f7;color:#40566c}.pill.premium{background:#fff2cf;color:#8a5a00}.pill.admin{background:#e3efff;color:#15549a}.pill.warn{background:#ffe5e5;color:#9b2424}.muted{color:var(--muted)}#status{padding:12px 14px;border-radius:10px;background:#e8f1fb;color:#18466c;margin:12px 0}#status.error{background:#fee2e2;color:#991b1b}.empty{text-align:center;padding:35px;color:var(--muted)}.footer{color:var(--muted);font-size:12px;text-align:right;padding:8px}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(3,1fr)}}@media(max-width:600px){.cards{grid-template-columns:repeat(2,1fr)}header{padding:20px}.wrap{padding:0 12px}.num{font-size:24px}}
+</style></head>
+<body>
+<header><div><h1>⚓ Centro de administración</h1><p>Náutica Recreo España · Usuarios, cuentas y Premium</p></div><div class="toolbar"><a class="btn" href="./admin.html">Gestión de exámenes y biblioteca</a><button class="btn" id="refresh">Actualizar datos</button></div></header>
+<main class="wrap">
+<div id="status">Comprobando sesión y permisos…</div>
+<section class="cards">
+<div class="card"><small>Usuarios registrados</small><div class="num" id="m-registered">—</div></div>
+<div class="card"><small>Con perfil</small><div class="num" id="m-profile">—</div></div>
+<div class="card"><small>Sin perfil</small><div class="num" id="m-noprofile">—</div></div>
+<div class="card"><small>Premium activos</small><div class="num" id="m-premium">—</div></div>
+<div class="card"><small>Gratis / vencidos</small><div class="num" id="m-free">—</div></div>
+<div class="card"><small>Altas últimos 30 días</small><div class="num" id="m-new">—</div></div>
+</section>
+<section class="section"><h2>Directorio de usuarios</h2>
+<div class="filters"><input id="search" type="search" placeholder="Buscar por correo, nick o ID…"><select id="filter"><option value="all">Todos los usuarios</option><option value="premium">Premium activo</option><option value="free">Gratis o vencido</option><option value="admin">Administradores</option><option value="orphan">Sin perfil</option></select><select id="sort"><option value="new">Más recientes</option><option value="old">Más antiguos</option><option value="email">Correo A–Z</option></select></div>
+<div class="tablewrap"><table><thead><tr><th>Usuario</th><th>Registro</th><th>Último acceso</th><th>Plan</th><th>Premium hasta</th><th>Estado</th></tr></thead><tbody id="users"><tr><td colspan="6" class="empty">Cargando usuarios…</td></tr></tbody></table></div><div class="footer" id="count"></div></section>
+<section class="section"><h2>Estado del sistema</h2><p class="muted">El directorio consulta Auth desde una función protegida del servidor. Los usuarios sin fila en <code>profiles</code> se muestran igualmente. La condición Premium se calcula con el indicador de perfil y su fecha de vencimiento; la gestión de cobros y cancelaciones sigue correspondiendo a Stripe.</p><p><strong>Administradores:</strong> <span id="admin-count">—</span> · <strong>Datos actualizados:</strong> <span id="updated">—</span></p></section>
+</main>
+<script type="module">
+import { getSupabase } from './js/services/supabaseClient.js';
+const supabase=getSupabase();let rows=[];
+const $=id=>document.getElementById(id);
+const fmt=v=>v?new Date(v).toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'}):'—';
+function status(msg,error=false){$('status').textContent=msg;$('status').className=error?'error':''}
+async function load(){
+ $('refresh').disabled=true;status('Verificando permisos y cargando usuarios…');
+ try{
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  if(sessionError||!session)throw new Error('Inicia sesión con la cuenta administradora.');
+  const {data,error}=await supabase.functions.invoke('admin-users',{body:{}});
+  if(error)throw error;if(data?.error)throw new Error(data.error);
+  rows=data.users||[];const m=data.metrics||{};
+  $('m-registered').textContent=m.registered??0;$('m-profile').textContent=m.with_profile??0;$('m-noprofile').textContent=m.without_profile??0;$('m-premium').textContent=m.premium_active??0;$('m-free').textContent=m.free_or_expired??0;$('m-new').textContent=m.joined_30d??0;$('admin-count').textContent=m.admins??0;$('updated').textContent=fmt(data.generated_at);
+  render();status('Acceso verificado. Datos cargados de forma segura.');
+ }catch(e){rows=[];render();status(e.message||'No se pudo cargar el panel.',true)}
+ finally{$('refresh').disabled=false}
+}
+function render(){
+ const q=$('search').value.trim().toLowerCase(),f=$('filter').value,s=$('sort').value;
+ let list=rows.filter(u=>(!q||[u.email,u.nick,u.id].some(x=>(x||'').toLowerCase().includes(q)))&&(f==='all'||(f==='premium'&&u.is_premium)||(f==='free'&&!u.is_premium)||(f==='admin'&&u.is_admin)||(f==='orphan'&&!u.has_profile)));
+ list.sort((a,b)=>s==='email'?(a.email||'').localeCompare(b.email||''):s==='old'?new Date(a.created_at)-new Date(b.created_at):new Date(b.created_at)-new Date(a.created_at));
+ $('count').textContent='Mostrando '+list.length+' de '+rows.length+' cuentas';
+ $('users').innerHTML='';
+ if(!list.length){$('users').innerHTML='<tr><td colspan="6" class="empty">No hay usuarios que coincidan.</td></tr>';return}
+ for(const u of list){
+  const tr=document.createElement('tr');
+  const td=(value)=>{const x=document.createElement('td');x.textContent=value;return x};
+  const who=td(u.email||'(sin correo)');const sub=document.createElement('small');sub.textContent=(u.nick?u.nick+' · ':'')+u.id.slice(0,8)+(u.email_confirmed_at?' · correo confirmado':' · pendiente de confirmar');who.append(sub);
+  const plan=td(u.is_premium?'Premium':'Gratis');const pill=document.createElement('span');pill.className='pill '+(u.is_premium?'premium':'');pill.textContent=u.is_premium?(u.plan_type||'Premium'):(u.premium_flag?'Vencido':'Free');plan.append(pill);
+  const state=td('');const badge=document.createElement('span');badge.className='pill '+(u.is_admin?'admin':'') ;badge.textContent=u.is_admin?'Administrador':(u.has_profile?'Usuario':'Perfil pendiente');state.append(badge);
+  tr.append(who,td(fmt(u.created_at)),td(fmt(u.last_sign_in_at)),plan,td(fmt(u.premium_expiry)),state);$('users').append(tr);
+ }
+}
+$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('filter').addEventListener('change',render);$('sort').addEventListener('change',render);
+load();
+</script></body></html>
