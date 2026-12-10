@@ -30,8 +30,8 @@ header h1{font-size:23px;margin:0}header p{margin:4px 0 0;color:#d5e6f4}.wrap{ma
 <section class="section"><h2>Estado del sistema</h2><p class="muted">El directorio consulta Auth desde una función protegida del servidor. Los usuarios sin fila en <code>profiles</code> se muestran igualmente. La condición Premium se calcula con el indicador de perfil y su fecha de vencimiento; la gestión de cobros y cancelaciones sigue correspondiendo a Stripe.</p><p><strong>Administradores:</strong> <span id="admin-count">—</span> · <strong>Datos actualizados:</strong> <span id="updated">—</span></p></section>
 </main>
 <script type="module">
-import { getSupabase } from './js/services/supabaseClient.js';
-const supabase=getSupabase();let rows=[];
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase=createClient('https://lizdcgchdwoejgvsywnn.supabase.co','sb_publishable_p4IjzNJ1U0sdXkCm0C78bw_3OC3LcoN',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:localStorage}});let rows=[];
 const $=id=>document.getElementById(id);
 const fmt=v=>v?new Date(v).toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'}):'—';
 function status(msg,error=false){$('status').textContent=msg;$('status').className=error?'error':''}
