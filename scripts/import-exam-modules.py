@@ -164,6 +164,11 @@ def main():
     ap.add_argument('--month', required=True)
     ap.add_argument('--license', default='PY')
     ap.add_argument('--title')
+    ap.add_argument('--pdf-order', choices=['m1m2', 'm2m1'], default='m1m2',
+                    help='orden de las páginas en el PDF fusionado (por defecto, el de los argumentos)')
+    ap.add_argument('--no-explanations', action='store_true',
+                    help='importar sin explicaciones (se generan luego, una a una, con '
+                         'scripts/gen-explanations.py)')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--upload', action='store_true')
     args = ap.parse_args()
@@ -207,12 +212,15 @@ def main():
     title = args.title or f'{args.license} - {args.region} - {args.month} {args.year}'
 
     print('\ngenerando explicaciones…')
-    expl = llm_explanations(rows, kv)
+    expl = [None] * len(rows) if args.no_explanations else llm_explanations(rows, kv)
+    if args.no_explanations:
+        print('  omitidas (usa scripts/gen-explanations.py después)')
     for r, e in zip(rows, expl):
         r['explanation'] = e
 
     merged = os.path.join(os.path.dirname(args.m1), 'merged_exam.pdf')
-    merge_pdfs([args.m1, args.m2], merged)
+    paginas = [args.m1, args.m2] if args.pdf_order == 'm1m2' else [args.m2, args.m1]
+    merge_pdfs(paginas, merged)
     slug = re.sub(r'[^a-z0-9]+', '-', f'{args.license}-{args.region}-{args.month}-{args.year}'.lower()).strip('-')
     region_slug = re.sub(r'[^a-z0-9]+', '-', args.region.lower()).strip('-')
     path = f'{args.license.lower()}/{region_slug}/{args.year}/{slug}.pdf'
