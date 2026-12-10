@@ -34,6 +34,7 @@ import { TimerPickerUI } from './ui/timerPicker.ui.js';
 import { QuestionTimer } from './ui/questionTimer.ui.js';
 import { getLicenseConfig } from './config.js';
 import { NotesService } from './services/notes.service.js';
+import { openQuestionDocumentViewer } from './ui/documentViewer.ui.js';
 import { initSwipeNavigation } from './ui/swipe.ui.js';
 
 // --- LÓGICA PRINCIPAL ---
@@ -823,6 +824,28 @@ function createQuestionCard(q, index) {
     if (q.needs_material && !q.reference_data) {
         const notice = buildMaterialNoticeBlock(q.needs_material);
         if (notice) card.appendChild(notice);
+    }
+
+    // 📚 Documentación oficial asociada a esta pregunta.
+    // Solo se consulta el vínculo; no se altera el contenido del examen.
+    if (q.needs_material) {
+        const documentBlock = document.createElement('section');
+        documentBlock.className = 'qdoc-question-entry';
+        const copy = document.createElement('div');
+        copy.className = 'qdoc-question-copy';
+        const title = document.createElement('strong');
+        title.textContent = 'Documentación de apoyo';
+        const hint = document.createElement('span');
+        hint.textContent = 'Consulta las páginas originales necesarias para este ejercicio.';
+        copy.append(title, hint);
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'qdoc-question-button';
+        button.textContent = '📖 Consultar documentación';
+        button.addEventListener('click', () => openQuestionDocumentViewer(q, index + 1));
+        documentBlock.append(copy, button);
+        card.appendChild(documentBlock);
     }
 
     // ⭐ EVENTO CLICK ESTRELLA
