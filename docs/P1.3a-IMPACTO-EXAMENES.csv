@@ -1,0 +1,49 @@
+﻿id,title,license_type,is_active,actual,en_backup,borradas,ausentes,reubicadas
+1371,PER Galicia (Ribeira) Mayo 2023,PER,True,31,45,14,14,0
+1191,PER Madrid Marzo 2017 - Modelo B,PER,True,27,45,18,9,9
+1073,patron de yate Madrid Junio 2022,PY,True,36,40,4,4,0
+1579,PER Canarias (Tenerife) Marzo 2024,PER,True,42,45,3,2,1
+1369,PNB Galicia Marzo 2023,PNB,True,25,27,2,2,0
+1035,patron de yate Madrid Junio 2019,PY,True,38,40,2,2,0
+1032,PER Madrid Junio 2019 - Modelo A,PER,True,43,45,2,2,0
+1384,Patrón de Yate Galicia (Ribeira) Abril 2024,PY,True,38,40,2,2,0
+1769,PER - Cataluña - Julio 2024 (examen 1),PER,True,41,43,2,2,0
+1031,patron de yate Madrid Diciembre 2019,PY,True,38,40,2,2,0
+1087,PER Madrid Abril 2024 - Modelo A,PER,True,44,45,1,1,0
+1090,PER Madrid Junio 2024 - Modelo A,PER,True,44,45,1,1,0
+1125,PER Madrid Febrero 2021 - Modelo A,PER,True,44,45,1,1,0
+1189,PER Madrid Octubre 2022 - Modelo A,PER,True,44,45,1,1,0
+1737,PNB - Cataluña - Abril 2026,PNB,True,26,27,1,1,0
+993,PER Madrid Noviembre 2016 - Modelo A,PER,True,44,45,1,1,0
+1012,capitan de yate Madrid Junio 2019,CY,True,39,40,1,1,0
+1041,patron de yate Madrid Diciembre 2020,PY,True,39,40,1,1,0
+1045,capitan de yate Madrid Diciembre 2021,CY,True,39,40,1,1,0
+1056,patron de yate Madrid Julio 2021,PY,True,39,40,1,1,0
+1070,PER Madrid Junio 2022 - Modelo A,PER,True,44,45,1,1,0
+1076,capitan de yate Madrid Abril 2023,CY,True,39,40,1,1,0
+1077,PER Madrid Abril 2023 - Modelo A,PER,True,44,45,1,1,0
+1085,patron de yate Madrid Noviembre 2023,PY,True,39,40,1,1,0
+29,PER - Murcia - Noviembre 2021,PER,True,44,45,1,1,0
+1744,CY - Cataluña - Abril 2026,CY,True,38,39,1,1,0
+1746,PER - Cataluña - Diciembre 2025 (examen 2),PER,True,44,45,1,1,0
+1757,PER - Cataluña - Junio 2025 (examen 1),PER,True,43,44,1,1,0
+1762,PER - Cataluña - Marzo 2025 (examen 2),PER,True,43,44,1,1,0
+1763,PNB - Cataluña - Marzo 2025,PNB,True,26,27,1,1,0
+1359,PER Galicia (Vigo) Octubre 2022,PER,True,44,45,1,1,0
+1366,PER Galicia (Ribeira) Marzo 2023,PER,True,44,45,1,1,0
+1372,PNB Galicia (Ferrol) Mayo 2023,PNB,True,26,27,1,1,0
+1380,PER Galicia (Vigo) Septiembre 2023,PER,True,44,45,1,1,0
+1382,Patrón de Yate Galicia (Vigo) Septiembre 2023,PY,True,39,40,1,1,0
+1385,PER Galicia (Ribeira) Abril 2024,PER,True,44,45,1,1,0
+1395,PNB Galicia (Ferrol) Julio 2025,PNB,True,26,27,1,1,0
+1402,Capitán de Yate Galicia Mayo 2026,CY,True,39,40,1,1,0
+1603,Capitán de Yate Asturias Enero 2024 - Módulo Navegación,CY,True,19,20,1,1,0
+1732,"PER - Cataluña - Mayo 2026 (Girona, examen 1)",PER,True,44,45,1,1,0
+1735,PER - Cataluña - Abril 2026 (examen 1),PER,True,43,44,1,1,0
+1736,PER - Cataluña - Abril 2026 (examen 2),PER,True,44,45,1,1,0
+1110,patron de yate Madrid Abril 2026,PY,True,39,40,1,0,1
+1060,PER Madrid Abril 2022 - Modelo A,PER,True,44,45,1,0,1
+1063,capitan de yate Madrid Diciembre 2022,CY,True,39,40,1,0,1
+1101,PNB Madrid Abril 2025,PNB,True,26,27,1,0,1
+1099,PER Madrid Abril 2025 - Modelo A,PER,True,44,45,1,0,1
+1079,PNB Madrid Abril 2023,PNB,True,26,27,1,0,1
