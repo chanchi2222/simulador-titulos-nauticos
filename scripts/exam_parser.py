@@ -36,7 +36,11 @@ OPT_INLINE = re.compile(r'^([a-dA-D])\)\s*(.*)$')
 # Cabeceras y pies de página que no forman parte del contenido
 CHROME = re.compile(
     r'(?i)(convocatoria|m[oó]d\.|pay a|el examen consta|para superar|aspirantes|'
-    r'duraci[oó]n m[aá]xima|navegaci[oó]n\s*-\s*carta|teor[ií]a\s*-\s*carta)'
+    r'duraci[oó]n m[aá]xima|navegaci[oó]n\s*-\s*carta|teor[ií]a\s*-\s*carta|'
+    # rótulos de bloque que aparecen sueltos entre preguntas y se pegaban a la
+    # opción anterior: "Birgy bit INGLÉS", "... CÁLCULOS DE NAVEGACIÓN"
+    r'\b(ingl[eé]s|meteorolog[ií]a|c[aá]lculos? de navegaci[oó]n|teor[ií]a de navegaci[oó]n|'
+    r'c[aá]lculo de navegaci[oó]n|gen[eé]rico)\b\s*$)'
     r'|^\s*\d{1,3}\s*$'
 )
 
