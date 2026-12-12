@@ -1,491 +1,314 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Centro de administración · Náutica Recreo España</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · Náutica Recreo España</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--navy:#102a43;--blue:#1769aa;--bg:#f3f6fa;--line:#e2e8f0;--muted:#64748b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#182433;font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
-header{background:linear-gradient(120deg,#0b2239,#164e78);color:white;padding:25px max(22px,calc((100vw - 1400px)/2));display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
-header h1{font-size:23px;margin:0}header p{margin:4px 0 0;color:#d5e6f4}.wrap{max-width:1400px;margin:25px auto;padding:0 20px}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap}.btn,select,input{font:inherit;border:1px solid var(--line);border-radius:9px;padding:10px 13px;background:white}.btn{cursor:pointer;text-decoration:none;color:#18324a;font-weight:650}.btn.primary{background:var(--blue);color:white;border-color:var(--blue)}.btn.danger{background:#dc2626;color:white;border-color:#b91c1c}.btn:disabled{opacity:.5;cursor:wait}
-.cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:13px;margin:18px 0}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:0 3px 12px #16324b08}.card small{color:var(--muted);display:block}.num{font-size:29px;font-weight:750;color:var(--navy);margin-top:5px}.section{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.section h2{margin:0 0 14px;font-size:18px}.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:13px}.filters input{flex:1;min-width:220px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:900px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:#f8fafc}td small{display:block;color:var(--muted)}.pill{display:inline-block;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#edf2f7;color:#40566c}.pill.premium{background:#fff2cf;color:#8a5a00}.pill.admin{background:#e3efff;color:#15549a}.pill.warn{background:#ffe5e5;color:#9b2424}.muted{color:var(--muted)}
-#status-bar{padding:12px 14px;border-radius:10px;background:#e8f1fb;color:#18466c;margin:12px 0}#status-bar.error{background:#fee2e2;color:#991b1b}.empty{text-align:center;padding:35px;color:var(--muted)}.footer{color:var(--muted);font-size:12px;text-align:right;padding:8px}
-/* Botones de acción por fila */
-.acts{display:flex;gap:5px;flex-wrap:wrap}
-.act{padding:4px 9px;font-size:11.5px;border-radius:7px;border:1px solid;cursor:pointer;font-weight:700;line-height:1.3}
-.act-del{background:#fee2e2;color:#991b1b;border-color:#fca5a5}.act-del:hover{background:#fecaca}
-.act-prem{background:#d1fae5;color:#065f46;border-color:#6ee7b7}.act-prem:hover{background:#a7f3d0}
-.act-revprem{background:#fef3c7;color:#92400e;border-color:#fcd34d}.act-revprem:hover{background:#fde68a}
-.act-adm{background:#e0e7ff;color:#3730a3;border-color:#a5b4fc}.act-adm:hover{background:#c7d2fe}
-.act-revadm{background:#f1f5f9;color:#475569;border-color:#cbd5e1}.act-revadm:hover{background:#e2e8f0}
-/* Modal */
-.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
+:root{--bg:#eef2f7;--surface:#fff;--border:#dde5ef;--text:#0f1f35;--muted:#637089;--blue:#1d6fdb;--blue-bg:#eff6ff;--navy:#0b2340;--radius:14px;--shadow:0 2px 12px rgba(15,31,53,.08);--shadow-md:0 6px 28px rgba(15,31,53,.13)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+header{background:linear-gradient(135deg,#071b34 0%,#0e3464 55%,#165ea8 100%);color:white;padding:0 max(24px,calc((100vw - 1440px)/2));display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;min-height:70px;border-bottom:1px solid rgba(255,255,255,.08)}
+.hb{display:flex;align-items:center;gap:14px}
+.hi{width:42px;height:42px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.ht{font-size:16px;font-weight:700;margin:0;letter-spacing:-.01em}.hs{font-size:12px;color:rgba(255,255,255,.5);margin:2px 0 0}
+.hn{display:flex;gap:8px;align-items:center}
+.nb{display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:rgba(255,255,255,.85);font:600 13px/1 'Inter',sans-serif;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s;white-space:nowrap}
+.nb:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3)}.nb.ac{background:rgba(255,255,255,.95);color:var(--navy);border-color:transparent}.nb.ac:hover{background:white}.nb:disabled{opacity:.5;cursor:wait}
+.wrap{max-width:1440px;margin:0 auto;padding:28px 24px 48px}
+#sb{display:flex;align-items:center;gap:10px;padding:11px 16px;border-radius:10px;background:var(--blue-bg);color:#1e4fa0;border:1px solid #bcd5f8;font-size:13px;font-weight:500;margin-bottom:22px}
+#sb::before{content:'ℹ';font-size:15px}#sb.ok{background:#f0fdf4;color:#166534;border-color:#bbf7d0}#sb.ok::before{content:'✓'}#sb.error{background:#fff1f2;color:#9f1239;border-color:#fecdd3}#sb.error::before{content:'✕'}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:24px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:box-shadow .15s,transform .15s}
+.stat:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}.stat::after{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:var(--c,var(--blue));border-radius:var(--radius) var(--radius) 0 0}
+.si{width:36px;height:36px;border-radius:9px;background:color-mix(in srgb,var(--c,var(--blue)) 12%,transparent);display:flex;align-items:center;justify-content:center;font-size:17px;margin-bottom:14px}
+.sl{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.sn{font-size:32px;font-weight:800;color:var(--text);line-height:1;margin-top:4px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+.ch{padding:18px 20px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ct{font-size:15px;font-weight:700;margin:0}
+.filters{display:flex;gap:10px;flex-wrap:wrap;padding:12px 20px;background:#f7f9fc;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.filters input,.filters select{font:500 13px/1 'Inter',sans-serif;color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px 12px;background:white;outline:none;transition:border-color .15s,box-shadow .15s}
+.filters input{flex:1;min-width:200px}.filters input:focus,.filters select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,111,219,.12)}.filters input::placeholder{color:#9baabf}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:860px}
+thead th{padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:#f7f9fc;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid #f0f4f9;transition:background .1s}tbody tr:last-child{border-bottom:none}tbody tr:hover{background:#f5f8ff}
+td{padding:11px 14px;vertical-align:middle;white-space:nowrap}
+.uc{display:flex;align-items:center;gap:11px}
+.av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;flex-shrink:0}
+.ue{font-size:13.5px;font-weight:600;color:var(--text)}.um{font-size:11.5px;color:var(--muted);margin-top:1px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:700}
+.badge.premium{background:#fefce8;color:#854d0e}.badge.expired{background:#fff1f2;color:#9f1239}.badge.free{background:#f1f5f9;color:#64748b}
+.badge.admin{background:#eff6ff;color:#1d4ed8}.badge.noprofile{background:#fff7ed;color:#9a3412}.badge.user{background:#f0fdf4;color:#166534}
+.acts{display:flex;align-items:center;gap:5px}
+.ab{width:30px;height:30px;border-radius:8px;border:1px solid;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;transition:transform .1s,box-shadow .1s;position:relative}
+.ab:hover{transform:scale(1.1);box-shadow:0 2px 8px rgba(0,0,0,.12)}.ab:active{transform:scale(.95)}
+.ab .tip{position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);background:#1a2535;color:white;font:600 11px/1.3 'Inter',sans-serif;padding:5px 9px;border-radius:6px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s;z-index:10}
+.ab .tip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#1a2535}
+.ab:hover .tip{opacity:1}
+.ab.del{background:#fff1f2;color:#be123c;border-color:#fecdd3}.ab.del:hover{background:#ffe4e6}
+.ab.prem{background:#fefce8;color:#a16207;border-color:#fde68a}.ab.prem:hover{background:#fef9c3}
+.ab.revprem{background:#fffbeb;color:#b45309;border-color:#fcd34d}.ab.revprem:hover{background:#fef3c7}
+.ab.adm{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}.ab.adm:hover{background:#dbeafe}
+.ab.revadm{background:#f8fafc;color:#64748b;border-color:#e2e8f0}.ab.revadm:hover{background:#f1f5f9}
+.sl2{font-size:11.5px;color:var(--muted);font-weight:500}
+.tf{padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--border);background:#f7f9fc}
+.cl{font-size:12.5px;color:var(--muted);font-weight:500}
+.ba-wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bb{display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:8px;border:1px solid var(--border);background:white;color:var(--text);font:600 12.5px/1 'Inter',sans-serif;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.bb:hover{background:#f1f5f9;border-color:#c5d2e0}.bb.danger:hover{background:#fff1f2;border-color:#fecdd3;color:#be123c}
+.empty{text-align:center;padding:48px 20px;color:var(--muted);font-size:13px}.empty-icon{font-size:36px;margin-bottom:10px;opacity:.4}
+.info{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 22px;box-shadow:var(--shadow);font-size:13px;color:var(--muted)}
+.info strong{color:var(--text)}.info code{background:#f1f5f9;padding:1px 6px;border-radius:4px;font-size:12px;color:#334155}
+.ir{display:flex;gap:24px;flex-wrap:wrap;margin-top:10px}
+.modal-ov{position:fixed;inset:0;background:rgba(10,22,40,.55);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:1000;padding:20px}
 .modal-ov.show{display:flex}
-.modal-box{background:white;border-radius:16px;padding:28px 28px 24px;max-width:440px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.18)}
-.modal-box h3{margin:0 0 8px;font-size:17px}
-.modal-box p{color:var(--muted);margin:0 0 18px;font-size:14px}
-.modal-box label{font-size:13px;font-weight:600;display:block;margin-bottom:4px}
-.modal-box input[type=date]{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;margin-bottom:14px}
-.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:4px}
-/* Acciones masivas */
-.bulk-row{display:flex;gap:10px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
-/* Toast */
-.toast{position:fixed;bottom:24px;right:24px;padding:12px 18px;border-radius:10px;color:white;font-weight:600;z-index:1000;animation:slideup .2s ease;max-width:360px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
-.toast.ok{background:#059669}.toast.err{background:#dc2626}
-@keyframes slideup{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
-@media(max-width:1100px){.cards{grid-template-columns:repeat(3,1fr)}}@media(max-width:600px){.cards{grid-template-columns:repeat(2,1fr)}header{padding:20px}.wrap{padding:0 12px}.num{font-size:24px}}
+.modal-box{background:white;border-radius:18px;padding:28px;max-width:450px;width:100%;box-shadow:0 24px 80px rgba(10,22,40,.22);animation:popup .18s ease}
+@keyframes popup{from{transform:scale(.96) translateY(8px);opacity:0}}
+.mh{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}
+.mi{width:42px;height:42px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px}
+.mi.del{background:#fff1f2}.mi.warn{background:#fffbeb}.mi.ok{background:#f0fdf4}.mi.info{background:#eff6ff}
+.mt2{font-size:16px;font-weight:700;margin:0 0 4px}.md{font-size:13px;color:var(--muted);margin:0;line-height:1.6}
+.me{margin-top:16px}
+.me label{font-size:12.5px;font-weight:600;display:block;margin-bottom:5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.me input[type=date]{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font:500 14px/1 'Inter',sans-serif;color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s}
+.me input[type=date]:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,111,219,.12)}
+.mf{display:flex;gap:10px;justify-content:flex-end;margin-top:22px}
+.mbtn{padding:9px 20px;border-radius:9px;font:600 13.5px/1 'Inter',sans-serif;cursor:pointer;border:1px solid;transition:all .15s}
+.mbtn.cancel{background:white;color:var(--text);border-color:var(--border)}.mbtn.cancel:hover{background:#f7f9fc}
+.mbtn.confirm{background:var(--blue);color:white;border-color:var(--blue)}.mbtn.confirm:hover{background:#1559c4;border-color:#1559c4}
+.mbtn.danger{background:#dc2626;color:white;border-color:#dc2626}.mbtn.danger:hover{background:#b91c1c;border-color:#b91c1c}
+.mbtn:disabled{opacity:.55;cursor:wait}
+.toast{position:fixed;bottom:24px;right:24px;display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:12px;color:white;font:600 13.5px/1.3 'Inter',sans-serif;z-index:2000;max-width:380px;box-shadow:0 8px 32px rgba(0,0,0,.18);animation:slideup .22s cubic-bezier(.34,1.56,.64,1)}
+.toast.ok{background:linear-gradient(135deg,#059669,#047857)}.toast.err{background:linear-gradient(135deg,#dc2626,#b91c1c)}
+@keyframes slideup{from{transform:translateY(20px);opacity:0}}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}header{padding:14px 16px}.wrap{padding:16px 14px 32px}.sn{font-size:26px}}
 </style>
 </head>
 <body>
-
-<!-- Modal de confirmación / acción -->
 <div class="modal-ov" id="modal">
   <div class="modal-box">
-    <h3 id="modal-title">Confirmar acción</h3>
-    <p id="modal-desc"></p>
-    <div id="modal-extra"></div>
-    <div class="modal-footer">
-      <button class="btn" id="modal-cancel">Cancelar</button>
-      <button class="btn primary" id="modal-ok">Confirmar</button>
+    <div class="mh">
+      <div class="mi" id="modal-icon">⚙️</div>
+      <div><p class="mt2" id="modal-title">Confirmar</p><p class="md" id="modal-desc"></p></div>
+    </div>
+    <div class="me" id="modal-extra"></div>
+    <div class="mf">
+      <button class="mbtn cancel" id="modal-cancel">Cancelar</button>
+      <button class="mbtn confirm" id="modal-ok">Confirmar</button>
     </div>
   </div>
 </div>
 
 <header>
-  <div>
-    <h1>⚓ Centro de administración</h1>
-    <p>Náutica Recreo España · Usuarios, cuentas y Premium</p>
+  <div class="hb">
+    <div class="hi">⚓</div>
+    <div><p class="ht">Centro de administración</p><p class="hs">Náutica Recreo España</p></div>
   </div>
-  <div class="toolbar">
-    <a class="btn" href="./admin.html">Gestión de exámenes</a>
-    <button class="btn" id="refresh">↺ Actualizar</button>
-  </div>
+  <nav class="hn">
+    <a class="nb" href="./admin.html"><span>📋</span> Gestión de exámenes</a>
+    <button class="nb ac" id="refresh"><span>↺</span> Actualizar</button>
+  </nav>
 </header>
 
 <main class="wrap">
-  <div id="status-bar">Comprobando sesión y permisos…</div>
+  <div id="sb">Comprobando sesión y permisos…</div>
 
-  <!-- Métricas -->
-  <section class="cards">
-    <div class="card"><small>Usuarios registrados</small><div class="num" id="m-registered">—</div></div>
-    <div class="card"><small>Con perfil</small><div class="num" id="m-profile">—</div></div>
-    <div class="card"><small>Sin perfil</small><div class="num" id="m-noprofile">—</div></div>
-    <div class="card"><small>Premium activos</small><div class="num" id="m-premium">—</div></div>
-    <div class="card"><small>Gratis / vencidos</small><div class="num" id="m-free">—</div></div>
-    <div class="card"><small>Altas últimos 30 días</small><div class="num" id="m-new">—</div></div>
-  </section>
+  <div class="stats">
+    <div class="stat" style="--c:#3b82f6"><div class="si">👥</div><div class="sl">Usuarios</div><div class="sn" id="m-registered">—</div></div>
+    <div class="stat" style="--c:#10b981"><div class="si">✓</div><div class="sl">Con perfil</div><div class="sn" id="m-profile">—</div></div>
+    <div class="stat" style="--c:#f59e0b"><div class="si">⚠️</div><div class="sl">Sin perfil</div><div class="sn" id="m-noprofile">—</div></div>
+    <div class="stat" style="--c:#eab308"><div class="si">⭐</div><div class="sl">Premium activos</div><div class="sn" id="m-premium">—</div></div>
+    <div class="stat" style="--c:#94a3b8"><div class="si">🆓</div><div class="sl">Gratis / vencidos</div><div class="sn" id="m-free">—</div></div>
+    <div class="stat" style="--c:#6366f1"><div class="si">🆕</div><div class="sl">Altas (30 días)</div><div class="sn" id="m-new">—</div></div>
+  </div>
 
-  <!-- Directorio -->
-  <section class="section">
-    <h2>Directorio de usuarios</h2>
+  <div class="card">
+    <div class="ch"><h2 class="ct">Directorio de usuarios</h2></div>
     <div class="filters">
-      <input id="search" type="search" placeholder="Buscar por correo, nick o ID…">
+      <input id="search" type="search" placeholder="🔍  Buscar por correo, nick o ID…">
       <select id="filter">
         <option value="all">Todos los usuarios</option>
-        <option value="premium">Premium activo</option>
-        <option value="free">Gratis o vencido</option>
-        <option value="admin">Administradores</option>
-        <option value="orphan">Sin perfil</option>
+        <option value="premium">⭐ Premium activo</option>
+        <option value="free">🆓 Gratis o vencido</option>
+        <option value="admin">🔧 Administradores</option>
+        <option value="orphan">⚠️ Sin perfil</option>
       </select>
       <select id="sort">
-        <option value="new">Más recientes</option>
-        <option value="old">Más antiguos</option>
-        <option value="email">Correo A–Z</option>
+        <option value="new">↓ Más recientes</option>
+        <option value="old">↑ Más antiguos</option>
+        <option value="email">A–Z por correo</option>
       </select>
     </div>
-
     <div class="tablewrap">
       <table>
-        <thead>
-          <tr>
-            <th>Usuario</th>
-            <th>Registro</th>
-            <th>Último acceso</th>
-            <th>Plan</th>
-            <th>Premium hasta</th>
-            <th>Estado</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody id="users">
-          <tr><td colspan="7" class="empty">Cargando usuarios…</td></tr>
-        </tbody>
+        <thead><tr><th>Usuario</th><th>Registro</th><th>Último acceso</th><th>Plan</th><th>Vence</th><th>Rol</th><th>Acciones</th></tr></thead>
+        <tbody id="users"><tr><td colspan="7"><div class="empty"><div class="empty-icon">👥</div>Cargando usuarios…</div></td></tr></tbody>
       </table>
     </div>
-    <div class="footer" id="count"></div>
-
-    <!-- Acciones masivas -->
-    <div class="bulk-row">
-      <strong style="align-self:center;color:var(--muted);font-size:13px">Acciones masivas:</strong>
-      <button class="btn" id="btn-bulk-orphans">🗑 Eliminar cuentas sin perfil (<span id="orphan-count">0</span>)</button>
-      <button class="btn" id="btn-bulk-expired">✕ Revocar premium vencido</button>
+    <div class="tf">
+      <span class="cl" id="count">—</span>
+      <div class="ba-wrap">
+        <span style="font-size:12px;color:var(--muted);font-weight:600">Acciones masivas:</span>
+        <button class="bb danger" id="btn-bulk-orphans">🗑 Sin perfil (<span id="orphan-count">0</span>)</button>
+        <button class="bb danger" id="btn-bulk-expired">✕ Premium vencido</button>
+      </div>
     </div>
-  </section>
+  </div>
 
-  <!-- Info -->
-  <section class="section">
-    <h2>Estado del sistema</h2>
-    <p class="muted">El directorio consulta Auth desde una función protegida del servidor. Los usuarios sin fila en <code>profiles</code> se muestran igualmente. La condición Premium se calcula con el indicador de perfil y su fecha de vencimiento; la gestión de cobros y cancelaciones sigue correspondiendo a Stripe.</p>
-    <p><strong>Administradores:</strong> <span id="admin-count">—</span> · <strong>Datos actualizados:</strong> <span id="updated">—</span></p>
-  </section>
+  <div class="info">
+    <strong>Estado del sistema</strong>
+    <p style="margin:8px 0 0">El directorio consulta Auth desde una Edge Function protegida. Los usuarios sin fila en <code>profiles</code> se muestran igualmente. La condición Premium se calcula con el indicador de perfil y su fecha de vencimiento; la gestión de cobros corresponde a Stripe.</p>
+    <div class="ir">
+      <span>🔧 <strong>Admins:</strong> <span id="admin-count">—</span></span>
+      <span>🕐 <strong>Actualizado:</strong> <span id="updated">—</span></span>
+    </div>
+  </div>
 </main>
 
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase = createClient('https://lizdcgchdwoejgvsywnn.supabase.co','sb_publishable_p4IjzNJ1U0sdXkCm0C78bw_3OC3LcoN',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:localStorage}});
+let rows=[],currentUserId=null;
+const $=id=>document.getElementById(id);
+const fmt=v=>v?new Date(v).toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'}):'—';
 
-const supabase = createClient(
-  'https://lizdcgchdwoejgvsywnn.supabase.co',
-  'sb_publishable_p4IjzNJ1U0sdXkCm0C78bw_3OC3LcoN',
-  { auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, storage:localStorage } }
-);
+function status(msg,type=''){const el=$('sb');el.textContent=msg;el.id='sb';el.className=type;el.id='sb';}
 
-let rows = [];
-let currentUserId = null;
+function avatarColor(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))&0xffffff;return`hsl(${h%360},50%,50%)`}
+function avatarInitials(e,n){return(n||e||'?').slice(0,2).toUpperCase()}
 
-const $ = id => document.getElementById(id);
-const fmt = v => v ? new Date(v).toLocaleDateString('es-ES', { day:'2-digit', month:'short', year:'numeric' }) : '—';
-
-function status(msg, error = false) {
-  $('status-bar').textContent = msg;
-  $('status-bar').className = error ? 'error' : '';
-}
-
-// ── Toast ─────────────────────────────────────────────────────────────────────
 let toastTimer;
-function toast(msg, ok = true) {
-  const existing = document.querySelector('.toast');
-  if (existing) existing.remove();
-  clearTimeout(toastTimer);
-  const el = document.createElement('div');
-  el.className = 'toast ' + (ok ? 'ok' : 'err');
-  el.textContent = msg;
-  document.body.appendChild(el);
-  toastTimer = setTimeout(() => el.remove(), 4000);
-}
+function toast(msg,ok=true){const ex=document.querySelector('.toast');if(ex)ex.remove();clearTimeout(toastTimer);const el=document.createElement('div');el.className='toast '+(ok?'ok':'err');el.innerHTML=`<span>${ok?'✓':'✕'}</span> ${msg}`;document.body.appendChild(el);toastTimer=setTimeout(()=>el.remove(),4500)}
 
-// ── Modal ─────────────────────────────────────────────────────────────────────
-let modalResolve = null;
-
-function openModal({ title, desc, extra = '', okLabel = 'Confirmar', danger = false }) {
-  $('modal-title').textContent = title;
-  $('modal-desc').textContent = desc;
-  $('modal-extra').innerHTML = extra;
-  $('modal-ok').textContent = okLabel;
-  $('modal-ok').className = 'btn ' + (danger ? 'danger' : 'primary');
+let modalResolve=null;
+const ICONS={del:{e:'🗑',c:'del'},warn:{e:'⚠️',c:'warn'},prem:{e:'⭐',c:'ok'},adm:{e:'🔧',c:'info'}};
+function openModal({title,desc,extra='',okLabel='Confirmar',danger=false,icon='warn'}){
+  const ic=ICONS[icon]||ICONS.warn;
+  $('modal-icon').textContent=ic.e;$('modal-icon').className='mi '+ic.c;
+  $('modal-title').textContent=title;$('modal-desc').textContent=desc;$('modal-extra').innerHTML=extra;
+  $('modal-ok').textContent=okLabel;$('modal-ok').className='mbtn '+(danger?'danger':'confirm');$('modal-ok').disabled=false;
   $('modal').classList.add('show');
-  return new Promise(resolve => { modalResolve = resolve; });
+  return new Promise(r=>{modalResolve=r});
+}
+function closeModal(r){$('modal').classList.remove('show');if(modalResolve){modalResolve(r);modalResolve=null}}
+$('modal-cancel').onclick=()=>closeModal(null);
+$('modal-ok').onclick=()=>closeModal({ok:true});
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal(null)});
+
+async function adminAction(action,userId,extra={}){
+  const{data:{session}}=await supabase.auth.getSession();
+  if(!session){toast('Sin sesión activa',false);return null}
+  const{data,error}=await supabase.functions.invoke('admin-action',{body:{action,user_id:userId,...extra}});
+  if(error){toast('Error: '+(error.message||error),false);return null}
+  if(data?.error){toast('Error: '+data.error,false);return null}
+  return data
 }
 
-function closeModal(result) {
-  $('modal').classList.remove('show');
-  if (modalResolve) { modalResolve(result); modalResolve = null; }
+async function load(){
+  $('refresh').disabled=true;status('Cargando datos…');
+  try{
+    const{data:{session},error:se}=await supabase.auth.getSession();
+    if(se||!session)throw new Error('Inicia sesión con la cuenta administradora.');
+    currentUserId=session.user.id;
+    const{data,error}=await supabase.functions.invoke('admin-users',{body:{}});
+    if(error)throw error;if(data?.error)throw new Error(data.error);
+    rows=data.users||[];const m=data.metrics||{};
+    $('m-registered').textContent=m.registered??0;$('m-profile').textContent=m.with_profile??0;$('m-noprofile').textContent=m.without_profile??0;
+    $('m-premium').textContent=m.premium_active??0;$('m-free').textContent=m.free_or_expired??0;$('m-new').textContent=m.joined_30d??0;
+    $('admin-count').textContent=m.admins??0;$('updated').textContent=fmt(data.generated_at);
+    render();status('Acceso verificado · '+rows.length+' cuentas cargadas.','ok');
+  }catch(e){rows=[];render();status(e.message||'No se pudo cargar el panel.','error')}
+  finally{$('refresh').disabled=false}
 }
 
-$('modal-cancel').onclick = () => closeModal(null);
-$('modal-ok').onclick = () => closeModal({ ok: true });
-$('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(null); });
-
-// ── API: llamar admin-action ──────────────────────────────────────────────────
-async function adminAction(action, userId, extra = {}) {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) { toast('Sin sesión activa', false); return null; }
-
-  const { data, error } = await supabase.functions.invoke('admin-action', {
-    body: { action, user_id: userId, ...extra },
-  });
-
-  if (error) { toast('Error: ' + (error.message || error), false); return null; }
-  if (data?.error) { toast('Error: ' + data.error, false); return null; }
-  return data;
-}
-
-// ── Cargar datos ──────────────────────────────────────────────────────────────
-async function load() {
-  $('refresh').disabled = true;
-  status('Verificando permisos y cargando usuarios…');
-  try {
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) throw new Error('Inicia sesión con la cuenta administradora.');
-    currentUserId = session.user.id;
-
-    const { data, error } = await supabase.functions.invoke('admin-users', { body: {} });
-    if (error) throw error;
-    if (data?.error) throw new Error(data.error);
-
-    rows = data.users || [];
-    const m = data.metrics || {};
-    $('m-registered').textContent = m.registered ?? 0;
-    $('m-profile').textContent = m.with_profile ?? 0;
-    $('m-noprofile').textContent = m.without_profile ?? 0;
-    $('m-premium').textContent = m.premium_active ?? 0;
-    $('m-free').textContent = m.free_or_expired ?? 0;
-    $('m-new').textContent = m.joined_30d ?? 0;
-    $('admin-count').textContent = m.admins ?? 0;
-    $('updated').textContent = fmt(data.generated_at);
-    render();
-    status('Acceso verificado. Datos cargados correctamente.');
-  } catch(e) {
-    rows = [];
-    render();
-    status(e.message || 'No se pudo cargar el panel.', true);
-  } finally {
-    $('refresh').disabled = false;
+function render(){
+  const q=$('search').value.trim().toLowerCase(),f=$('filter').value,s=$('sort').value;
+  let list=rows.filter(u=>(!q||[u.email,u.nick,u.id].some(x=>(x||'').toLowerCase().includes(q)))&&
+    (f==='all'||(f==='premium'&&u.is_premium)||(f==='free'&&!u.is_premium)||(f==='admin'&&u.is_admin)||(f==='orphan'&&!u.has_profile)));
+  list.sort((a,b)=>s==='email'?(a.email||'').localeCompare(b.email||''):s==='old'?new Date(a.created_at)-new Date(b.created_at):new Date(b.created_at)-new Date(a.created_at));
+  $('count').textContent=`Mostrando ${list.length} de ${rows.length} cuentas`;
+  $('orphan-count').textContent=rows.filter(u=>!u.has_profile&&u.id!==currentUserId).length;
+  const tbody=$('users');tbody.innerHTML='';
+  if(!list.length){tbody.innerHTML='<tr><td colspan="7"><div class="empty"><div class="empty-icon">🔍</div>No hay usuarios que coincidan.</div></td></tr>';return}
+  for(const u of list){
+    const isSelf=u.id===currentUserId,tr=document.createElement('tr');
+    const color=avatarColor(u.email||u.id),initials=avatarInitials(u.email,u.nick);
+    const who=document.createElement('td');
+    who.innerHTML=`<div class="uc"><div class="av" style="background:${color}">${initials}</div><div><div class="ue">${u.email||'<em style="opacity:.5">sin correo</em>'}</div><div class="um">${u.nick?u.nick+' · ':''}${u.id.slice(0,8)}${u.email_confirmed_at?' · ✓':' · pendiente'}</div></div></div>`;
+    const plan=document.createElement('td');
+    plan.innerHTML=u.is_premium?`<span class="badge premium">⭐ ${u.plan_type||'Premium'}</span>`:u.premium_flag?'<span class="badge expired">Vencido</span>':'<span class="badge free">Free</span>';
+    const rol=document.createElement('td');
+    rol.innerHTML=u.is_admin?'<span class="badge admin">🔧 Admin</span>':!u.has_profile?'<span class="badge noprofile">Sin perfil</span>':'<span class="badge user">Usuario</span>';
+    const acts=document.createElement('td');
+    if(!isSelf){
+      acts.innerHTML=`<div class="acts"><button class="ab del" data-a="del">🗑<span class="tip">Eliminar cuenta</span></button>${u.is_premium?'<button class="ab revprem" data-a="revprem">✕<span class="tip">Quitar premium</span></button>':'<button class="ab prem" data-a="prem">⭐<span class="tip">Dar premium</span></button>'}${u.is_admin?'<button class="ab revadm" data-a="revadm">🚫<span class="tip">Quitar admin</span></button>':'<button class="ab adm" data-a="adm">🔧<span class="tip">Dar admin</span></button>'}</div>`;
+      acts.querySelectorAll('[data-a]').forEach(btn=>{
+        const a=btn.dataset.a;
+        if(a==='del')btn.onclick=()=>handleDelete(u);
+        if(a==='prem')btn.onclick=()=>handleGrantPremium(u);
+        if(a==='revprem')btn.onclick=()=>handleRevokePremium(u);
+        if(a==='adm')btn.onclick=()=>handleSetAdmin(u,true);
+        if(a==='revadm')btn.onclick=()=>handleSetAdmin(u,false);
+      });
+    }else{acts.innerHTML='<span class="sl2">Tu cuenta</span>'}
+    const tdReg=document.createElement('td');tdReg.textContent=fmt(u.created_at);
+    const tdAcc=document.createElement('td');tdAcc.textContent=fmt(u.last_sign_in_at);
+    const tdExp=document.createElement('td');tdExp.textContent=fmt(u.premium_expiry);
+    tr.append(who,tdReg,tdAcc,plan,tdExp,rol,acts);tbody.appendChild(tr);
   }
 }
 
-// ── Renderizar tabla ──────────────────────────────────────────────────────────
-function render() {
-  const q = $('search').value.trim().toLowerCase();
-  const f = $('filter').value;
-  const s = $('sort').value;
-
-  let list = rows.filter(u =>
-    (!q || [u.email, u.nick, u.id].some(x => (x || '').toLowerCase().includes(q))) &&
-    (f === 'all' ||
-     (f === 'premium' && u.is_premium) ||
-     (f === 'free' && !u.is_premium) ||
-     (f === 'admin' && u.is_admin) ||
-     (f === 'orphan' && !u.has_profile))
-  );
-
-  list.sort((a, b) =>
-    s === 'email' ? (a.email || '').localeCompare(b.email || '') :
-    s === 'old' ? new Date(a.created_at) - new Date(b.created_at) :
-    new Date(b.created_at) - new Date(a.created_at)
-  );
-
-  $('count').textContent = `Mostrando ${list.length} de ${rows.length} cuentas`;
-  const orphans = rows.filter(u => !u.has_profile && u.id !== currentUserId).length;
-  $('orphan-count').textContent = orphans;
-
-  const tbody = $('users');
-  tbody.innerHTML = '';
-
-  if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="empty">No hay usuarios que coincidan.</td></tr>';
-    return;
-  }
-
-  for (const u of list) {
-    const isSelf = u.id === currentUserId;
-    const tr = document.createElement('tr');
-
-    // Usuario
-    const who = document.createElement('td');
-    who.textContent = u.email || '(sin correo)';
-    const sub = document.createElement('small');
-    sub.textContent = (u.nick ? u.nick + ' · ' : '') + u.id.slice(0,8) +
-      (u.email_confirmed_at ? ' · ✓ confirmado' : ' · pendiente confirmar');
-    who.append(sub);
-
-    // Plan
-    const plan = document.createElement('td');
-    plan.textContent = u.is_premium ? 'Premium' : 'Gratis';
-    const pill = document.createElement('span');
-    pill.className = 'pill ' + (u.is_premium ? 'premium' : '');
-    pill.textContent = u.is_premium ? (u.plan_type || 'Premium') : (u.premium_flag ? 'Vencido' : 'Free');
-    plan.append(document.createTextNode(' '), pill);
-
-    // Estado
-    const state = document.createElement('td');
-    const badge = document.createElement('span');
-    badge.className = 'pill ' + (u.is_admin ? 'admin' : '');
-    badge.textContent = u.is_admin ? 'Administrador' : (u.has_profile ? 'Usuario' : 'Sin perfil');
-    state.append(badge);
-
-    // Acciones
-    const acts = document.createElement('td');
-    const wrap = document.createElement('div');
-    wrap.className = 'acts';
-
-    if (!isSelf) {
-      // Eliminar
-      const delBtn = document.createElement('button');
-      delBtn.className = 'act act-del';
-      delBtn.textContent = '🗑 Eliminar';
-      delBtn.title = 'Eliminar cuenta definitivamente';
-      delBtn.onclick = () => handleDelete(u);
-      wrap.appendChild(delBtn);
-
-      // Premium toggle
-      if (u.is_premium) {
-        const revBtn = document.createElement('button');
-        revBtn.className = 'act act-revprem';
-        revBtn.textContent = '✕ Quitar premium';
-        revBtn.onclick = () => handleRevokePremium(u);
-        wrap.appendChild(revBtn);
-      } else {
-        const premBtn = document.createElement('button');
-        premBtn.className = 'act act-prem';
-        premBtn.textContent = '⭐ Dar premium';
-        premBtn.onclick = () => handleGrantPremium(u);
-        wrap.appendChild(premBtn);
-      }
-
-      // Admin toggle
-      if (u.is_admin) {
-        const revAdmBtn = document.createElement('button');
-        revAdmBtn.className = 'act act-revadm';
-        revAdmBtn.textContent = '– Quitar admin';
-        revAdmBtn.onclick = () => handleSetAdmin(u, false);
-        wrap.appendChild(revAdmBtn);
-      } else {
-        const admBtn = document.createElement('button');
-        admBtn.className = 'act act-adm';
-        admBtn.textContent = '🔧 Dar admin';
-        admBtn.onclick = () => handleSetAdmin(u, true);
-        wrap.appendChild(admBtn);
-      }
-    } else {
-      wrap.innerHTML = '<span style="color:var(--muted);font-size:12px">Tu cuenta</span>';
-    }
-
-    acts.appendChild(wrap);
-
-    // Fecha registro
-    const tdReg = document.createElement('td'); tdReg.textContent = fmt(u.created_at);
-    const tdAcc = document.createElement('td'); tdAcc.textContent = fmt(u.last_sign_in_at);
-    const tdExp = document.createElement('td'); tdExp.textContent = fmt(u.premium_expiry);
-
-    tr.append(who, tdReg, tdAcc, plan, tdExp, state, acts);
-    tbody.appendChild(tr);
-  }
+async function handleDelete(u){
+  const r=await openModal({title:'Eliminar cuenta',desc:`¿Eliminar definitivamente "${u.email||u.id.slice(0,8)}"? Se borrarán su perfil, historial y resultados. No se puede deshacer.`,okLabel:'Sí, eliminar',danger:true,icon:'del'});
+  if(!r)return;$('modal-ok').disabled=true;$('modal-ok').textContent='Eliminando…';
+  const d=await adminAction('delete_user',u.id);
+  if(d?.ok){toast(d.message||'Usuario eliminado');rows=rows.filter(x=>x.id!==u.id);render()}closeModal(null);
 }
 
-// ── Acciones por usuario ──────────────────────────────────────────────────────
-async function handleDelete(u) {
-  const result = await openModal({
-    title: '🗑 Eliminar cuenta',
-    desc: `¿Eliminar definitivamente la cuenta de "${u.email || u.id.slice(0,8)}"? Esta acción no se puede deshacer. Se borrarán su perfil, historial de exámenes y resultados.`,
-    okLabel: 'Sí, eliminar',
-    danger: true,
-  });
-  if (!result) return;
-
-  const btn = $('modal-ok');
-  btn.disabled = true;
-  btn.textContent = 'Eliminando…';
-  const data = await adminAction('delete_user', u.id);
-  btn.disabled = false;
-  if (data?.ok) {
-    toast(data.message || 'Usuario eliminado');
-    rows = rows.filter(r => r.id !== u.id);
-    render();
-  }
-  closeModal(null);
+async function handleRevokePremium(u){
+  const r=await openModal({title:'Quitar premium',desc:`¿Revocar el plan premium de "${u.email||u.id.slice(0,8)}"? Pasará a cuenta gratuita inmediatamente.`,okLabel:'Revocar premium',danger:true,icon:'warn'});
+  if(!r)return;const d=await adminAction('revoke_premium',u.id);
+  if(d?.ok){toast(d.message||'Premium revocado');const i=rows.findIndex(x=>x.id===u.id);if(i!==-1)rows[i]={...rows[i],is_premium:false,premium_flag:false,plan_type:'free',premium_expiry:null};render()}closeModal(null);
 }
 
-async function handleRevokePremium(u) {
-  const result = await openModal({
-    title: '✕ Quitar premium',
-    desc: `¿Revocar el plan premium de "${u.email || u.id.slice(0,8)}"? Pasará inmediatamente a cuenta gratuita.`,
-    okLabel: 'Revocar premium',
-    danger: true,
-  });
-  if (!result) return;
-  const data = await adminAction('revoke_premium', u.id);
-  if (data?.ok) {
-    toast(data.message || 'Premium revocado');
-    const idx = rows.findIndex(r => r.id === u.id);
-    if (idx !== -1) {
-      rows[idx] = { ...rows[idx], is_premium: false, premium_flag: false, plan_type: 'free', premium_expiry: null };
-    }
-    render();
-  }
-  closeModal(null);
+async function handleGrantPremium(u){
+  const def=new Date();def.setFullYear(def.getFullYear()+1);
+  const r=await openModal({title:'Activar premium',desc:`Activa el plan premium para "${u.email||u.id.slice(0,8)}". Deja la fecha en blanco para acceso indefinido.`,extra:`<label>Fecha de vencimiento (opcional)</label><input type="date" id="prem-date" value="${def.toISOString().slice(0,10)}" min="${new Date().toISOString().slice(0,10)}">`,okLabel:'Activar premium',danger:false,icon:'prem'});
+  if(!r)return;const exp=$('prem-date')?.value||null;
+  const d=await adminAction('grant_premium',u.id,{expires_at:exp?exp+'T23:59:59Z':null});
+  if(d?.ok){toast(d.message||'Premium activado');const i=rows.findIndex(x=>x.id===u.id);if(i!==-1)rows[i]={...rows[i],is_premium:true,premium_flag:true,plan_type:'premium',premium_expiry:exp?exp+'T23:59:59Z':null};render()}closeModal(null);
 }
 
-async function handleGrantPremium(u) {
-  // Fecha por defecto: 1 año desde hoy
-  const defaultDate = new Date();
-  defaultDate.setFullYear(defaultDate.getFullYear() + 1);
-  const defaultStr = defaultDate.toISOString().slice(0, 10);
-
-  const result = await openModal({
-    title: '⭐ Dar premium',
-    desc: `Activa el plan premium para "${u.email || u.id.slice(0,8)}". Puedes dejar la fecha en blanco para acceso indefinido.`,
-    extra: `<label>Fecha de vencimiento (opcional)</label>
-            <input type="date" id="prem-date" value="${defaultStr}" min="${new Date().toISOString().slice(0,10)}">`,
-    okLabel: 'Activar premium',
-  });
-  if (!result) return;
-
-  const expiresAt = $('prem-date')?.value || null;
-  const data = await adminAction('grant_premium', u.id, { expires_at: expiresAt ? expiresAt + 'T23:59:59Z' : null });
-  if (data?.ok) {
-    toast(data.message || 'Premium activado');
-    const idx = rows.findIndex(r => r.id === u.id);
-    if (idx !== -1) {
-      rows[idx] = { ...rows[idx], is_premium: true, premium_flag: true, plan_type: 'premium',
-        premium_expiry: expiresAt ? expiresAt + 'T23:59:59Z' : null };
-    }
-    render();
-  }
-  closeModal(null);
+async function handleSetAdmin(u,value){
+  const r=await openModal({title:value?'Conceder rol admin':'Revocar rol admin',desc:value?`¿Dar permisos de administrador a "${u.email||u.id.slice(0,8)}"? Podrá acceder a este panel y gestionar usuarios.`:`¿Revocar el rol admin de "${u.email||u.id.slice(0,8)}"?`,okLabel:value?'Conceder admin':'Revocar admin',danger:!value,icon:'adm'});
+  if(!r)return;const d=await adminAction('set_admin',u.id,{value});
+  if(d?.ok){toast(d.message||(value?'Admin concedido':'Admin revocado'));const i=rows.findIndex(x=>x.id===u.id);if(i!==-1)rows[i]={...rows[i],is_admin:value};render()}closeModal(null);
 }
 
-async function handleSetAdmin(u, value) {
-  const result = await openModal({
-    title: value ? '🔧 Conceder rol admin' : '– Revocar rol admin',
-    desc: value
-      ? `¿Conceder permisos de administrador a "${u.email || u.id.slice(0,8)}"? Podrá acceder a este panel y gestionar usuarios.`
-      : `¿Revocar el rol de administrador de "${u.email || u.id.slice(0,8)}"?`,
-    okLabel: value ? 'Conceder admin' : 'Revocar admin',
-    danger: !value,
-  });
-  if (!result) return;
-  const data = await adminAction('set_admin', u.id, { value });
-  if (data?.ok) {
-    toast(data.message || (value ? 'Admin concedido' : 'Admin revocado'));
-    const idx = rows.findIndex(r => r.id === u.id);
-    if (idx !== -1) rows[idx] = { ...rows[idx], is_admin: value };
-    render();
-  }
-  closeModal(null);
-}
-
-// ── Acciones masivas ──────────────────────────────────────────────────────────
-$('btn-bulk-orphans').onclick = async () => {
-  const orphans = rows.filter(u => !u.has_profile && u.id !== currentUserId).length;
-  if (orphans === 0) { toast('No hay cuentas sin perfil', true); return; }
-  const result = await openModal({
-    title: `🗑 Eliminar ${orphans} cuentas sin perfil`,
-    desc: `¿Eliminar definitivamente las ${orphans} cuentas que no tienen perfil creado? Son cuentas de registro incompleto. Esta acción no se puede deshacer.`,
-    okLabel: `Eliminar ${orphans} cuentas`,
-    danger: true,
-  });
-  if (!result) return;
-  const data = await adminAction('bulk_delete_orphans', '__bulk__');
-  if (data?.ok) {
-    toast(data.message || `${data.deleted ?? '?'} cuentas eliminadas`);
-    await load();
-  }
-  closeModal(null);
+$('btn-bulk-orphans').onclick=async()=>{
+  const n=rows.filter(u=>!u.has_profile&&u.id!==currentUserId).length;
+  if(!n){toast('No hay cuentas sin perfil',true);return}
+  const r=await openModal({title:`Eliminar ${n} cuentas sin perfil`,desc:`¿Eliminar definitivamente las ${n} cuentas de registro incompleto? No se puede deshacer.`,okLabel:`Eliminar ${n} cuentas`,danger:true,icon:'del'});
+  if(!r)return;$('modal-ok').disabled=true;$('modal-ok').textContent='Eliminando…';
+  const d=await adminAction('bulk_delete_orphans','__bulk__');
+  if(d?.ok){toast(d.message||`${d.deleted??'?'} cuentas eliminadas`);await load()}closeModal(null);
 };
 
-$('btn-bulk-expired').onclick = async () => {
-  const result = await openModal({
-    title: '✕ Revocar premium vencido',
-    desc: 'Revocará el estado premium a todas las cuentas cuya fecha de vencimiento ya ha pasado. No afecta a cuentas Stripe activas (sin fecha de vencimiento).',
-    okLabel: 'Revocar vencidos',
-    danger: true,
-  });
-  if (!result) return;
-  const data = await adminAction('bulk_revoke_expired', '__bulk__');
-  if (data?.ok) {
-    toast(data.message || 'Premium vencido revocado');
-    await load();
-  }
-  closeModal(null);
+$('btn-bulk-expired').onclick=async()=>{
+  const r=await openModal({title:'Revocar premium vencido',desc:'Revocará el plan a todas las cuentas con fecha de vencimiento pasada. No afecta a cuentas Stripe sin fecha.',okLabel:'Revocar vencidos',danger:true,icon:'warn'});
+  if(!r)return;const d=await adminAction('bulk_revoke_expired','__bulk__');
+  if(d?.ok){toast(d.message||'Premium vencido revocado');await load()}closeModal(null);
 };
 
-// ── Eventos ───────────────────────────────────────────────────────────────────
-$('refresh').addEventListener('click', load);
-$('search').addEventListener('input', render);
-$('filter').addEventListener('change', render);
-$('sort').addEventListener('change', render);
-
+$('refresh').addEventListener('click',load);
+$('search').addEventListener('input',render);
+$('filter').addEventListener('change',render);
+$('sort').addEventListener('change',render);
 load();
 </script>
 </body>
