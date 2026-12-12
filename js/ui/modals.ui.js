@@ -11,22 +11,36 @@ import { ReportService } from '../services/report.service.js';
 import { showToast } from './toast.ui.js';
 
 // --- AUTH ---
-export function openAuthModal(mode = 'login') {
+
+// Cuando es true, el modal no se puede cerrar sin iniciar sesión
+let _authRequired = false;
+
+export function openAuthModal(mode = 'login', required = false) {
+    _authRequired = required;
     mutations.setAuthMode(mode);
     const modal = document.getElementById('auth-modal');
     if (modal) {
         modal.classList.remove('hidden');
-        modal.style.display = 'flex'; 
+        modal.style.display = 'flex';
+        // Ocultar el botón Cancelar cuando el login es obligatorio
+        const cancelBtn = modal.querySelector('[data-action="closeAuthModal"]');
+        if (cancelBtn) cancelBtn.style.display = required ? 'none' : '';
         updateAuthModalUI();
     }
 }
 
 
 export function closeAuthModal() {
+    // Si el login es obligatorio y no hay sesión activa, no cerrar
+    if (_authRequired && !state.user?.data?.id) return;
+    _authRequired = false;
     const modal = document.getElementById('auth-modal');
     if (modal) {
         modal.classList.add('hidden');
         modal.style.display = 'none';
+        // Restaurar el botón Cancelar
+        const cancelBtn = modal.querySelector('[data-action="closeAuthModal"]');
+        if (cancelBtn) cancelBtn.style.display = '';
     }
 }
 
@@ -53,12 +67,17 @@ function closeModal(id) {
     }
 }
 
-// Cerrar modales con Escape
+// Cerrar modales con Escape (el auth-modal no cierra si es obligatorio — lo gestiona closeAuthModal)
 document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     const modals = document.querySelectorAll('[role="dialog"]:not(.hidden)');
     if (modals.length > 0) {
         const topModal = modals[modals.length - 1];
+        // Delegar al closeAuthModal para que respete el modo obligatorio
+        if (topModal.id === 'auth-modal') {
+            closeAuthModal();
+            return;
+        }
         topModal.classList.add('hidden');
         topModal.style.display = 'none';
     }

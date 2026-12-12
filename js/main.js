@@ -194,6 +194,10 @@ async function initApp() {
   const loaderFailsafe = setTimeout(() => {
     hideLoader();
     showHomeScreen();
+    // Si el failsafe se activa y no hay usuario, forzar login
+    if (!state.user?.data?.id) {
+      openAuthModal('login', true);
+    }
   }, 3000);
 
   // ---------------------------------
@@ -222,6 +226,8 @@ async function initApp() {
       updateTrialBannerUI();
     } else {
       mutations.setUser(null);
+      // 🔐 Sin sesión → forzar login obligatorio (no se puede cerrar el modal)
+      openAuthModal('login', true);
     }
     updateHomeAuthUI();
   } catch (e) {
