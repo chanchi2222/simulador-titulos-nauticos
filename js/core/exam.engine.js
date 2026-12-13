@@ -9,6 +9,31 @@ import { state } from '../state.js';
 
 export { PER_STRUCTURE };
 
+/**
+ * Devuelve true solo si la pregunta está anulada OFICIALMENTE.
+ *
+ * Señal canónica: correct_index === -1 (entero centinela, único valor de tipo
+ * number que no es índice válido 0..3).
+ *
+ * Distingue los cuatro estados posibles:
+ *   ci === -1          → ANULADA OFICIALMENTE  (esta función devuelve true)
+ *   ci ∈ {0,1,2,3}    → respuesta normal       (devuelve false)
+ *   ci === null        → respuesta desconocida  (devuelve false — datos incompletos)
+ *   ci === undefined   → campo ausente legacy   (devuelve false — datos incompletos)
+ *
+ * Usar SIEMPRE esta función para identificar anuladas; no usar correctOpt===null
+ * porque ci=null y ci=-1 producen el mismo correctOpt=null y no son distinguibles
+ * por ese camino.
+ *
+ * Fundamento normativo: Real Decreto 875/2014, Anexo II. «El tribunal adjudicará
+ * la puntuación de las preguntas anuladas a todos los aspirantes.»
+ * → Una pregunta anulada se trata como CORRECTA PARA TODOS.
+ */
+export function isOfficiallyAnnulled(question) {
+    if (!question) return false;
+    return question.correct_index === -1;
+}
+
 export function extractFailures(questions = [], userAnswers = {}) {
     const failures = [];
 
@@ -19,7 +44,15 @@ export function extractFailures(questions = [], userAnswers = {}) {
         // 2️⃣ Respuesta del usuario
         const user = userAnswers[index];
 
-        // 3️⃣ Si respondió y está mal → es un fallo
+        // 3️⃣ Las preguntas anuladas oficialmente (correct_index === -1) nunca
+        //    generan un fallo, independientemente de la respuesta del alumno.
+        //    Usamos q.correct_index === -1 directamente, no correctOpt === null,
+        //    para no confundir anuladas (ci=-1) con preguntas de respuesta
+        //    desconocida (ci=null) o datos incompletos (ci=undefined), que sí
+        //    podrían registrar fallos mientras no se resuelvan.
+        if (isOfficiallyAnnulled(q)) return;
+
+        // 4️⃣ Si respondió y está mal → es un fallo
         if (user && user !== correct) {
             failures.push({
                 question_id: q.id || `${q.exam_id || 'local'}-${index}`,
@@ -40,6 +73,8 @@ export function getCorrectOption(question) {
     // La BD almacena correct_index (0=a, 1=b, 2=c, 3=d) — es el campo canónico
     if (typeof question.correct_index === 'number') {
         return ['a', 'b', 'c', 'd'][question.correct_index] ?? null;
+        //      ↑ ci=-1 → undefined → ?? null
+        //      ↑ ci=0..3 → 'a'..'d'
     }
 
     // Fallbacks para datos legacy o tests con otros formatos
@@ -50,13 +85,30 @@ export function getCorrectOption(question) {
 const _getCorrectOption = getCorrectOption;
 
 export const ExamEngine = {
-    
+
+    /**
+     * Evalúa si la opción elegida es correcta para una pregunta.
+     *
+     * Preguntas anuladas (ci=-1): isCorrect = true siempre.
+     * RD 875/2014: «se adjudicará la puntuación a todos los aspirantes».
+     */
     submitAnswer(question, selectedOption) {
+        if (isOfficiallyAnnulled(question)) {
+            return {
+                selectedOption,
+                correctOption: null,   // sin respuesta oficial
+                isCorrect: true        // siempre acierto (norma: adjudicar a todos)
+            };
+        }
         const correctOption = _getCorrectOption(question);
+        // Guard: selectedOption must be a string ('a','b','c','d').
+        // Prevents null === null → true when correctOption is also null
+        // (ci=null, VACÍO question) and the caller passes null explicitly.
+        // The UI never passes null, but the guard makes the contract explicit.
         return {
             selectedOption,
             correctOption,
-            isCorrect: (selectedOption === correctOption)
+            isCorrect: typeof selectedOption === 'string' && (selectedOption === correctOption)
         };
     },
 
@@ -92,8 +144,24 @@ export const ExamEngine = {
         // 2. Recorrer todas las preguntas
         questions.forEach((q, idx) => {
             const questionNum = idx + 1;
-            const correctOpt = _getCorrectOption(q);
-            const isCorrect = userAnswers[idx] === correctOpt;
+
+            // ── Tratamiento de preguntas anuladas ──────────────────────────────
+            // RD 875/2014, Anexo II: «El tribunal adjudicará la puntuación de
+            // las preguntas anuladas a todos los aspirantes.»
+            // → isCorrect = true para todos, independientemente de la respuesta.
+            // → Suma 1 al score Y 1 al topicStats.correct.
+            // → El denominador (total) permanece igual: la pregunta sigue en el examen.
+            // → El passMark no cambia (ej. 28/40 para PY/CY).
+            // → Ningún alumno puede resultar perjudicado por una pregunta anulada.
+            // ──────────────────────────────────────────────────────────────────
+            const selected = userAnswers[idx];
+            // Guard: selected must be a string ('a','b','c','d').
+            // Prevents null === null → true when correct_index is null
+            // (VACÍO question) and the caller stores null in userAnswers.
+            // Mirrors the same guard applied in submitAnswer().
+            const isCorrect = isOfficiallyAnnulled(q)
+                ? true
+                : (typeof selected === 'string' && selected === _getCorrectOption(q));
 
             if (isCorrect) score++;
 
@@ -106,16 +174,11 @@ export const ExamEngine = {
         });
 
         // Un examen oficial tiene exactamente la longitud del título.
-        // En prácticas (10 preguntas, un tema, repaso...) la nota se escala
-        // proporcionalmente; si no, cualquier test corto sería "NO APTO".
         const isFullLength = questions.length >= config.totalQuestions;
         const usageType = state.exam?.usageType;
-        // Los temas eliminatorios solo se evalúan en el examen oficial real,
-        // no en un simulacro aleatorio (las preguntas no ocupan su posición).
         const isOfficialExam = isFullLength && (usageType === undefined || usageType === 'exam');
 
-        // 3. Validar condiciones eliminatorias (temas críticos).
-        // Solo tienen sentido cuando el test tiene la estructura oficial completa.
+        // 3. Validar condiciones eliminatorias (temas críticos)
         if (isOfficialExam) {
             Object.entries(topicStats).forEach(([name, stat]) => {
                 if (stat.isKiller && stat.total > 0) {
@@ -127,7 +190,7 @@ export const ExamEngine = {
             });
         }
 
-        // 4. Validar puntuación global usando configuración de licencia
+        // 4. Validar puntuación global
         const passMark = isFullLength
             ? config.passingScore
             : Math.ceil(questions.length * config.passingPercentage);
