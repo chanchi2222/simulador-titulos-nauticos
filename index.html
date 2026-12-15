@@ -479,30 +479,22 @@
                     </div>
                 </div>
 
-                <!-- FILA 4: FUENTE OFICIAL (Credibilidad) - Con soporte para dos PDFs -->
+                <!-- FILA 4: DOCUMENTOS OFICIALES -->
                 <div id="official-source-container" class="hidden mt-3 pt-3 border-t border-slate-100">
-
-                    <!-- Botón único (cuando solo hay un PDF) -->
-                    <div id="pdf-single-btn" class="flex justify-end">
-                        <button data-action="openOfficialPdf" class="group flex items-center gap-2 bg-white border border-slate-200 hover:border-blue-400 text-slate-600 hover:text-blue-700 px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-sm hover:shadow-md">
-                            <span class="text-base group-hover:scale-110 transition-transform">📄</span>
-                            <span>Ver PDF del Examen</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 justify-end">
+                        <button id="pdf-generic-questions-btn" onclick="window.openOfficialPdf('generic-questions')" class="hidden group flex items-center justify-center gap-2 bg-white border border-slate-200 hover:border-blue-400 text-slate-600 hover:text-blue-700 px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-sm hover:shadow-md">
+                            <span>📄</span><span>Preguntas · Genérico</span>
+                        </button>
+                        <button id="pdf-generic-answers-btn" onclick="window.openOfficialPdf('generic-answers')" class="hidden group flex items-center justify-center gap-2 bg-white border border-slate-200 hover:border-emerald-400 text-slate-600 hover:text-emerald-700 px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-sm hover:shadow-md">
+                            <span>✅</span><span>Respuestas · Genérico</span>
+                        </button>
+                        <button id="pdf-navigation-questions-btn" onclick="window.openOfficialPdf('navigation-questions')" class="hidden group flex items-center justify-center gap-2 bg-white border border-slate-200 hover:border-blue-400 text-slate-600 hover:text-blue-700 px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-sm hover:shadow-md">
+                            <span>📄</span><span>Preguntas · Navegación</span>
+                        </button>
+                        <button id="pdf-navigation-answers-btn" onclick="window.openOfficialPdf('navigation-answers')" class="hidden group flex items-center justify-center gap-2 bg-white border border-slate-200 hover:border-emerald-400 text-slate-600 hover:text-emerald-700 px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-sm hover:shadow-md">
+                            <span>✅</span><span>Respuestas · Navegación</span>
                         </button>
                     </div>
-
-                    <!-- Dos botones (cuando hay genérico y navegación) -->
-                    <div class="hidden flex justify-end gap-3" id="pdf-double-container">
-                        <button id="pdf-primary-btn" onclick="window.openOfficialPdf('primary')" class="group flex items-center gap-2 bg-white border border-slate-200 hover:border-blue-400 text-slate-600 hover:text-blue-700 px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-sm hover:shadow-md">
-                            <span class="text-base group-hover:scale-110 transition-transform">📄</span>
-                            <span>PDF Examen</span>
-                        </button>
-
-                        <button id="pdf-navigation-btn" onclick="window.openOfficialPdf('navigation')" class="group flex items-center gap-2 bg-white border border-emerald-200 hover:border-emerald-400 text-slate-600 hover:text-emerald-700 px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-sm hover:shadow-md">
-                            <span class="text-base group-hover:scale-110 transition-transform">✅</span>
-                            <span>PDF Soluciones</span>
-                        </button>
-                    </div>
-
                 </div>
             </div>
 

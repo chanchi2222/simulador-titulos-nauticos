@@ -117,7 +117,7 @@ async function fetchExamsFromSupabase() {
     const { data, error } = await supabase
       .from('exams')
       // license incluido para usarlo como fallback en resolveExamLicenseType
-      .select('id, title, region, year, month, pdf_url, pdf_url_navigation, solutions_url, license_type, license')
+      .select('id, title, region, year, month, pdf_url, solutions_url, pdf_url_navigation, solutions_url_navigation, license_type, license')
       .eq('is_active', true);
 
     if (error) throw error;
@@ -135,9 +135,11 @@ async function fetchExamsFromSupabase() {
         region: ex.region,
         year: ex.year,
         license_type: licenseType,
+        // Documentos oficiales: los cuatro campos se mantienen independientes.
         pdfUrl: ex.pdf_url || null,
-        // pdfUrlNavigation: pdf de navegación (PY/CY) O pdf de soluciones si existe como segundo PDF
-        pdfUrlNavigation: ex.pdf_url_navigation || ex.solutions_url || null,
+        solutionsUrl: ex.solutions_url || null,
+        pdfUrlNavigation: ex.pdf_url_navigation || null,
+        solutionsUrlNavigation: ex.solutions_url_navigation || null,
         questions: [],
       };
     });
