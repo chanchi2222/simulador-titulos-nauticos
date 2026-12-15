@@ -119,37 +119,26 @@ async function renderExam() {
       if (subtitleEl) subtitleEl.textContent = `${state.exam.data.region} · ${state.exam.data.year}`;
   }
 
-  // 📄 GESTIÓN PDF OFICIAL (con soporte para dos PDFs)
+  // 📄 DOCUMENTOS OFICIALES: PNB/PER muestran dos; PY/CY pueden mostrar cuatro.
   const pdfContainer = document.getElementById('official-source-container');
   if (pdfContainer && state.exam.data) {
-      const hasPrimaryPdf = state.exam.data.pdfUrl;
-      const hasNavigationPdf = state.exam.data.pdfUrlNavigation;
+      const documents = [
+          ['pdf-generic-questions-btn', state.exam.data.pdfUrl],
+          ['pdf-generic-answers-btn', state.exam.data.solutionsUrl],
+          ['pdf-navigation-questions-btn', state.exam.data.pdfUrlNavigation],
+          ['pdf-navigation-answers-btn', state.exam.data.solutionsUrlNavigation],
+      ];
 
-      if (hasPrimaryPdf || hasNavigationPdf) {
-          pdfContainer.classList.remove('hidden');
+      let visibleDocuments = 0;
+      documents.forEach(([buttonId, url]) => {
+          const button = document.getElementById(buttonId);
+          if (!button) return;
+          const available = Boolean(url);
+          button.classList.toggle('hidden', !available);
+          if (available) visibleDocuments += 1;
+      });
 
-          // Actualizar botones según PDFs disponibles
-          const primaryBtn = document.getElementById('pdf-primary-btn');
-          const navigationBtn = document.getElementById('pdf-navigation-btn');
-          const singleBtn = document.getElementById('pdf-single-btn');
-          const doubleContainer = document.getElementById('pdf-double-container');
-
-          if (hasPrimaryPdf && hasNavigationPdf) {
-              // Dos PDFs: mostrar dos botones
-              if (primaryBtn) primaryBtn.classList.remove('hidden');
-              if (navigationBtn) navigationBtn.classList.remove('hidden');
-              if (doubleContainer) doubleContainer.classList.remove('hidden');
-              if (singleBtn) singleBtn.classList.add('hidden');
-          } else {
-              // Un solo PDF: mostrar botón único
-              if (primaryBtn) primaryBtn.classList.add('hidden');
-              if (navigationBtn) navigationBtn.classList.add('hidden');
-              if (doubleContainer) doubleContainer.classList.add('hidden');
-              if (singleBtn) singleBtn.classList.remove('hidden');
-          }
-      } else {
-          pdfContainer.classList.add('hidden');
-      }
+      pdfContainer.classList.toggle('hidden', visibleDocuments === 0);
   }
 
   // 🛠️ FIX: Selector de temas
