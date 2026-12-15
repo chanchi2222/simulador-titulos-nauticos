@@ -1947,15 +1947,22 @@ if (state.user?.data) {
     showToast("Sesión anterior descartada.", "info");
 }
 
-export function openOfficialPdf(type = 'primary') {
-    const url = type === 'navigation'
-        ? state.exam.data?.pdfUrlNavigation
-        : state.exam.data?.pdfUrl;
+export function openOfficialPdf(type = 'generic-questions') {
+    const urls = {
+        'generic-questions': state.exam.data?.pdfUrl,
+        'generic-answers': state.exam.data?.solutionsUrl,
+        'navigation-questions': state.exam.data?.pdfUrlNavigation,
+        'navigation-answers': state.exam.data?.solutionsUrlNavigation,
+        // Compatibilidad con acciones antiguas.
+        primary: state.exam.data?.pdfUrl,
+        navigation: state.exam.data?.pdfUrlNavigation,
+    };
+    const url = urls[type];
 
     if (url) {
         window.open(url, '_blank', 'noopener');
     } else {
-        showToast("Este examen no tiene PDF oficial asociado", "info");
+        showToast("Este documento oficial no está disponible", "info");
     }
 }
 
