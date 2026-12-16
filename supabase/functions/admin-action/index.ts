@@ -2,20 +2,40 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = [
   "https://nauticarecreoespana.es",
+  "https://www.nauticarecreoespana.es",
   "http://localhost:5173",
-  "http://localhost:4173",
   "http://127.0.0.1:5173",
+  "http://localhost:4173",
+  "http://127.0.0.1:4173",
 ];
 
+const VALID_PLAN_TYPES = ["free", "year", "life", "manual", "monthly", "quarterly", "yearly", "lifetime"];
+
 function corsHeaders(origin: string | null) {
-  const allow = ALLOWED_ORIGINS.includes(origin ?? "") ? origin! : ALLOWED_ORIGINS[0];
+  const allow = origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
     "Access-Control-Allow-Origin": allow,
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, prefer",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
 }
+
+// Tablas con columna user_id que deben limpiarse al borrar una cuenta
+const USER_DATA_TABLES = [
+  "exam_results",
+  "exam_history",
+  "user_failures",
+  "survival_scores",
+  "ranking_global",
+  "graduates",
+  "reports",
+  "usage_counters",
+  "user_favorites",
+  "user_state",
+  "app_errors",
+];
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
@@ -64,32 +84,56 @@ Deno.serve(async (req) => {
 
       // ── Eliminar usuario ───────────────────────────────────────────────────
       case "delete_user": {
-        // Borrar datos relacionados primero (perfil, historial, etc.)
-        await admin.from("exam_results").delete().eq("user_id", user_id as string).throwOnError().catch(() => null);
-        await admin.from("user_failures").delete().eq("user_id", user_id as string).throwOnError().catch(() => null);
-        await admin.from("survival_scores").delete().eq("user_id", user_id as string).throwOnError().catch(() => null);
-        await admin.from("subscriptions").delete().eq("user_id", user_id as string).throwOnError().catch(() => null);
-        await admin.from("profiles").delete().eq("id", user_id as string).throwOnError().catch(() => null);
+        const uid = user_id as string;
+        // Borrar datos relacionados primero (sin abortar si una tabla no aplica)
+        for (const table of USER_DATA_TABLES) {
+          try {
+            await admin.from(table).delete().eq("user_id", uid);
+          } catch (_) { /* tabla sin datos o sin FK: continuar */ }
+        }
+        try {
+          await admin.from("profiles").delete().eq("id", uid);
+        } catch (_) { /* continuar con auth */ }
         // Eliminar de Auth (irreversible)
-        const { error } = await admin.auth.admin.deleteUser(user_id as string);
+        const { error } = await admin.auth.admin.deleteUser(uid);
         if (error) throw error;
         return json({ ok: true, message: "Usuario eliminado correctamente" });
       }
 
       // ── Dar premium ────────────────────────────────────────────────────────
       case "grant_premium": {
+        const uid = user_id as string;
         const expiresAt = (body.expires_at as string | null) ?? null;
-        const planType = (body.plan_type as string) || "premium";
-        const expiry = expiresAt ? new Date(expiresAt).toISOString() : null;
-        const { error } = await admin.from("profiles").upsert({
-          id: user_id,
+        let expiry: string | null = null;
+        if (expiresAt) {
+          const parsed = new Date(expiresAt);
+          if (Number.isNaN(parsed.getTime())) return json({ error: "Fecha de vencimiento no válida" }, 400);
+          expiry = parsed.toISOString();
+        }
+        const requestedPlan = typeof body.plan_type === "string" ? body.plan_type : "manual";
+        const planType = VALID_PLAN_TYPES.includes(requestedPlan) && requestedPlan !== "free"
+          ? requestedPlan
+          : "manual";
+
+        // Email actual de Auth para completar el perfil si no existía
+        let email: string | null = null;
+        try {
+          const { data: userData } = await admin.auth.admin.getUserById(uid);
+          email = userData?.user?.email ?? null;
+        } catch (_) { /* opcional */ }
+
+        const profileData: Record<string, unknown> = {
+          id: uid,
           is_premium: true,
           plan_type: planType,
-          premium_until: expiry,
+          premium_until: expiry ? expiry.slice(0, 10) : null,
           premium_expiry: expiry,
-        }, { onConflict: "id" });
+        };
+        if (email) profileData.email = email;
+
+        const { error } = await admin.from("profiles").upsert(profileData, { onConflict: "id" });
         if (error) throw error;
-        return json({ ok: true, message: "Premium activado correctamente" });
+        return json({ ok: true, plan_type: planType, premium_expiry: expiry, message: "Premium activado correctamente" });
       }
 
       // ── Quitar premium ─────────────────────────────────────────────────────
@@ -107,8 +151,14 @@ Deno.serve(async (req) => {
       // ── Cambiar rol admin ──────────────────────────────────────────────────
       case "set_admin": {
         const value = !!body.value;
-        const { error } = await admin.from("profiles").update({ is_admin: value }).eq("id", user_id as string);
+        const { data: updated, error } = await admin.from("profiles")
+          .update({ is_admin: value })
+          .eq("id", user_id as string)
+          .select("id");
         if (error) throw error;
+        if (!updated || updated.length === 0) {
+          return json({ error: "El usuario no tiene perfil. Actívale premium o crea su perfil antes de cambiar el rol." }, 400);
+        }
         return json({ ok: true, message: value ? "Rol de administrador concedido" : "Rol de administrador revocado" });
       }
 
@@ -122,8 +172,14 @@ Deno.serve(async (req) => {
           if ((data.users ?? []).length < 1000) break;
         }
         const ids = allUsersPages.map((u) => u.id);
-        const { data: profiles } = await admin.from("profiles").select("id").in("id", ids);
-        const profileIds = new Set((profiles ?? []).map((p) => p.id));
+        if (ids.length === 0) return json({ ok: true, message: "No hay cuentas sin perfil", deleted: 0 });
+        const profileIds = new Set<string>();
+        for (let i = 0; i < ids.length; i += 500) {
+          const { data: profiles, error: pErr } = await admin.from("profiles")
+            .select("id").in("id", ids.slice(i, i + 500));
+          if (pErr) throw pErr;
+          for (const p of profiles ?? []) profileIds.add(p.id);
+        }
         const orphanIds = ids.filter((id) => !profileIds.has(id) && id !== authData.user.id);
         let deleted = 0;
         for (const id of orphanIds) {
@@ -135,14 +191,37 @@ Deno.serve(async (req) => {
 
       // ── Revocar premium a cuentas vencidas (bulk) ─────────────────────────
       case "bulk_revoke_expired": {
-        const { data, error } = await admin.from("profiles")
-          .update({ is_premium: false, plan_type: "free" })
-          .eq("is_premium", true)
-          .lt("premium_until", new Date().toISOString())
-          .not("premium_until", "is", null)
-          .select("id");
+        const { data: profiles, error } = await admin.from("profiles")
+          .select("id,is_premium,premium_until,premium_expiry")
+          .eq("is_premium", true);
         if (error) throw error;
-        return json({ ok: true, message: `Premium revocado en ${data?.length ?? 0} cuentas vencidas`, updated: data?.length ?? 0 });
+
+        const now = Date.now();
+        const expiredIds = (profiles ?? [])
+          .filter((p) => {
+            const raw = p.premium_until ?? p.premium_expiry ?? null;
+            if (!raw) return false; // sin fecha = acceso indefinido
+            const t = new Date(raw).getTime();
+            return !Number.isNaN(t) && t < now;
+          })
+          .map((p) => p.id);
+
+        let updated = 0;
+        for (let i = 0; i < expiredIds.length; i += 200) {
+          const chunk = expiredIds.slice(i, i + 200);
+          const { data: rows, error: uErr } = await admin.from("profiles")
+            .update({
+              is_premium: false,
+              plan_type: "free",
+              premium_until: null,
+              premium_expiry: null,
+            })
+            .in("id", chunk)
+            .select("id");
+          if (uErr) throw uErr;
+          updated += rows?.length ?? 0;
+        }
+        return json({ ok: true, message: updated ? `Premium revocado en ${updated} cuentas vencidas` : "No había cuentas premium vencidas", updated });
       }
 
       default:
