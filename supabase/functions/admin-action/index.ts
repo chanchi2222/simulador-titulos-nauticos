@@ -67,6 +67,32 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (roleError || role?.is_admin !== true) return json({ error: "Acceso restringido a administradores" }, 403);
 
+  async function logAudit(
+    auditAction: string,
+    target: { userId?: string | null; email?: string | null } = {},
+    details: Record<string, unknown> = {},
+  ) {
+    try {
+      await admin.from("admin_audit_log").insert({
+        admin_id: authData.user.id,
+        admin_email: authData.user.email ?? null,
+        action: auditAction,
+        target_user_id: target.userId ?? null,
+        target_email: target.email ?? null,
+        details,
+      });
+    } catch (e) {
+      console.error("admin-action audit log error:", e);
+    }
+  }
+
+  async function getUserEmail(uid: string): Promise<string | null> {
+    try {
+      const { data } = await admin.auth.admin.getUserById(uid);
+      return data?.user?.email ?? null;
+    } catch (_) { return null; }
+  }
+
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { body = {}; }
 
@@ -85,6 +111,7 @@ Deno.serve(async (req) => {
       // ── Eliminar usuario ───────────────────────────────────────────────────
       case "delete_user": {
         const uid = user_id as string;
+        const targetEmail = await getUserEmail(uid);
         // Borrar datos relacionados primero (sin abortar si una tabla no aplica)
         for (const table of USER_DATA_TABLES) {
           try {
@@ -97,6 +124,7 @@ Deno.serve(async (req) => {
         // Eliminar de Auth (irreversible)
         const { error } = await admin.auth.admin.deleteUser(uid);
         if (error) throw error;
+        await logAudit("delete_user", { userId: uid, email: targetEmail }, {});
         return json({ ok: true, message: "Usuario eliminado correctamente" });
       }
 
@@ -133,11 +161,13 @@ Deno.serve(async (req) => {
 
         const { error } = await admin.from("profiles").upsert(profileData, { onConflict: "id" });
         if (error) throw error;
+        await logAudit("grant_premium", { userId: uid, email }, { plan_type: planType, expires_at: expiry });
         return json({ ok: true, plan_type: planType, premium_expiry: expiry, message: "Premium activado correctamente" });
       }
 
       // ── Quitar premium ─────────────────────────────────────────────────────
       case "revoke_premium": {
+        const targetEmail = await getUserEmail(user_id as string);
         const { error } = await admin.from("profiles").update({
           is_premium: false,
           plan_type: "free",
@@ -145,6 +175,7 @@ Deno.serve(async (req) => {
           premium_expiry: null,
         }).eq("id", user_id as string);
         if (error) throw error;
+        await logAudit("revoke_premium", { userId: user_id as string, email: targetEmail }, {});
         return json({ ok: true, message: "Premium revocado" });
       }
 
@@ -159,6 +190,7 @@ Deno.serve(async (req) => {
         if (!updated || updated.length === 0) {
           return json({ error: "El usuario no tiene perfil. Actívale premium o crea su perfil antes de cambiar el rol." }, 400);
         }
+        await logAudit(value ? "grant_admin" : "revoke_admin", { userId: user_id as string, email: await getUserEmail(user_id as string) }, { value });
         return json({ ok: true, message: value ? "Rol de administrador concedido" : "Rol de administrador revocado" });
       }
 
@@ -186,6 +218,7 @@ Deno.serve(async (req) => {
           const { error } = await admin.auth.admin.deleteUser(id);
           if (!error) deleted++;
         }
+        await logAudit("bulk_delete_orphans", {}, { deleted, candidates: orphanIds.length });
         return json({ ok: true, message: `${deleted} cuentas sin perfil eliminadas`, deleted });
       }
 
@@ -221,6 +254,7 @@ Deno.serve(async (req) => {
           if (uErr) throw uErr;
           updated += rows?.length ?? 0;
         }
+        await logAudit("bulk_revoke_expired", {}, { updated });
         return json({ ok: true, message: updated ? `Premium revocado en ${updated} cuentas vencidas` : "No había cuentas premium vencidas", updated });
       }
 

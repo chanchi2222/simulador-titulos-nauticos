@@ -137,6 +137,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         admin: resolve(__dirname, 'admin.html'),
+        adminPanel: resolve(__dirname, 'admin-panel.html'),
       },
       output: {
         manualChunks: {
