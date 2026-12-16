@@ -73,3 +73,23 @@ scripts/links-report.json
 # Archivos temporales de scripts (datos de sesión, extracciones)
 scripts/tmp-*.json
 scripts/rec.txt
+
+# Token local de subida a Supabase Storage (NUNCA subir a Git)
+.nautica-upload-token
+
+# Artefactos locales de auditoría, recuperación y documentos generados
+/auditorias/
+/documentos-generados/
+--*.png
+/andalucia_backup.json
+/andalucia_exams_current.json
+/audit_*.json
+/exam_catalog_preview.json
+/import_summary.json
+/new_exam_ids.json
+/qa-*.json
+/qa-*.jsonl
+/docs/P1.*
+/scripts/audit-explanations.mjs
+/scripts/fill-explanations.mjs
+/scripts/import_andalucia.cjs
