@@ -157,7 +157,7 @@ export const AccessService = {
         const container = document.getElementById('daily-limit-status');
         if (!container) return;
 
-        if (isLocalDevelopment() || state.user.isPremium || state.user.isTrialActive) {
+        if (isLocalDevelopment() || state.user.isAdmin || state.user.isPremium || state.user.isTrialActive) {
             container.classList.add('hidden');
         } else {
             container.classList.remove('hidden');
@@ -181,7 +181,7 @@ export const AccessService = {
      */
     _canPerformAction(type) {
         if (isLocalDevelopment()) return true;
-        if (state.user.isPremium || state.user.isTrialActive) return true;
+        if (state.user.isAdmin || state.user.isPremium || state.user.isTrialActive) return true;
 
         this.loadDailyUsage(); // Aseguramos datos frescos
 
@@ -206,7 +206,7 @@ export const AccessService = {
      */
     incrementActionUsage(type) {
         if (isLocalDevelopment()) return;
-        if (state.user.isPremium || state.user.isTrialActive) return;
+        if (state.user.isAdmin || state.user.isPremium || state.user.isTrialActive) return;
 
         let newUsage = { ...state.usage };
 

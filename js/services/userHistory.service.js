@@ -103,13 +103,17 @@ export async function loadUserHistorySafe(userId) {
     // 1. Perfil (Premium + Favoritos + Racha guardada en nube)
     const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('user_favorites, is_premium, premium_until, premium_expiry')
+        .select('user_favorites, is_premium, is_admin, premium_until, premium_expiry')
         .eq('id', userId)
         .maybeSingle();
 
     if (profileError) {
         logger.warn('⚠️ Error cargando perfil:', profileError);
     }
+
+    // 🛡️ Rol administrador: acceso total e ilimitado en toda la app
+    const isAdmin = profile?.is_admin === true;
+    mutations.setUserAdmin(isAdmin);
 
     // FIX: validar expiración en cliente usando premium_until (date) o
     // premium_expiry (timestamptz legacy) — el que esté disponible
@@ -163,8 +167,8 @@ export async function loadUserHistorySafe(userId) {
     const finalStreak = localStreak;
     mutations.setStreak(finalStreak);
 
-    // ⭐ Estado Premium
-    mutations.setUserPremium(!!isPremium);
+    // ⭐ Estado Premium (los administradores tienen acceso equivalente a PRO)
+    mutations.setUserPremium(!!isPremium || isAdmin);
 
     // ⭐ Fusión inteligente de favoritos (Local + Nube)
     if (userFavorites && Array.isArray(userFavorites)) {

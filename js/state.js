@@ -20,6 +20,7 @@ export const state = {
   user: {
     data: null,          // { id, email, nick }
     isPremium: false,
+    isAdmin: false,      // Administrador: acceso total e ilimitado en la app
     isTrialActive: false,
     trialHoursLeft: 0,
     streak: { count: 0 }

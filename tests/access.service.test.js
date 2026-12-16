@@ -14,6 +14,7 @@ describe('AccessService', () => {
 
     // Reset del estado
     mutations.setUserPremium(false);
+    mutations.setUserAdmin(false);
     mutations.setUsage({
       examsCount: 0,
       topicsCount: 0,
@@ -29,6 +30,17 @@ describe('AccessService', () => {
       mutations.setUsage({ examsCount: 100, topicsCount: 100, simulacrosCount: 100, survivalCount: 100, lastDate: new Date().toDateString() });
 
       expect(AccessService._canPerformAction('exam')).toBe(true);
+    });
+
+    it('debería permitir acciones ilimitadas y funciones PRO si el usuario es administrador', () => {
+      mutations.setUserPremium(false);
+      mutations.setUserAdmin(true);
+      mutations.setUsage({ examsCount: 100, topicsCount: 100, simulacrosCount: 100, survivalCount: 100, lastDate: new Date().toDateString() });
+      AccessService.saveDailyUsage();
+
+      expect(AccessService._canPerformAction('exam')).toBe(true);
+      expect(AccessService._canPerformAction('diagnostic')).toBe(true);
+      expect(AccessService._canPerformAction('national_mix')).toBe(true);
     });
 
     it('debería permitir si no ha alcanzado el límite diario', () => {

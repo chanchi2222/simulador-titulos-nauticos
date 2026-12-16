@@ -16,8 +16,8 @@ const DAILY_LIMITS = {
 };
 
 export function canPerformAction(type) {
-  // PRO → sin límites
-  if (state.user.isPremium) return true;
+  // PRO o administrador → sin límites
+  if (state.user.isAdmin || state.user.isPremium) return true;
 
   const usage = state.usage || { examsCount: 0, topicsCount: 0 };
 
@@ -52,7 +52,7 @@ export function canPerformAction(type) {
 }
 
 export function incrementUsage(type) {
-  if (state.user.isPremium) return;
+  if (state.user.isAdmin || state.user.isPremium) return;
 
   if (type === 'exam') {
     mutations.setUsage({

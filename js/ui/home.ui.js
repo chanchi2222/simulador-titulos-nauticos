@@ -50,18 +50,30 @@ export function updateHomeAuthUI() {
         'Usuario';
     }
 
-    if (state.user.isPremium) {
+    const subText = document.getElementById('subscription-text');
+    const adminLink = document.getElementById('admin-link');
+
+    if (state.user.isAdmin) {
       if (subStatus) subStatus.classList.remove('hidden');
+      if (subText) subText.textContent = '🛡️ Administrador · Acceso total';
       if (goPremiumBtn) goPremiumBtn.classList.add('hidden');
+      if (adminLink) adminLink.classList.remove('hidden');
+    } else if (state.user.isPremium) {
+      if (subStatus) subStatus.classList.remove('hidden');
+      if (subText) subText.textContent = 'PRO Activo';
+      if (goPremiumBtn) goPremiumBtn.classList.add('hidden');
+      if (adminLink) adminLink.classList.add('hidden');
     } else {
       if (subStatus) subStatus.classList.add('hidden');
       if (goPremiumBtn) goPremiumBtn.classList.remove('hidden');
+      if (adminLink) adminLink.classList.add('hidden');
     }
   } else {
     loggedUI.classList.add('hidden');
     authBtn.classList.remove('hidden');
     if (subStatus) subStatus.classList.add('hidden');
     if (goPremiumBtn) goPremiumBtn.classList.remove('hidden');
+    document.getElementById('admin-link')?.classList.add('hidden');
   }
 
   AccessService.updateDailyLimitUI();

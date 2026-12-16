@@ -52,6 +52,10 @@ export const mutations = {
     state.user.isPremium = isPremium;
   },
 
+  setUserAdmin(isAdmin) {
+    state.user.isAdmin = !!isAdmin;
+  },
+
   setTrialActive(isActive, hoursLeft = 0) {
     state.user.isTrialActive = isActive;
     state.user.trialHoursLeft = hoursLeft;

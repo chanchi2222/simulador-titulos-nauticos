@@ -86,7 +86,7 @@ function handlePaymentRedirect() {
  * @param {object} user - El objeto de usuario de Supabase.
  */
 function checkTrialStatus(user) {
-  if (!user || !user.created_at || state.user.isPremium) {
+  if (!user || !user.created_at || state.user.isPremium || state.user.isAdmin) {
     mutations.setTrialActive(false);
     return;
   }
@@ -228,6 +228,8 @@ async function initApp() {
       updateTrialBannerUI();
     } else {
       mutations.setUser(null);
+      mutations.setUserPremium(false);
+      mutations.setUserAdmin(false);
       // 🔐 Sin sesión → forzar login obligatorio (no se puede cerrar el modal)
       openAuthModal('login', true);
     }
@@ -276,6 +278,7 @@ async function initApp() {
       lastUserId = null; // Reseteamos la memoria
       mutations.setUser(null);
       mutations.setUserPremium(false);
+      mutations.setUserAdmin(false);
       mutations.setTrialActive(false);
       updateHomeAuthUI();
     }

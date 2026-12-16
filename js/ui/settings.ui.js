@@ -31,8 +31,10 @@ export function openSettings() {
   const avatarEl = document.getElementById('profile-avatar');
   if(avatarEl) {
       avatarEl.textContent = initials;
-      // Color dinámico según estado
-      avatarEl.className = state.user.isPremium 
+      // Color dinámico según estado (Admin > Premium > Free)
+      avatarEl.className = state.user.isAdmin
+        ? "w-20 h-20 bg-gradient-to-br from-slate-800 to-blue-700 rounded-full flex items-center justify-center text-white text-2xl font-bold shadow-md mb-3 border-4 border-blue-200"
+        : state.user.isPremium
         ? "w-20 h-20 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center text-white text-2xl font-bold shadow-md mb-3 border-4 border-white"
         : "w-20 h-20 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white text-2xl font-bold shadow-md mb-3 border-4 border-white";
   }
@@ -40,7 +42,10 @@ export function openSettings() {
   // 3. Badge de Estado
   const badge = document.getElementById('profile-status-badge');
   if (badge) {
-    if (state.user.isPremium) {
+    if (state.user.isAdmin) {
+        badge.textContent = '🛡️ ADMINISTRADOR';
+        badge.className = 'mt-3 px-3 py-1 rounded-full text-xs font-bold border bg-blue-100 text-blue-700 border-blue-200';
+    } else if (state.user.isPremium) {
         badge.textContent = '👑 CAPITÁN PRO';
         badge.className = 'mt-3 px-3 py-1 rounded-full text-xs font-bold border bg-yellow-100 text-yellow-700 border-yellow-200';
     } else {

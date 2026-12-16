@@ -168,6 +168,7 @@ export async function handleLogout() {
 
     mutations.setUser(null);
     mutations.setUserPremium(false);
+    mutations.setUserAdmin(false);
 
     showToast("Sesión cerrada", "info");
 
