@@ -122,6 +122,29 @@ async function renderExam() {
   // 📄 DOCUMENTOS OFICIALES: PNB/PER muestran dos; PY/CY pueden mostrar cuatro.
   const pdfContainer = document.getElementById('official-source-container');
   if (pdfContainer && state.exam.data) {
+      // PNB/PER tienen un único PDF de preguntas y otro de respuestas.
+      // "Genérico" solo identifica el módulo de los exámenes PY/CY.
+      const license = String(
+          state.exam.data.licenseType
+          || state.exam.data.license_type
+          || state.exam.licenseType
+          || state.app.activeLicense
+          || ''
+      ).toUpperCase();
+      const hasModules = license === 'PY' || license === 'CY';
+
+      const genericQuestionsButton = document.getElementById('pdf-generic-questions-btn');
+      const genericAnswersButton = document.getElementById('pdf-generic-answers-btn');
+      const genericQuestionsLabel = genericQuestionsButton?.querySelector('span:last-child');
+      const genericAnswersLabel = genericAnswersButton?.querySelector('span:last-child');
+
+      if (genericQuestionsLabel) {
+          genericQuestionsLabel.textContent = hasModules ? 'Preguntas · Genérico' : 'Preguntas';
+      }
+      if (genericAnswersLabel) {
+          genericAnswersLabel.textContent = hasModules ? 'Respuestas · Genérico' : 'Respuestas';
+      }
+
       const documents = [
           ['pdf-generic-questions-btn', state.exam.data.pdfUrl],
           ['pdf-generic-answers-btn', state.exam.data.solutionsUrl],
