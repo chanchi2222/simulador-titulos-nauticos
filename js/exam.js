@@ -133,17 +133,32 @@ async function renderExam() {
       ).toUpperCase();
       const hasModules = license === 'PY' || license === 'CY';
 
-      const genericQuestionsButton = document.getElementById('pdf-generic-questions-btn');
-      const genericAnswersButton = document.getElementById('pdf-generic-answers-btn');
-      const genericQuestionsLabel = genericQuestionsButton?.querySelector('span:last-child');
-      const genericAnswersLabel = genericAnswersButton?.querySelector('span:last-child');
+      const setPdfLabel = (buttonId, label) => {
+          const button = document.getElementById(buttonId);
+          const text = button?.querySelector('span:last-child');
+          if (text) text.textContent = label;
+      };
 
-      if (genericQuestionsLabel) {
-          genericQuestionsLabel.textContent = hasModules ? 'Preguntas · Genérico' : 'Preguntas';
-      }
-      if (genericAnswersLabel) {
-          genericAnswersLabel.textContent = hasModules ? 'Respuestas · Genérico' : 'Respuestas';
-      }
+      setPdfLabel(
+          'pdf-generic-questions-btn',
+          hasModules
+              ? 'Examen oficial · Preguntas · Módulo Genérico'
+              : 'Examen oficial · Preguntas'
+      );
+      setPdfLabel(
+          'pdf-generic-answers-btn',
+          hasModules
+              ? 'Plantilla oficial · Respuestas · Módulo Genérico'
+              : 'Plantilla oficial · Respuestas'
+      );
+      setPdfLabel(
+          'pdf-navigation-questions-btn',
+          'Examen oficial · Preguntas · Módulo de Navegación'
+      );
+      setPdfLabel(
+          'pdf-navigation-answers-btn',
+          'Plantilla oficial · Respuestas · Módulo de Navegación'
+      );
 
       const documents = [
           ['pdf-generic-questions-btn', state.exam.data.pdfUrl],
