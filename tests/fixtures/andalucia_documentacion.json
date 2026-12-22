@@ -1,0 +1,337 @@
+{
+  "generado_utc": "2026-12-22T00:00:00Z",
+  "fuente": "Snapshot de solo lectura de produccion lizdcgchdwoejgvsywnn (09_EVIDENCIAS) + auditoria documental local",
+  "preguntas": {
+    "52508": {
+      "id": 52508,
+      "exam_id": 2166,
+      "exam_title": "PY - Andalucía - Junio 2016",
+      "year": 2016,
+      "month": "Junio",
+      "question_order": 38,
+      "module": "Navegación carta",
+      "question_text": "Puerto de Cádiz. Calcular la hora oficial entre la primera bajamar y la segunda pleamar del 7 de junio de 2016, en la que tendremos como mínimo una sonda de 2,8 metros, en un bajo marcado en la carta con una sonda de 1,7 metros. Adelanto vigente: +2 horas.",
+      "options": [
+        "16:19",
+        "14:26",
+        "13:33",
+        "11:33"
+      ],
+      "correct_index": 2,
+      "reference_data": {
+        "date": "2016-06-07",
+        "port": "Cádiz",
+        "type": "tide_table",
+        "tides": [
+          {
+            "hora": "03:48",
+            "tipo": "pleamar",
+            "altura": 3.34
+          },
+          {
+            "hora": "09:44",
+            "tipo": "bajamar",
+            "altura": 0.56
+          },
+          {
+            "hora": "16:08",
+            "tipo": "pleamar",
+            "altura": 3.47
+          },
+          {
+            "hora": "22:19",
+            "tipo": "bajamar",
+            "altura": 0.47
+          }
+        ],
+        "source": "Tabla oficial del examen (Anuario de Mareas)"
+      },
+      "needs_material": null
+    },
+    "52469": {
+      "id": 52469,
+      "exam_id": 2165,
+      "exam_title": "PY - Andalucía - Abril 2016",
+      "year": 2016,
+      "month": "Abril",
+      "question_order": 39,
+      "module": "Navegación carta",
+      "question_text": "Puerto de Cádiz. Calcular la hora oficial entre la primera pleamar y la primera bajamar del 09 de Abril de 2016, a la que tendremos una sonda de 3,8 metros, en un bajo marcado en la carta con una sonda de 2,2 metros. Adelanto vigente: +2 horas",
+      "options": [
+        "08 h 02 m",
+        "08 h 19 m",
+        "08 h 43 m",
+        "08 h 54 m"
+      ],
+      "correct_index": 3,
+      "reference_data": null,
+      "needs_material": "anuario_mareas"
+    },
+    "52470": {
+      "id": 52470,
+      "exam_id": 2165,
+      "exam_title": "PY - Andalucía - Abril 2016",
+      "year": 2016,
+      "month": "Abril",
+      "question_order": 40,
+      "module": "Navegación carta",
+      "question_text": "Puerto de Cádiz. Calcular la sonda a la Hora Oficial 12:30 del 06 de abril de 2016, en un bajo señalado en la carta con una sonda de 2,5 metros. Adelanto vigente: +2 horas",
+      "options": [
+        "5,04 m",
+        "4,44 m",
+        "4,33 m",
+        "3,64 m"
+      ],
+      "correct_index": 2,
+      "reference_data": null,
+      "needs_material": "anuario_mareas"
+    },
+    "52314": {
+      "id": 52314,
+      "exam_id": 2162,
+      "exam_title": "PY - Andalucía - Marzo 2015",
+      "year": 2015,
+      "month": "Marzo",
+      "question_order": 4,
+      "module": "Seguridad en la mar",
+      "question_text": "Los chalecos salvavidas deben de dar la vuelta en el agua al cuerpo de una persona desvanecida en no más de 5 segundos, dejando la boca fuera del agua.",
+      "options": [
+        "Sí",
+        "No",
+        "Es indiferente",
+        "Las respuestas b) y c) son correctas"
+      ],
+      "correct_index": 0,
+      "reference_data": null,
+      "needs_material": null
+    },
+    "48446": {
+      "id": 48446,
+      "exam_id": 2058,
+      "exam_title": "CY - Andalucía - Marzo 2015",
+      "year": 2015,
+      "month": "Marzo",
+      "question_order": 16,
+      "module": "Cálculo de navegación",
+      "question_text": "El buque Castor el día 11 de julio del 2015, se encuentra en latitud 35º20’N y longitud 21ºW a HcG= 08h21m13s tomándole altura instrumental al sol limbo inferior 22º39,1’, para navegar hasta la hora de paso por el meridiano superior del lugar( HpmsL) con rumbo Norte y velocidad del buque 15 nudos, tomándole altura verdadera del sol meridiana limbo inferior 75º30’. Elevación del observador 10 metros y error de índice 2’+. Calcular el determinante del sol a HcG= 08h21m13s ( 11 )",
+      "options": [
+        "Zv= N78,5ºE y ∆ a= 2,5’+.",
+        "Zv= S78,5ºE y ∆ a= 5’+.",
+        "Zv= S78,5ºW y ∆ a= 2,5’+.",
+        "Zv= N78,5ºW y ∆ a= 5’-."
+      ],
+      "correct_index": 0,
+      "reference_data": null,
+      "needs_material": null
+    },
+    "49087": {
+      "id": 49087,
+      "exam_id": 2074,
+      "exam_title": "CY - Andalucía - Diciembre 2020",
+      "year": 2020,
+      "month": "Diciembre",
+      "question_order": 17,
+      "module": "Cálculo de navegación",
+      "question_text": "Calcular el acimut y la altura verdadera de Hamal, a las 06h 00m UT del 8 de noviembre de 2020, para un observador en situación 41º 22' N, 71º 58' W.",
+      "options": [
+        "av = 55º 59,5', Z = 249º",
+        "av = 56º 40,9', Z = 248º",
+        "av = 57º 22,0', Z = 247º",
+        "av = 58º 02,7', Z = 246º"
+      ],
+      "correct_index": 1,
+      "reference_data": null,
+      "needs_material": null
+    },
+    "49290": {
+      "id": 49290,
+      "exam_id": 2079,
+      "exam_title": "CY - Andalucía - Noviembre 2022",
+      "year": 2022,
+      "month": "Noviembre",
+      "question_order": 20,
+      "module": "Cálculo de navegación",
+      "question_text": "Navegamos a 15 nudos al Rv = 155º. A 10 h 30 m 00 s UT del 16 de julio de 2022, nos encontramos en la situación de estima 37° 37,0′ N, 13° 20,0′ W. Poco después observamos el Sol, obteniendo el siguiente determinante punto aproximado: Se: 37° 37,0′ N, 13° 20,0′ W Dte. Sol h m s Z = 110° 10 45 59 UT Δa = +6,8' Continuamos navegando hasta el paso del Sol por el meridiano superior del lugar, cuando observamos la culminación del Sol con altura verdadera = 74° 19,3′. Calcular la situación observada a la hora de la meridiana.",
+      "options": [
+        "36º 59,2′ N, 12° 57,0′ W",
+        "3 6º 59,4′ N, 12° 47,9′ W",
+        "37º 10,3′ N, 12° 42,8′ W",
+        "37º 10,4′ N, 12° 51,9′ W"
+      ],
+      "correct_index": 0,
+      "reference_data": null,
+      "needs_material": null
+    },
+    "49324": {
+      "id": 49324,
+      "exam_id": 2080,
+      "exam_title": "CY - Andalucía - Marzo 2023",
+      "year": 2023,
+      "month": "Marzo",
+      "question_order": 14,
+      "module": "Cálculo de navegación",
+      "question_text": "Desde la situación 51° 37,8' S, 173° 11,1' W, vamos a observar un astro de coordenadas: horario del lugar = 104° 05,8', declinación = 19° 38,4' S. ¿En qué acimut náutico lo veremos?",
+      "options": [
+        "068°",
+        "113°",
+        "247°",
+        "293°"
+      ],
+      "correct_index": 2,
+      "reference_data": null,
+      "needs_material": null
+    },
+    "48449": {
+      "id": 48449,
+      "exam_id": 2058,
+      "exam_title": "CY - Andalucía - Marzo 2015",
+      "year": 2015,
+      "month": "Marzo",
+      "question_order": 19,
+      "module": "Cálculo de navegación",
+      "question_text": "Queremos ir del punto de coordenadas Latitud = 39º 40’S; Longitud 156º 30’E a este otro punto de coordenadas Latitud = 55º 15’N y; Longitud = 133º 30 ’E. Calcular rumbo inicial para ir al punto segundo.",
+      "options": [
+        "R = N23°57,9'W ó 336°2,1'.",
+        "R = N12°57,9'W ó 347°2,1'.",
+        "R = N12°57,9'E.",
+        "R = S12°57,9'W ó 192°57,9'."
+      ],
+      "correct_index": 1,
+      "reference_data": null,
+      "needs_material": null
+    },
+    "48605": {
+      "id": 48605,
+      "exam_id": 2062,
+      "exam_title": "CY - Andalucía - Junio 2016",
+      "year": 2016,
+      "month": "Junio",
+      "question_order": 15,
+      "module": "Cálculo de navegación",
+      "question_text": "A las 15 h 12 m UT del 19 de junio de 2016, desde un lugar de longitud 167º 39' W, se observa la Polar con ai = 26º 36,5'. Ci = −5 ' (menos), elevación = 6 m. Calcular la latitud.",
+      "options": [
+        "25º 57,5' N",
+        "26º 14,4' N",
+        "26º 23,1' N",
+        "26º 32,2' N"
+      ],
+      "correct_index": 1,
+      "reference_data": null,
+      "needs_material": null
+    }
+  },
+  "fragmentos_preparados": {
+    "48446": {
+      "tipo_ejercicio": "SOL_PASO_MERIDIANO",
+      "almanaque_anio": 2015,
+      "fragmentos": [
+        {
+          "sort_order": 0,
+          "page_start": 195,
+          "page_end": 195,
+          "fragment_title": "Página diaria 11/07/2015 — Sol, Aries y planetas (UT 0–23 h)",
+          "fragment_type": "required",
+          "seccion": "pagina_diaria"
+        },
+        {
+          "sort_order": 1,
+          "page_start": 381,
+          "page_end": 381,
+          "fragment_title": "Correcciones para obtener la altura verdadera 2015 (Sol/planeta/estrella, retardo y longitud)",
+          "fragment_type": "complementary",
+          "seccion": "correcciones_altura"
+        }
+      ]
+    },
+    "49087": {
+      "tipo_ejercicio": "ESTRELLA_EFEMERIDES",
+      "almanaque_anio": 2020,
+      "fragmentos": [
+        {
+          "sort_order": 0,
+          "page_start": 326,
+          "page_end": 326,
+          "fragment_title": "Página diaria 08/11/2020 — Sol, Aries y planetas (UT 0–23 h)",
+          "fragment_type": "required",
+          "seccion": "pagina_diaria"
+        },
+        {
+          "sort_order": 1,
+          "page_start": 380,
+          "page_end": 380,
+          "fragment_title": "Tabla de estrellas 2020 — Ángulo sidéreo (estrellas 1–50, estrella 12)",
+          "fragment_type": "required",
+          "seccion": "sha"
+        },
+        {
+          "sort_order": 2,
+          "page_start": 381,
+          "page_end": 381,
+          "fragment_title": "Tabla de estrellas 2020 — Declinación (estrellas 1–50, estrella 12)",
+          "fragment_type": "required",
+          "seccion": "dec"
+        }
+      ]
+    },
+    "49290": {
+      "tipo_ejercicio": "SOL_PASO_MERIDIANO",
+      "almanaque_anio": 2022,
+      "fragmentos": [
+        {
+          "sort_order": 0,
+          "page_start": 210,
+          "page_end": 210,
+          "fragment_title": "Página diaria 16/07/2022 — Sol, Aries y planetas (UT 0–23 h)",
+          "fragment_type": "required",
+          "seccion": "pagina_diaria"
+        }
+      ]
+    },
+    "48605": {
+      "tipo_ejercicio": "POLAR_LATITUD",
+      "almanaque_anio": 2016,
+      "fragmentos": [
+        {
+          "sort_order": 0,
+          "page_start": 174,
+          "page_end": 174,
+          "fragment_title": "Página diaria 19/06/2016 — Sol, Aries y planetas (UT 0–23 h)",
+          "fragment_type": "required",
+          "seccion": "pagina_diaria"
+        },
+        {
+          "sort_order": 1,
+          "page_start": 376,
+          "page_end": 376,
+          "fragment_title": "Determinación de la latitud por la Polar 2016 (tablas de corrección)",
+          "fragment_type": "required",
+          "seccion": "polar_latitud"
+        },
+        {
+          "sort_order": 2,
+          "page_start": 377,
+          "page_end": 377,
+          "fragment_title": "Determinación de la latitud por la Polar 2016 (tablas de corrección)",
+          "fragment_type": "required",
+          "seccion": "polar_latitud"
+        },
+        {
+          "sort_order": 3,
+          "page_start": 378,
+          "page_end": 378,
+          "fragment_title": "Determinación de la latitud por la Polar 2016 (tablas de corrección)",
+          "fragment_type": "required",
+          "seccion": "polar_latitud"
+        },
+        {
+          "sort_order": 4,
+          "page_start": 381,
+          "page_end": 381,
+          "fragment_title": "Correcciones para obtener la altura verdadera 2016 (Sol/planeta/estrella, retardo y longitud)",
+          "fragment_type": "complementary",
+          "seccion": "correcciones_altura"
+        }
+      ]
+    }
+  }
+}

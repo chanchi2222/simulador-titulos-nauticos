@@ -35,6 +35,8 @@ import { QuestionTimer } from './ui/questionTimer.ui.js';
 import { getLicenseConfig } from './config.js';
 import { NotesService } from './services/notes.service.js';
 import { openQuestionDocumentViewer } from './ui/documentViewer.ui.js';
+import { getQuestionDocumentationState } from './ui/questionDocumentEntry.js';
+import { QuestionDocumentsService } from './services/questionDocuments.service.js';
 import { initSwipeNavigation } from './ui/swipe.ui.js';
 
 // --- LÓGICA PRINCIPAL ---
@@ -193,6 +195,9 @@ async function renderExam() {
       studyBtn.className = "px-3 py-1.5 text-xs font-bold text-slate-600 border border-slate-200 rounded hover:bg-slate-50 transition";
   }
 
+  // 📚 Disponibilidad de documentación verificada y autorizada (solo consulta)
+  await QuestionDocumentsService.annotateAvailability(state.exam.data?.questions || []);
+
   // 📐 TABLAS NÁUTICAS: solo para Capitán de Yate (correcciones astronómicas)
   updateTablesButton();
 
@@ -300,6 +305,9 @@ async function launchExamEngine(examData) {
 
     // 📐 TABLAS NÁUTICAS: solo para Capitán de Yate (correcciones astronómicas)
     updateTablesButton();
+
+    // 📚 Disponibilidad documental de las preguntas cargadas (solo consulta)
+    await QuestionDocumentsService.annotateAvailability(state.exam.data?.questions || []);
 
     updateTimerDisplay();
     const timerBtn = document.getElementById('timer-button');
@@ -853,9 +861,11 @@ function createQuestionCard(q, index) {
         if (notice) card.appendChild(notice);
     }
 
-    // 📚 Documentación oficial asociada a esta pregunta.
-    // Solo se consulta el vínculo; no se altera el contenido del examen.
-    if (q.needs_material) {
+    // 📚 Documentación asociada a esta pregunta: solo se muestra el acceso a
+    // material verificado/autorizado o el aviso de que está pendiente.
+    // No se altera el contenido del examen ni se mezclan recursos de otras preguntas.
+    const docState = getQuestionDocumentationState(q);
+    if (docState.visible) {
         const documentBlock = document.createElement('section');
         documentBlock.className = 'qdoc-question-entry';
         const copy = document.createElement('div');
@@ -863,13 +873,13 @@ function createQuestionCard(q, index) {
         const title = document.createElement('strong');
         title.textContent = 'Documentación de apoyo';
         const hint = document.createElement('span');
-        hint.textContent = 'Consulta las páginas originales necesarias para este ejercicio.';
+        hint.textContent = docState.hint;
         copy.append(title, hint);
 
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'qdoc-question-button';
-        button.textContent = '📖 Consultar documentación';
+        button.textContent = docState.buttonLabel;
         button.addEventListener('click', () => openQuestionDocumentViewer(q, index + 1));
         documentBlock.append(copy, button);
         card.appendChild(documentBlock);
@@ -1508,6 +1518,9 @@ export async function restoreExamSession() {
 
     const titleEl = document.getElementById('main-exam-title');
     if (titleEl) titleEl.textContent = session.examData.title;
+
+    // 📚 La disponibilidad documental puede haber cambiado desde la sesión guardada
+    await QuestionDocumentsService.annotateAvailability(session.examData?.questions || []);
 
     updateTimerDisplay();
     renderAllQuestions();
